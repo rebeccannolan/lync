@@ -1,5 +1,6 @@
 import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
+import { EventPopup } from '@/components/layout/event-popup'
 import { SITE_URL } from '@/lib/constants'
 
 const jsonLd = {
@@ -29,6 +30,7 @@ export default function SiteLayout({
       <Navbar />
       <main>{children}</main>
       <Footer />
+      <EventPopup />
     </>
   )
 }

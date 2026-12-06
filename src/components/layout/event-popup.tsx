@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ArrowUpRight, X } from 'lucide-react'
@@ -13,38 +13,103 @@ import {
 } from '@/data/announcements'
 
 const STORAGE_KEY = `lync-event-popup-dismissed:${POPUP_VERSION}`
+const EXIT_KEY = `lync-event-popup-exit-shown:${POPUP_VERSION}`
+const BOOKED_KEY = `lync-event-popup-booked:${POPUP_VERSION}`
 const OPEN_DELAY_MS = 4000
+/** The "before you go" popup only arms after the visitor has been on the page this long. */
+const EXIT_ARM_DELAY_MS = 5000
 
-function wasDismissed(): boolean {
+type Mode = 'intro' | 'exit'
+
+function readFlag(key: string): boolean {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === '1'
+    return window.localStorage.getItem(key) === '1'
   } catch {
     return false
   }
 }
 
-function rememberDismissal() {
+function setFlag(key: string) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, '1')
+    window.localStorage.setItem(key, '1')
   } catch {
     /* storage unavailable: popup may reappear next visit, which is fine */
   }
 }
 
+function wasDismissed(): boolean {
+  return readFlag(STORAGE_KEY)
+}
+
+function rememberDismissal() {
+  setFlag(STORAGE_KEY)
+}
+
+function rememberBooking() {
+  setFlag(BOOKED_KEY)
+  setFlag(STORAGE_KEY)
+  setFlag(EXIT_KEY)
+}
+
+function liveEvents(): PopupEvent[] {
+  const now = Date.now()
+  return popupEvents.filter((e) => new Date(e.endsAt).getTime() > now)
+}
+
 export function EventPopup() {
   const reduced = useReducedMotion()
   const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<Mode>('intro')
   const [items, setItems] = useState<PopupEvent[]>([])
+  const openRef = useRef(false)
 
   useEffect(() => {
-    const now = Date.now()
-    const live = popupEvents.filter((e) => new Date(e.endsAt).getTime() > now)
+    openRef.current = open
+  }, [open])
+
+  // Welcome popup: a few seconds after landing, once per visitor.
+  useEffect(() => {
+    const live = liveEvents()
     if (live.length === 0 || wasDismissed()) return
     const t = window.setTimeout(() => {
+      if (openRef.current) return
       setItems(live)
+      setMode('intro')
       setOpen(true)
     }, OPEN_DELAY_MS)
     return () => window.clearTimeout(t)
+  }, [])
+
+  // "Before you go" popup: when a desktop visitor moves the mouse up to leave
+  // the page (towards the tabs or address bar). Once per visitor, never after
+  // they clicked Book, and never on phones (there's no reliable signal there).
+  useEffect(() => {
+    if (!POPUP_PROMO_CODE) return
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    if (liveEvents().length === 0 || readFlag(EXIT_KEY) || readFlag(BOOKED_KEY)) return
+
+    let armed = false
+    const armTimer = window.setTimeout(() => {
+      armed = true
+    }, EXIT_ARM_DELAY_MS)
+
+    const onMouseOut = (e: MouseEvent) => {
+      if (!armed || openRef.current) return
+      if (e.relatedTarget || e.clientY > 0) return
+      const live = liveEvents()
+      if (live.length === 0 || readFlag(EXIT_KEY) || readFlag(BOOKED_KEY)) return
+      setFlag(EXIT_KEY)
+      setItems(live)
+      setMode('exit')
+      setOpen(true)
+      document.removeEventListener('mouseout', onMouseOut)
+    }
+
+    document.addEventListener('mouseout', onMouseOut)
+    return () => {
+      window.clearTimeout(armTimer)
+      document.removeEventListener('mouseout', onMouseOut)
+    }
   }, [])
 
   const close = useCallback(() => {
@@ -99,17 +164,27 @@ export function EventPopup() {
 
             <div className="px-6 pt-6 pb-4">
               <p className="text-xs font-semibold uppercase tracking-wider text-lync">
-                Coming up this week
+                {mode === 'exit' ? 'Before you go' : 'Coming up this week'}
               </p>
               <h2
                 id="event-popup-title"
                 className="mt-1 text-3xl leading-tight text-dark"
               >
-                Join us in Madrid
+                {mode === 'exit' ? 'Wait, are you sure?' : 'Join us in Madrid'}
               </h2>
-              <p className="mt-1 text-sm text-muted">
-                Small groups, real friendships. Spots are limited.
-              </p>
+              {mode === 'exit' && POPUP_PROMO_CODE ? (
+                <p className="mt-1 text-sm text-muted">
+                  Book now and take 10% off with code{' '}
+                  <strong className="rounded-md bg-lync/10 px-1.5 py-0.5 font-bold text-lync-dark">
+                    {POPUP_PROMO_CODE}
+                  </strong>
+                  . Spots are going fast.
+                </p>
+              ) : (
+                <p className="mt-1 text-sm text-muted">
+                  Small groups, real friendships. Spots are limited.
+                </p>
+              )}
             </div>
 
             <ul className="space-y-3 px-4 pb-4">
@@ -119,7 +194,7 @@ export function EventPopup() {
                     href={e.bookingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={rememberDismissal}
+                    onClick={rememberBooking}
                     className="group flex gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-border transition hover:ring-lync"
                   >
                     <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl">
@@ -152,7 +227,7 @@ export function EventPopup() {
                         ) : (
                           <span />
                         )}
-                        <span className="inline-flex items-center gap-1 rounded-full bg-lync px-3 py-1 text-xs font-semibold text-white transition group-hover:bg-lync-dark">
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-lync px-3 py-1 text-xs font-semibold text-white transition group-hover:bg-lync-dark">
                           Book now
                           <ArrowUpRight className="h-3.5 w-3.5" />
                         </span>
@@ -164,7 +239,7 @@ export function EventPopup() {
             </ul>
 
             <div className="flex items-center justify-between border-t border-border/70 px-6 py-3 text-xs text-muted">
-              {POPUP_PROMO_CODE ? (
+              {POPUP_PROMO_CODE && mode !== 'exit' ? (
                 <span>
                   Book now for 10% off with code{' '}
                   <strong className="text-dark">{POPUP_PROMO_CODE}</strong>
@@ -177,7 +252,7 @@ export function EventPopup() {
                 onClick={close}
                 className="font-semibold text-dark underline-offset-2 hover:underline"
               >
-                Maybe later
+                {mode === 'exit' ? 'No thanks' : 'Maybe later'}
               </button>
             </div>
           </motion.div>

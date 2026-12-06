@@ -7,7 +7,7 @@
  * list so visitors who dismissed the old popup see the new one.
  */
 
-export const POPUP_VERSION = '2026-12-b'
+export const POPUP_VERSION = '2026-12-c'
 
 export interface PopupEvent {
   id: string
@@ -48,4 +48,4 @@ export const popupEvents: PopupEvent[] = [
 ]
 
 /** Discount code mentioned in the popup footer. Set to '' to hide. */
-export const POPUP_PROMO_CODE = ''
+export const POPUP_PROMO_CODE = 'LYNC10'

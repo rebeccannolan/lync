@@ -166,9 +166,8 @@ export function EventPopup() {
             <div className="flex items-center justify-between border-t border-border/70 px-6 py-3 text-xs text-muted">
               {POPUP_PROMO_CODE ? (
                 <span>
-                  Use code{' '}
-                  <strong className="text-dark">{POPUP_PROMO_CODE}</strong>{' '}
-                  at checkout
+                  Book now for 10% off with code{' '}
+                  <strong className="text-dark">{POPUP_PROMO_CODE}</strong>
                 </span>
               ) : (
                 <span>Women-only · Madrid</span>

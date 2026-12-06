@@ -34,6 +34,17 @@ export const popupEvents: PopupEvent[] = [
     bookingUrl: 'https://lyncevents.as.me/?appointmentType=100666394',
     spotsNote: 'Only a few spots left',
   },
+  {
+    id: 'ice-skating-with-the-girls',
+    eyebrow: 'Sunday 13 December · 13:00',
+    title: 'Ice Skating with the Girls',
+    dateLabel: 'Sun 13 Dec',
+    endsAt: '2026-12-13T13:00:00+01:00',
+    blurb: 'Entry, skate rental and coffee included. Pro or total beginner, someone will always help you back up.',
+    image: '/brand/COMMUNITY/social-four-girls-venue-pose.webp',
+    bookingUrl: 'https://lyncevents.as.me/?appointmentType=100278994',
+    spotsNote: 'Only a few spots left',
+  },
 ]
 
 /** Discount code mentioned in the popup footer. Set to '' to hide. */

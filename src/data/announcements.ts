@@ -7,7 +7,7 @@
  * list so visitors who dismissed the old popup see the new one.
  */
 
-export const POPUP_VERSION = '2026-12-a'
+export const POPUP_VERSION = '2026-12-b'
 
 export interface PopupEvent {
   id: string
@@ -24,26 +24,15 @@ export interface PopupEvent {
 
 export const popupEvents: PopupEvent[] = [
   {
-    id: 'winter-beauty-glow-up',
-    eyebrow: 'Thursday 3 December',
-    title: 'Winter Beauty Glow Up',
-    dateLabel: 'Thu 3 Dec',
-    endsAt: '2026-12-03T23:59:00+01:00',
-    blurb: 'Lash lift & tint with the girls. Walk out glowing and with new friends.',
-    image: '/brand/COMMUNITY/wellness-lash-beauty-salon.webp',
-    bookingUrl: 'https://lyncevents.as.me/?appointmentType=83841117',
-    spotsNote: 'Only 8 spots',
-  },
-  {
-    id: 'paella-class',
-    eyebrow: 'Friday 4 December · 10:00',
-    title: 'Learn to Make Real Paella',
-    dateLabel: 'Fri 4 Dec',
-    endsAt: '2026-12-04T14:00:00+01:00',
-    blurb: 'Cook an authentic Spanish paella from scratch, then sit down and eat it together.',
-    image: '/brand/COMMUNITY/sushi-chef-plating.webp',
-    bookingUrl: 'https://lyncevents.as.me/?appointmentType=100821245',
-    spotsNote: 'Only 4 spots',
+    id: 'malasana-coffee-pastry-crawl',
+    eyebrow: 'Sunday 13 December · 11:00',
+    title: 'Coffee & Pastry Crawl in Malasaña',
+    dateLabel: 'Sun 13 Dec',
+    endsAt: '2026-12-13T11:00:00+01:00',
+    blurb: 'Three drinks, fresh pastries and the cutest cafés in Malasaña, with new girls in Madrid.',
+    image: '/brand/COMMUNITY/social-five-girls-restaurant-booth.webp',
+    bookingUrl: 'https://lyncevents.as.me/?appointmentType=100666394',
+    spotsNote: 'Only a few spots left',
   },
 ]
 

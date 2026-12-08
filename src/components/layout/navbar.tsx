@@ -48,7 +48,6 @@ export function Navbar() {
     { href: '/about', label: 'About' },
     { href: '/events', label: 'Events' },
     { href: '/retreats', label: 'Retreats' },
-    { href: '/blog', label: 'Blog' },
     { href: '/study-abroad', label: 'Study Abroad' },
     { href: '/guides', label: 'Guides' },
     { href: '/accommodations', label: 'Accommodations' },

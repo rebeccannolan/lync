@@ -17,6 +17,7 @@ import { getUpcomingRetreats } from '@/lib/acuity'
 import { StickyCTABar } from '@/components/retreats/sticky-cta-bar'
 import { getRetreatBySlug, getRetreatSlugs } from '@/lib/sanity/fetchers'
 import { ImageSlideshow } from '@/components/retreats/image-slideshow'
+import { RetreatVideos } from '@/components/retreats/retreat-videos'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -175,6 +176,11 @@ export default async function RetreatDetailPage({ params }: Props) {
           </div>
         </div>
       </section>
+
+      {/* ── 2b. Videos (optional, from Sanity) ─────────────── */}
+      {retreat.videos && retreat.videos.length > 0 && (
+        <RetreatVideos videos={retreat.videos} title={retreat.title} />
+      )}
 
       {/* ── 3. Photo Bento Grid (adaptive) ─────────────────── */}
       {bentoCount > 0 && (

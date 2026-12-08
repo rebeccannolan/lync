@@ -30,6 +30,14 @@ function mapSanityRetreat(doc: any): Retreat {
     title: doc.title ?? '',
     subtitle: doc.subtitle ?? '',
     shortDescription: doc.shortDescription ?? '',
+    videos: (doc.videos ?? [])
+      .map((v: { url?: string; caption?: string; file?: { asset?: { url?: string; mimeType?: string } } }) => ({
+        src: v.file?.asset?.url ?? '',
+        mimeType: v.file?.asset?.mimeType ?? undefined,
+        url: v.url ?? '',
+        caption: v.caption ?? '',
+      }))
+      .filter((v: { src: string; url: string }) => v.src || v.url),
     location: doc.location ?? '',
     venue: doc.venue ?? '',
     dates: doc.dates ?? '',

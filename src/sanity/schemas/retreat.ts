@@ -31,6 +31,49 @@ export const retreat = defineType({
       rows: 3,
     }),
     defineField({
+      name: 'videos',
+      title: 'Videos',
+      description:
+        'The first video replaces the intro photo next to the intro text; any extra videos show below it. Upload a short MP4 clip (plays muted on a loop) or paste a YouTube / Vimeo link.',
+      type: 'array',
+      of: [
+        {
+          type: 'object',
+          name: 'retreatVideo',
+          title: 'Video',
+          fields: [
+            defineField({
+              name: 'file',
+              title: 'Upload video',
+              type: 'file',
+              options: { accept: 'video/mp4,video/webm,video/quicktime' },
+              description: 'Keep clips short (under ~30s) so the page stays fast.',
+            }),
+            defineField({
+              name: 'url',
+              title: 'Or YouTube / Vimeo link',
+              type: 'url',
+            }),
+            defineField({
+              name: 'caption',
+              title: 'Caption (optional)',
+              type: 'string',
+            }),
+          ],
+          validation: (r) =>
+            r.custom((v: { file?: { asset?: unknown }; url?: string } | undefined) =>
+              v?.file?.asset || v?.url ? true : 'Upload a video or paste a link',
+            ),
+          preview: {
+            select: { caption: 'caption', url: 'url', file: 'file.asset.originalFilename' },
+            prepare({ caption, url, file }) {
+              return { title: caption || file || url || 'Video', subtitle: url ? 'Link' : 'Upload' }
+            },
+          },
+        },
+      ],
+    }),
+    defineField({
       name: 'location',
       title: 'Location',
       type: 'string',

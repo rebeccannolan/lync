@@ -29,12 +29,22 @@ export interface RoomOption {
   fullUrl?: string
 }
 
+export interface RetreatVideo {
+  /** Uploaded file URL (Sanity CDN) */
+  src: string
+  mimeType?: string
+  /** YouTube / Vimeo link */
+  url: string
+  caption: string
+}
+
 export interface Retreat {
   id: string
   slug: string
   title: string
   subtitle: string
   shortDescription: string
+  videos?: RetreatVideo[]
   location: string
   venue: string
   dates: string

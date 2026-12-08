@@ -34,7 +34,7 @@ export const retreat = defineType({
       name: 'videos',
       title: 'Videos',
       description:
-        'Shown on the retreat page right under the intro. Upload a short MP4 clip (plays muted on a loop) or paste a YouTube / Vimeo link.',
+        'The first video replaces the intro photo next to the intro text; any extra videos show below it. Upload a short MP4 clip (plays muted on a loop) or paste a YouTube / Vimeo link.',
       type: 'array',
       of: [
         {

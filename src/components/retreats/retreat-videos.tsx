@@ -2,7 +2,7 @@ import type { RetreatVideo } from '@/data/retreats'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 
 /** Turn a YouTube or Vimeo page link into an embeddable player URL. */
-function toEmbedUrl(raw: string): string | null {
+export function toEmbedUrl(raw: string): string | null {
   let u: URL
   try {
     u = new URL(raw)
@@ -29,8 +29,44 @@ function toEmbedUrl(raw: string): string | null {
   return null
 }
 
-function VideoItem({ video, title }: { video: RetreatVideo; title: string }) {
+export function isPlayable(v: RetreatVideo): boolean {
+  return Boolean(v.src || toEmbedUrl(v.url))
+}
+
+/**
+ * One video. `framed` fills the same rounded 4:3 / 3:4 frame as the
+ * intro photo (uploaded clips are cropped to fit, links stay 16:9).
+ */
+export function RetreatVideoPlayer({
+  video,
+  title,
+  framed = false,
+}: {
+  video: RetreatVideo
+  title: string
+  framed?: boolean
+}) {
+  const label = video.caption || `${title} video`
+
   if (video.src) {
+    if (framed) {
+      return (
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-dark sm:aspect-[3/4]">
+          <video
+            className="absolute inset-0 h-full w-full object-cover"
+            autoPlay
+            muted
+            loop
+            playsInline
+            controls
+            preload="metadata"
+            aria-label={label}
+          >
+            <source src={video.src} type={video.mimeType} />
+          </video>
+        </div>
+      )
+    }
     return (
       <video
         className="mx-auto block max-h-[80vh] w-auto max-w-full rounded-2xl bg-dark"
@@ -40,7 +76,7 @@ function VideoItem({ video, title }: { video: RetreatVideo; title: string }) {
         playsInline
         controls
         preload="metadata"
-        aria-label={video.caption || `${title} video`}
+        aria-label={label}
       >
         <source src={video.src} type={video.mimeType} />
       </video>
@@ -53,7 +89,7 @@ function VideoItem({ video, title }: { video: RetreatVideo; title: string }) {
     <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-dark">
       <iframe
         src={embed}
-        title={video.caption || `${title} video`}
+        title={label}
         className="absolute inset-0 h-full w-full"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
         allowFullScreen
@@ -63,8 +99,9 @@ function VideoItem({ video, title }: { video: RetreatVideo; title: string }) {
   )
 }
 
+/** Extra videos (2nd onwards) in their own section under the intro. */
 export function RetreatVideos({ videos, title }: { videos: RetreatVideo[]; title: string }) {
-  const playable = videos.filter((v) => v.src || toEmbedUrl(v.url))
+  const playable = videos.filter(isPlayable)
   if (playable.length === 0) return null
 
   return (
@@ -80,7 +117,7 @@ export function RetreatVideos({ videos, title }: { videos: RetreatVideo[]; title
           >
             {playable.map((video, i) => (
               <figure key={i}>
-                <VideoItem video={video} title={title} />
+                <RetreatVideoPlayer video={video} title={title} />
                 {video.caption && (
                   <figcaption className="mt-3 text-center text-sm text-muted">
                     {video.caption}

@@ -23,6 +23,10 @@ import {
   isPlayable,
 } from '@/components/retreats/retreat-videos'
 
+// Re-check Sanity at most once a minute, so edits show up even if the
+// publish webhook is missing or slow.
+export const revalidate = 60
+
 interface Props {
   params: Promise<{ slug: string }>
 }

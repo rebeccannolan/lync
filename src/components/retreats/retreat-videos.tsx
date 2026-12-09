@@ -34,39 +34,21 @@ export function isPlayable(v: RetreatVideo): boolean {
 }
 
 /**
- * One video. `framed` fills the same rounded 4:3 / 3:4 frame as the
- * intro photo (uploaded clips are cropped to fit, links stay 16:9).
+ * One video. Uploaded clips keep their own shape (landscape shows wide,
+ * vertical shows tall, never cropped); links show as a 16:9 player.
  */
 export function RetreatVideoPlayer({
   video,
   title,
-  framed = false,
 }: {
   video: RetreatVideo
   title: string
+  /** Kept for call-site compatibility; layout is the same either way. */
   framed?: boolean
 }) {
   const label = video.caption || `${title} video`
 
   if (video.src) {
-    if (framed) {
-      return (
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-dark sm:aspect-[3/4]">
-          <video
-            className="absolute inset-0 h-full w-full object-cover"
-            autoPlay
-            muted
-            loop
-            playsInline
-            controls
-            preload="metadata"
-            aria-label={label}
-          >
-            <source src={video.src} type={video.mimeType} />
-          </video>
-        </div>
-      )
-    }
     return (
       <video
         className="mx-auto block max-h-[80vh] w-auto max-w-full rounded-2xl bg-dark"

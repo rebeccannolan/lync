@@ -17,11 +17,7 @@ import { getUpcomingRetreats } from '@/lib/acuity'
 import { StickyCTABar } from '@/components/retreats/sticky-cta-bar'
 import { getRetreatBySlug, getRetreatSlugs } from '@/lib/sanity/fetchers'
 import { ImageSlideshow } from '@/components/retreats/image-slideshow'
-import {
-  RetreatVideos,
-  RetreatVideoPlayer,
-  isPlayable,
-} from '@/components/retreats/retreat-videos'
+import { RetreatVideos, isPlayable } from '@/components/retreats/retreat-videos'
 
 // Re-check Sanity at most once a minute, so edits show up even if the
 // publish webhook is missing or slow.
@@ -77,11 +73,8 @@ export default async function RetreatDetailPage({ params }: Props) {
   const dailyScheduleSubtitle =
     retreat.dailyScheduleSubtitle ||
     'Every day is designed to be yours.'
-  // First video sits beside the intro text (in place of the intro photo);
-  // any others get their own section below.
+  // Videos get their own full-width section between the hero and the intro.
   const playableVideos = (retreat.videos ?? []).filter(isPlayable)
-  const introVideo = playableVideos[0]
-  const extraVideos = playableVideos.slice(1)
   const bentoCount = retreat.images.bento.length
   const pricingCols =
     retreat.pricing.length === 1
@@ -123,6 +116,11 @@ export default async function RetreatDetailPage({ params }: Props) {
           </ScrollReveal>
         </div>
       </section>
+
+      {/* ── 1b. Videos (optional, from Sanity) ─────────────── */}
+      {playableVideos.length > 0 && (
+        <RetreatVideos videos={playableVideos} title={retreat.title} />
+      )}
 
       {/* ── 2. Intro ──────────────────────────────────────── */}
       <section className="py-16 md:py-24">
@@ -171,18 +169,7 @@ export default async function RetreatDetailPage({ params }: Props) {
               </ScrollReveal>
             </div>
 
-            {introVideo ? (
-              <div className="w-full lg:w-[45%]">
-                <ScrollReveal delay={0.15}>
-                  <RetreatVideoPlayer video={introVideo} title={retreat.title} framed />
-                  {introVideo.caption && (
-                    <p className="mt-3 text-center text-sm text-muted">
-                      {introVideo.caption}
-                    </p>
-                  )}
-                </ScrollReveal>
-              </div>
-            ) : retreat.images.intro && (
+            {retreat.images.intro && (
               <div className="w-full lg:w-[45%]">
                 <ScrollReveal delay={0.15}>
                   <div className="relative aspect-[4/3] overflow-hidden rounded-2xl sm:aspect-[3/4]">
@@ -200,11 +187,6 @@ export default async function RetreatDetailPage({ params }: Props) {
           </div>
         </div>
       </section>
-
-      {/* ── 2b. Videos (optional, from Sanity) ─────────────── */}
-      {extraVideos.length > 0 && (
-        <RetreatVideos videos={extraVideos} title={retreat.title} />
-      )}
 
       {/* ── 3. Photo Bento Grid (adaptive) ─────────────────── */}
       {bentoCount > 0 && (

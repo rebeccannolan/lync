@@ -81,19 +81,19 @@ export function RetreatVideoPlayer({
   )
 }
 
-/** Extra videos (2nd onwards) in their own section under the intro. */
+/** Full-width video section shown between the hero and the intro. */
 export function RetreatVideos({ videos, title }: { videos: RetreatVideo[]; title: string }) {
   const playable = videos.filter(isPlayable)
   if (playable.length === 0) return null
 
   return (
-    <section className="pb-16 md:pb-24">
+    <section className="pt-16 md:pt-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <ScrollReveal>
           <div
             className={
               playable.length === 1
-                ? 'mx-auto max-w-4xl'
+                ? 'mx-auto max-w-5xl'
                 : 'grid items-start gap-4 md:grid-cols-2 md:gap-6'
             }
           >

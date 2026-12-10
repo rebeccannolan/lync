@@ -81,6 +81,12 @@ function mapSanityRetreat(doc: any): Retreat {
     },
     founderStory: doc.founderStory ?? '',
     founderAttribution: doc.founderAttribution ?? '',
+    faqs: (doc.faqs ?? [])
+      .map((f: { question?: string; answer?: string }) => ({
+        question: f.question ?? '',
+        answer: f.answer ?? '',
+      }))
+      .filter((f: { question: string; answer: string }) => f.question && f.answer),
     bookingUrl: doc.bookingUrl ?? '',
     brochurePath: fileToUrl(doc.brochure),
     contactEmail: doc.contactEmail ?? '',
@@ -94,18 +100,18 @@ function mapSanityRetreat(doc: any): Retreat {
 }
 
 export async function getAllRetreats(): Promise<Retreat[]> {
-  const docs = await client.fetch(ALL_RETREATS_QUERY, {}, { next: { tags: ['retreat'] } })
+  const docs = await client.fetch(ALL_RETREATS_QUERY, {}, { next: { tags: ['retreat'], revalidate: 60 } })
   return docs.map(mapSanityRetreat)
 }
 
 export async function getRetreatBySlug(slug: string): Promise<Retreat | null> {
-  const doc = await client.fetch(RETREAT_BY_SLUG_QUERY, { slug }, { next: { tags: ['retreat'] } })
+  const doc = await client.fetch(RETREAT_BY_SLUG_QUERY, { slug }, { next: { tags: ['retreat'], revalidate: 60 } })
   if (!doc) return null
   return mapSanityRetreat(doc)
 }
 
 export async function getRetreatSlugs(): Promise<{ slug: string }[]> {
-  return client.fetch(RETREAT_SLUGS_QUERY, {}, { next: { tags: ['retreat'] } })
+  return client.fetch(RETREAT_SLUGS_QUERY, {}, { next: { tags: ['retreat'], revalidate: 60 } })
 }
 
 // ── Blog posts ─────────────────────────────────────────

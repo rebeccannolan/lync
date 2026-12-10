@@ -8,6 +8,10 @@ import { RetreatCardExtended } from '@/components/retreats/retreat-card-extended
 import { getUpcomingRetreats } from '@/lib/acuity'
 import { getAllRetreats } from '@/lib/sanity/fetchers'
 
+// Re-check Sanity at most once a minute, so edits show up even if the
+// publish webhook is missing or slow.
+export const revalidate = 60
+
 const FALLBACK_HERO = '/brand/RETREATS/solstice-sunset-group.webp'
 
 export async function generateMetadata(): Promise<Metadata> {

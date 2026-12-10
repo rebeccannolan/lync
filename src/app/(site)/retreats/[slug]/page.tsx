@@ -17,11 +17,12 @@ import { getUpcomingRetreats } from '@/lib/acuity'
 import { StickyCTABar } from '@/components/retreats/sticky-cta-bar'
 import { getRetreatBySlug, getRetreatSlugs } from '@/lib/sanity/fetchers'
 import { ImageSlideshow } from '@/components/retreats/image-slideshow'
-import {
-  RetreatVideos,
-  RetreatVideoPlayer,
-  isPlayable,
-} from '@/components/retreats/retreat-videos'
+import { RetreatVideos, isPlayable } from '@/components/retreats/retreat-videos'
+import { FaqItem } from '@/components/ui/faq'
+
+// Re-check Sanity at most once a minute, so edits show up even if the
+// publish webhook is missing or slow.
+export const revalidate = 60
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -73,11 +74,8 @@ export default async function RetreatDetailPage({ params }: Props) {
   const dailyScheduleSubtitle =
     retreat.dailyScheduleSubtitle ||
     'Every day is designed to be yours.'
-  // First video sits beside the intro text (in place of the intro photo);
-  // any others get their own section below.
+  // Videos get their own full-width section between the hero and the intro.
   const playableVideos = (retreat.videos ?? []).filter(isPlayable)
-  const introVideo = playableVideos[0]
-  const extraVideos = playableVideos.slice(1)
   const bentoCount = retreat.images.bento.length
   const pricingCols =
     retreat.pricing.length === 1
@@ -119,6 +117,11 @@ export default async function RetreatDetailPage({ params }: Props) {
           </ScrollReveal>
         </div>
       </section>
+
+      {/* ── 1b. Videos (optional, from Sanity) ─────────────── */}
+      {playableVideos.length > 0 && (
+        <RetreatVideos videos={playableVideos} title={retreat.title} />
+      )}
 
       {/* ── 2. Intro ──────────────────────────────────────── */}
       <section className="py-16 md:py-24">
@@ -167,18 +170,7 @@ export default async function RetreatDetailPage({ params }: Props) {
               </ScrollReveal>
             </div>
 
-            {introVideo ? (
-              <div className="w-full lg:w-[45%]">
-                <ScrollReveal delay={0.15}>
-                  <RetreatVideoPlayer video={introVideo} title={retreat.title} framed />
-                  {introVideo.caption && (
-                    <p className="mt-3 text-center text-sm text-muted">
-                      {introVideo.caption}
-                    </p>
-                  )}
-                </ScrollReveal>
-              </div>
-            ) : retreat.images.intro && (
+            {retreat.images.intro && (
               <div className="w-full lg:w-[45%]">
                 <ScrollReveal delay={0.15}>
                   <div className="relative aspect-[4/3] overflow-hidden rounded-2xl sm:aspect-[3/4]">
@@ -196,11 +188,6 @@ export default async function RetreatDetailPage({ params }: Props) {
           </div>
         </div>
       </section>
-
-      {/* ── 2b. Videos (optional, from Sanity) ─────────────── */}
-      {extraVideos.length > 0 && (
-        <RetreatVideos videos={extraVideos} title={retreat.title} />
-      )}
 
       {/* ── 3. Photo Bento Grid (adaptive) ─────────────────── */}
       {bentoCount > 0 && (
@@ -594,6 +581,27 @@ export default async function RetreatDetailPage({ params }: Props) {
                 </p>
               )}
             </ScrollReveal>
+          </div>
+        </section>
+      )}
+
+      {/* ── 8b. FAQ (conditional, from Sanity) ────────────── */}
+      {retreat.faqs && retreat.faqs.length > 0 && (
+        <section className="bg-cream py-16 md:py-24" aria-labelledby="retreat-faq-heading">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <ScrollReveal>
+              <h2
+                id="retreat-faq-heading"
+                className="mb-10 text-center font-display text-3xl font-semibold uppercase tracking-normal md:text-4xl"
+              >
+                Your Questions, Answered
+              </h2>
+            </ScrollReveal>
+            <div className="mx-auto flex max-w-3xl flex-col gap-2.5 md:gap-3">
+              {retreat.faqs.map((item) => (
+                <FaqItem key={item.question} question={item.question} answer={item.answer} />
+              ))}
+            </div>
           </div>
         </section>
       )}

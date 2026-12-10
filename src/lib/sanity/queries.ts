@@ -33,6 +33,7 @@ export const ALL_RETREATS_QUERY = groq`
     },
     founderStory,
     founderAttribution,
+    faqs[] { question, answer },
     bookingUrl,
     brochure { asset-> { url } },
     contactEmail
@@ -72,6 +73,7 @@ export const RETREAT_BY_SLUG_QUERY = groq`
     },
     founderStory,
     founderAttribution,
+    faqs[] { question, answer },
     bookingUrl,
     brochure { asset-> { url } },
     contactEmail

@@ -319,6 +319,26 @@ export const retreat = defineType({
       type: 'string',
     }),
 
+    // ── FAQ ────────────────────────────────────────────
+    defineField({
+      name: 'faqs',
+      title: 'FAQ',
+      description: 'Questions and answers shown near the bottom of the retreat page. Leave empty to hide the section.',
+      type: 'array',
+      of: [
+        {
+          type: 'object',
+          name: 'retreatFaq',
+          title: 'Question',
+          fields: [
+            defineField({ name: 'question', title: 'Question', type: 'string', validation: (r) => r.required() }),
+            defineField({ name: 'answer', title: 'Answer', type: 'text', rows: 4, validation: (r) => r.required() }),
+          ],
+          preview: { select: { title: 'question', subtitle: 'answer' } },
+        },
+      ],
+    }),
+
     // ── Links ──────────────────────────────────────────
     defineField({
       name: 'bookingUrl',

@@ -81,6 +81,12 @@ function mapSanityRetreat(doc: any): Retreat {
     },
     founderStory: doc.founderStory ?? '',
     founderAttribution: doc.founderAttribution ?? '',
+    faqs: (doc.faqs ?? [])
+      .map((f: { question?: string; answer?: string }) => ({
+        question: f.question ?? '',
+        answer: f.answer ?? '',
+      }))
+      .filter((f: { question: string; answer: string }) => f.question && f.answer),
     bookingUrl: doc.bookingUrl ?? '',
     brochurePath: fileToUrl(doc.brochure),
     contactEmail: doc.contactEmail ?? '',

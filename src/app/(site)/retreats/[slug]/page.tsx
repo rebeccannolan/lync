@@ -18,6 +18,7 @@ import { StickyCTABar } from '@/components/retreats/sticky-cta-bar'
 import { getRetreatBySlug, getRetreatSlugs } from '@/lib/sanity/fetchers'
 import { ImageSlideshow } from '@/components/retreats/image-slideshow'
 import { RetreatVideos, isPlayable } from '@/components/retreats/retreat-videos'
+import { FaqItem } from '@/components/ui/faq'
 
 // Re-check Sanity at most once a minute, so edits show up even if the
 // publish webhook is missing or slow.
@@ -580,6 +581,27 @@ export default async function RetreatDetailPage({ params }: Props) {
                 </p>
               )}
             </ScrollReveal>
+          </div>
+        </section>
+      )}
+
+      {/* ── 8b. FAQ (conditional, from Sanity) ────────────── */}
+      {retreat.faqs && retreat.faqs.length > 0 && (
+        <section className="bg-cream py-16 md:py-24" aria-labelledby="retreat-faq-heading">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <ScrollReveal>
+              <h2
+                id="retreat-faq-heading"
+                className="mb-10 text-center font-display text-3xl font-semibold uppercase tracking-normal md:text-4xl"
+              >
+                Your Questions, Answered
+              </h2>
+            </ScrollReveal>
+            <div className="mx-auto flex max-w-3xl flex-col gap-2.5 md:gap-3">
+              {retreat.faqs.map((item) => (
+                <FaqItem key={item.question} question={item.question} answer={item.answer} />
+              ))}
+            </div>
           </div>
         </section>
       )}

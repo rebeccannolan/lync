@@ -74,6 +74,7 @@ export interface Retreat {
   programmeSubtitle?: string
   founderStoryTitle?: string
   dailyScheduleSubtitle?: string
+  faqs?: { question: string; answer: string }[]
 }
 
 // ── Solstice retreat data ───────────────────────────────────

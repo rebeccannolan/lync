@@ -41,8 +41,10 @@ export function Navbar() {
     pathname === '/events'
   /** Use dark (black text, blue logo) on inner pages or when scrolled */
   const dark = scrolled || !isHeroNav
-  /** Show white container only after scrolling — all pages start transparent */
-  const showContainer = scrolled
+  /** Retreat pages show the frosted bar from the start, so it reads over the photo hero */
+  const isRetreatPage = pathname === '/retreats' || pathname.startsWith('/retreats/')
+  /** Show white container only after scrolling, except on retreat pages */
+  const showContainer = scrolled || isRetreatPage
 
   const links = [
     { href: '/about', label: 'About' },

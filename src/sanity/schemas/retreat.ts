@@ -101,6 +101,12 @@ export const retreat = defineType({
       type: 'string',
       description: 'e.g. "10 women"',
     }),
+    defineField({
+      name: 'spotsNote',
+      title: 'Spots Left',
+      type: 'string',
+      description: 'Shown as a badge on the retreat card and page, e.g. "Only 4 spots left". Leave empty to hide.',
+    }),
 
     // ── Per-retreat customizable copy ──────────────────
     defineField({

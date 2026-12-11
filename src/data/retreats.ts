@@ -50,6 +50,8 @@ export interface Retreat {
   dates: string
   duration: string
   groupSize: string
+  /** Optional scarcity badge, e.g. "Only 4 spots left" */
+  spotsNote?: string
   pricing: RoomOption[]
   depositNote: string
   itinerary: ItineraryDay[]

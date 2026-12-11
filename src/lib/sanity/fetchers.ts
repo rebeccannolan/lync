@@ -43,6 +43,7 @@ function mapSanityRetreat(doc: any): Retreat {
     dates: doc.dates ?? '',
     duration: doc.duration ?? '',
     groupSize: doc.groupSize ?? '',
+    spotsNote: doc.spotsNote ?? '',
     pricing: (doc.pricing ?? []).map((p: RoomOption) => ({
       type: p.type ?? '',
       price: p.price ?? '',

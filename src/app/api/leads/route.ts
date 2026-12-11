@@ -5,6 +5,7 @@ const MAILERLITE_API = 'https://connect.mailerlite.com/api'
 type Body = {
   email?: unknown
   name?: unknown
+  list?: unknown
 }
 
 function isNonEmptyString(v: unknown): v is string {
@@ -17,7 +18,6 @@ function isValidEmail(email: string): boolean {
 
 export async function POST(req: Request) {
   const key = process.env.MAILERLITE_API_KEY
-  const groupId = process.env.MAILERLITE_GROUP_ID
 
   if (!isNonEmptyString(key)) {
     return NextResponse.json(
@@ -35,6 +35,14 @@ export async function POST(req: Request) {
 
   const email = isNonEmptyString(body.email) ? body.email.trim() : ''
   const name = isNonEmptyString(body.name) ? body.name.trim() : ''
+
+  // Retreat signups go to their own MailerLite group so they never get the
+  // Madrid newsletter. If that group isn't set yet, they're still saved in
+  // MailerLite (with no group) instead of landing on the Madrid list.
+  const isRetreatList = body.list === 'retreats'
+  const groupId = isRetreatList
+    ? process.env.MAILERLITE_RETREAT_GROUP_ID
+    : process.env.MAILERLITE_GROUP_ID
 
   if (!isValidEmail(email)) {
     return NextResponse.json(

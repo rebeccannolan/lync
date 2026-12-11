@@ -19,6 +19,7 @@ import { getRetreatBySlug, getRetreatSlugs } from '@/lib/sanity/fetchers'
 import { ImageSlideshow } from '@/components/retreats/image-slideshow'
 import { RetreatVideos, isPlayable } from '@/components/retreats/retreat-videos'
 import { FaqItem } from '@/components/ui/faq'
+import { RetreatNewsletter } from '@/components/retreats/retreat-newsletter'
 
 // Re-check Sanity at most once a minute, so edits show up even if the
 // publish webhook is missing or slow.
@@ -626,6 +627,9 @@ export default async function RetreatDetailPage({ params }: Props) {
           </div>
         </section>
       )}
+
+      {/* ── 9b. Retreat newsletter signup ───────────────── */}
+      <RetreatNewsletter spacing="both" />
 
       {/* ── 10. Bottom CTA ───────────────────────────────── */}
       <section id="bottom-cta" className="bg-dark py-16 text-center text-white md:py-24">

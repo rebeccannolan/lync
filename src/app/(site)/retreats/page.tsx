@@ -5,6 +5,8 @@ import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { CtaMotionLink } from '@/components/ui/cta-hover'
 import { EventCard } from '@/components/events/event-card'
 import { RetreatCardExtended } from '@/components/retreats/retreat-card-extended'
+import { RetreatNewsletter } from '@/components/retreats/retreat-newsletter'
+import { RetreatNewsletterPopup } from '@/components/retreats/retreat-newsletter-popup'
 import { getUpcomingRetreats } from '@/lib/acuity'
 import { getAllRetreats } from '@/lib/sanity/fetchers'
 
@@ -72,6 +74,10 @@ export default async function RetreatsPage() {
           </ScrollReveal>
         </div>
       </section>
+
+      {/* ── Retreat newsletter signup + popup ─────────── */}
+      <RetreatNewsletter />
+      <RetreatNewsletterPopup />
 
       {/* ── Retreat Cards Grid ─────────────────────────── */}
       <section className="bg-cream py-16 md:py-24">

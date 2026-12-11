@@ -52,7 +52,7 @@ export function RetreatNewsletter() {
               The Retreat Letter
             </p>
             <h2 className="font-display text-3xl font-semibold uppercase tracking-normal text-dark sm:text-4xl">
-              Travel solo, never alone
+              Your next adventure starts here
             </h2>
             <p className="mt-3 text-base leading-relaxed text-muted">
               Get solo travel tips, first dibs on upcoming retreats and stories

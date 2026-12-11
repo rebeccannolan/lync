@@ -5,9 +5,10 @@ import {
   ArrowRight,
   CalendarDays,
   Download,
+  Flame,
+  Mail,
   MapPin,
   Users,
-  Mail,
 } from 'lucide-react'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import SpotlightCard from '@/components/ui/spotlight-card'
@@ -149,6 +150,12 @@ export default async function RetreatDetailPage({ params }: Props) {
                 )}
 
                 <div className="mt-8 flex flex-wrap gap-3">
+                  {retreat.spotsNote && (
+                    <span className="inline-flex items-center gap-2 rounded-full bg-[#E0613F] px-4 py-2 text-sm font-bold text-white">
+                      <Flame size={15} />
+                      {retreat.spotsNote}
+                    </span>
+                  )}
                   {retreat.duration && (
                     <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-dark">
                       <CalendarDays size={15} className="text-lync" />
@@ -539,6 +546,12 @@ export default async function RetreatDetailPage({ params }: Props) {
             </div>
 
             <ScrollReveal>
+              {retreat.spotsNote && (
+                <p className="mb-3 flex items-center justify-center gap-1.5 text-center text-sm font-bold text-[#E0613F]">
+                  <Flame size={15} />
+                  {retreat.spotsNote}
+                </p>
+              )}
               {retreat.depositNote && (
                 <p className="mb-8 text-center text-sm font-medium text-muted">
                   {retreat.depositNote}

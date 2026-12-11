@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, CalendarDays, MapPin, Users } from 'lucide-react'
+import { ArrowRight, CalendarDays, Flame, MapPin, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { Retreat } from '@/data/retreats'
 
@@ -39,11 +39,17 @@ export function RetreatCardExtended({ retreat, reversed = false }: RetreatCardEx
             </span>
           </div>
 
-          {/* Price badge */}
-          <div className="absolute top-4 right-4">
+          {/* Price badge + spots left */}
+          <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
             <span className="rounded-full bg-white px-3.5 py-1.5 text-sm font-bold text-lync shadow-sm">
               From {startingPrice}
             </span>
+            {retreat.spotsNote && (
+              <span className="flex items-center gap-1.5 rounded-full bg-[#E0613F] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm">
+                <Flame size={13} />
+                {retreat.spotsNote}
+              </span>
+            )}
           </div>
         </div>
 

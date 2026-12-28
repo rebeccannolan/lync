@@ -73,6 +73,7 @@ export function Footer() {
                     { href: '/events', label: 'Events' },
                     { href: RETREATS_URL, label: 'Retreats' },
                     { href: '/about', label: 'About' },
+                    { href: '/membership', label: 'Membership' },
                   ].map((link) => (
                     <li key={link.href}>
                       <Link href={link.href} className="text-sm text-white/60 transition-colors hover:text-white">

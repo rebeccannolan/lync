@@ -2,6 +2,30 @@
 
 ## December 28, 2026
 
+### Session — Four pieces live together (`release-4`)
+
+- New menu, neighbourhood next to the pin, new About page and the app at `/app` went live in one release. The app is not linked from the site and is noindex.
+- The coffee crawl reads "Coffee & Pastry Crawl" on every card: `cardTitle` in `src/data/event-types.ts`. Acuity keeps its own title.
+- Beauty Glow Up shows "Malasaña, Madrid" (`where` in `src/data/event-pages.ts`). The app shows the same place as the site.
+- `/about`: the title photo is Rebecca (`public/brand/about-rebecca.webp`); the big group photo moved to the photo group at the end.
+- The Guides menu says "Madrid Starter Pack", the same guide members get. `/membership` is in the sitemap.
+- New covers for all four guides (`public/brand/GUIDES/cover-*.webp`), shown whole at 2:3 on `/guides` and in the menu. The old files are kept. The IE photo is CC0 (Wikimedia Commons, Zarateman); no credit needed.
+
+### Session — New menu
+
+- Tabs: Events and Guides (each opens a menu with photos), Find an Apartment, Retreats, About. The button is "Book an event" (`/events`) instead of "Get Started" (`/quiz`); `/quiz` stays linked in the footer and in the sign-up sections.
+- What is in the menus: `src/components/layout/nav-menu.tsx`. The number of events is counted from Acuity. Guide covers, names and prices come from `src/data/guides.ts`; replace a cover there and it changes on `/guides` and in the menu.
+- Membership left the tabs. It is in the footer, at the bottom of the phone menu, and as one line in both menus. Those lines only use perks from the membership page. There is no "15% off events" anywhere, because no such member discount was found on the membership page, in the welcome email or in Acuity.
+
+### Session — Neighbourhood next to the pin
+
+- Event names no longer show "(Malasaña)"; the neighbourhood is next to the pin on event pages and cards. See `docs/event-pages.md`.
+
+### Session — New About page
+
+- `/about` is now Rebecca's story as a personal letter with photos from events, ending in three cards. To change the photo next to the title, edit `TITLE_PHOTO` at the top of `src/app/(site)/about/page.tsx`.
+- `about-founders.webp` is no longer used but kept.
+
 ### Session — Retreats link and Study Abroad
 
 - "Retreats" in the menu and footer opens https://www.lyncretreats.com/ in the same tab. The `/retreats` pages here still work.

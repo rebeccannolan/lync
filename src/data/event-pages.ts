@@ -219,6 +219,7 @@ export const eventPages: EventPageContent[] = [
       { src: `${GLOW}/lash-lift.webp`, alt: 'A girl lying back for her treatment' },
     ],
     included: ['Lash lift', 'Eyebrow & upper lip threading', 'Music, drinks & mini treats'],
+    where: 'Malasaña, Madrid',
   },
   {
     slug: 'yoga-in-the-park',

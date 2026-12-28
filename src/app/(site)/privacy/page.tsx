@@ -173,7 +173,7 @@ export default function PrivacyPage() {
           <li>Event bookings: <Fill field="keepBookings" />.</li>
           <li>Payments and invoices: as long as tax and accounting law requires.</li>
           <li>Member card scans: <Fill field="keepMemberScans" />.</li>
-          <li>Photos and videos: <Fill field="keepPhotos" />, or until you ask us to take one down and we agree.</li>
+          <li>Event photos and videos: until you ask us to remove them.</li>
         </ul>
       </LegalSection>
 

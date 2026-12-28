@@ -15,8 +15,7 @@ const details = {
   databaseHost: 'Neon, on servers in Frankfurt, Germany',
   minimumAge: '18',
   keepBookings: '2 years',
-  keepMemberScans: null,
-  keepPhotos: null,
+  keepMemberScans: '1 year',
   /** Only shown once texts are switched on. */
   keepTexts: null,
 } satisfies Record<string, string | null>
@@ -33,7 +32,6 @@ export const LEGAL_LABELS: Record<LegalField, string> = {
   minimumAge: 'minimum age',
   keepBookings: 'how long',
   keepMemberScans: 'how long',
-  keepPhotos: 'how long',
   keepTexts: 'how long',
 }
 

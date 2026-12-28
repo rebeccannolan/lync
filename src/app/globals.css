@@ -153,10 +153,18 @@
 /* Homepage flag row: slow loop, soft edges, pauses on hover and focus. */
 .flag-strip-window {
   overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
 }
 .flag-strip-track {
-  animation: marquee-left 48s linear infinite;
+  animation: marquee-left calc(var(--flags) * 2.6s) linear infinite;
+}
+@media (width >= 48rem) {
+  .flag-strip-window {
+    mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  }
+  .flag-strip-track {
+    animation-duration: calc(var(--flags) * 1.6s);
+  }
 }
 .flag-strip:hover .flag-strip-track,
 .flag-strip:focus .flag-strip-track,
@@ -176,5 +184,55 @@
   }
   .flag-strip-track > :not(:first-child) {
     display: none;
+  }
+}
+
+/* Rolling digits in the hero pill: one ease-out roll on load, then still. */
+.rolling-digit {
+  display: inline-block;
+  height: 1.25em;
+  overflow: hidden;
+}
+.rolling-digit > span {
+  display: block;
+  transform: translateY(var(--roll));
+  animation: roll-digits cubic-bezier(0.333, 0.667, 0.667, 1) backwards;
+}
+.rolling-digit > span > span {
+  display: block;
+  height: 1.25em;
+  line-height: 1.25;
+}
+@keyframes roll-digits {
+  from {
+    transform: translateY(0);
+  }
+}
+
+/* Phones: no floating WhatsApp button while the hero's own one is on screen. */
+@media (width < 48rem) {
+  html:has([data-hero-join='visible']) [data-whatsapp-fab] {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+/* Bottom sheets (WhatsApp invite, monthly events). */
+.sheet::backdrop {
+  background: rgb(10 10 10 / 0.55);
+}
+.sheet[open] {
+  animation: sheet-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rolling-digit > span,
+  .sheet[open] {
+    animation: none;
   }
 }

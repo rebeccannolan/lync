@@ -1,10 +1,11 @@
+import { MEMBER_COUNT, plus } from '@/lib/community-stats'
 import { Globe, Shield, Star, Heart } from 'lucide-react'
 
 const stats = [
   { icon: Globe, text: '40+ nationalities' },
   { icon: Shield, text: 'Girl-only community' },
   { icon: Star, text: '4.9/5 event rating' },
-  { icon: Heart, text: '2,300+ members' },
+  { icon: Heart, text: `${plus(MEMBER_COUNT)} members` },
 ]
 
 export function TrustBanner() {

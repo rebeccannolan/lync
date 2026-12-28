@@ -23,6 +23,7 @@ function WhatsAppFab() {
 
   return (
     <CtaMotionA
+      data-whatsapp-fab
       href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"

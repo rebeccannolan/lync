@@ -1,11 +1,11 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ArrowRight, CalendarDays } from 'lucide-react'
 import { motion } from 'motion/react'
 import ShinyText from '@/components/ui/shiny-text'
 import SpotlightCard from '@/components/ui/spotlight-card'
-import { FlagStrip } from '@/components/home/flag-strip'
 
 import { PAGE_SHELL } from '@/lib/page-shell'
 
@@ -16,7 +16,7 @@ const fadeUp = (delay: number) => ({
 })
 
 
-export function HeroSection() {
+export function HeroSection({ children }: { children?: ReactNode }) {
   return (
     <section className="relative min-h-dvh overflow-hidden">
         <video
@@ -126,7 +126,7 @@ export function HeroSection() {
           </motion.div>
         </div>
 
-        <FlagStrip />
+        {children}
     </section>
   )
 }

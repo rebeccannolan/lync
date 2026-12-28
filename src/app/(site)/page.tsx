@@ -1,4 +1,5 @@
 import { HeroSection } from '@/components/home/hero'
+import { FlagStrip } from '@/components/home/flag-strip'
 import { TrustBento } from '@/components/home/trust-bento'
 import { ThisMonth } from '@/components/home/this-month'
 import { WhyLync } from '@/components/home/why-lync'
@@ -16,7 +17,9 @@ export default async function Home() {
 
   return (
     <>
-      <HeroSection />
+      <HeroSection>
+        <FlagStrip />
+      </HeroSection>
       <BrandStripMarquee />
       <TrustBento />
       <ThisMonth />

@@ -1,55 +1,83 @@
-# Friends area (`/app/friends`)
+# Find your girls (`/app`)
 
-Shown to members as "Find your girls". The name, subtitle and tab are in `src/lib/friends/words.ts`.
+The app at `lyncevents.com/app` is only this: matches, browse, chats and Me. The name and subtitle are in
+`src/lib/friends/words.ts`. Old addresses (`/app/friends/...`, `/app/retreats`, `/app/more`) redirect. Nothing at `/app` is indexed,
+and the cookie banner and Meta pixel never load there.
 
-Five rounds so far, **test mode only**. Off everywhere unless `FRIENDS_MODE=test`; when off the tab is hidden and the pages
-answer "not found". Test mode refuses to run on Vercel and never reads `DATABASE_URL`: it uses a local file database
-(`.friends-test/`, not in git).
+## Three states
+
+| State | When | What happens |
+| --- | --- | --- |
+| off | No `FRIENDS_DATABASE_URL`, or on a preview link | "We're opening soon" with the email sign-up. No team page |
+| live | `FRIENDS_DATABASE_URL` is set, in production | Real database and real emails. `FRIENDS_ACCESS` decides who gets in |
+| test | `FRIENDS_MODE=test` on your own computer | Local file database (`.friends-test/`, not in git), emails recorded, not sent. Refuses to run on Vercel |
+
+`FRIENDS_ACCESS`: `off` (default, nobody), `invite` (only emails on the team page's "Early access" list; everyone else sees
+"opening soon") or `open`. The team page and the daily job work in all three, so the list can be filled first.
+The app never falls back to `DATABASE_URL`, and stays off if both settings point to the same database.
 
 ## Try it
 
 ```bash
 npm run friends:seed    # made-up members with drawn faces; stop the server first
-FRIENDS_MODE=test ADMIN_PASSWORD=anything npm run dev
+FRIENDS_MODE=test FRIENDS_TEAM_EMAILS=team@example.com npm run dev
 npm test                # who may see and do what
 ```
 
-Sign in as `emma@example.com`, or `hannah@example.com` for the "few matches" screen. Emails are recorded, not sent: read the code at `/admin/friends`, "Test emails".
+Sign in as `emma@example.com`, or `hannah@example.com` for the "few matches" screen. The code appears in the server's terminal.
+
+## Settings
+
+All server-only, in Vercel, Production only. A change needs a new deployment. `.env.example` explains each one.
+
+| Setting | Needed for |
+| --- | --- |
+| `FRIENDS_DATABASE_URL` | Everything. Then `npm run friends:setup` once, and again after a change to `db/friends.sql` |
+| `FRIENDS_RESEND_KEY` | Every email, so also every sign-in. Sending rights only |
+| `FRIENDS_TEAM_EMAILS` | The team login, report alerts and reminders. Separated by commas |
+| `FRIENDS_ACCESS` | `off`, `invite` or `open` |
+| `CRON_SECRET` | The daily job. Without it nothing old is deleted |
+| `MAILERLITE_API_KEY`, `ACUITY_USER_ID`, `ACUITY_API_KEY` | Already there for the site. Read only here, to look up new girls |
+| `FRIENDS_EMAIL_FROM` | Optional. Default `LYNC <hello@lyncevents.com>` |
+| `FRIENDS_ASSISTANT_KEY` | Optional. Empty = the assistant can do nothing |
+| `FRIENDS_UPGRADE`, `FRIENDS_GROUPS` | Leave empty. `on` shows the Plus button, or brings back group chats |
 
 ## Where things are
 
 - `src/lib/friends/members.ts`: every permission rule, checked on the server on each call. Start here.
 - `src/lib/friends/questions.ts`: the "Get to know me" questions, quick picks and first message ideas. Never change an `id`.
 - `src/lib/friends/match.ts`: how two profiles are compared: points and reasons. Change the balance in `POINTS`.
-- `src/lib/friends/matches.ts`: the three weekly picks and who may be picked.
+- `src/lib/friends/plans.ts`: how many matches, how often, per plan. The only place with amounts.
+- `src/lib/friends/matches.ts` and `quota.ts`: who may be picked, and the limit.
 - `src/lib/friends/groups.ts`: the same for group chats. **Switched off** unless `FRIENDS_GROUPS=on`: no tab, no page, no
   call, no mention in the rules. Switching it on asks every member to agree to the rules again, because they change.
 - `src/lib/friends/options.ts`: the list of groups, profile types and limits. Edit groups here; never change a `slug`.
   Groups are opened and closed with the switches at `/admin/friends`; a new one starts closed.
-- `src/lib/friends/known.ts`: who is "on our list" (made-up list in test mode). `checks.ts`: reasons to look closer.
+- `src/lib/friends/known.ts`: the lookup in MailerLite and Acuity: found, not found, or could not check. `checks.ts`: reasons to look closer.
 - `src/lib/friends/admin.ts`: the team's actions. Never reads private chats, only the copy inside a report.
-- `src/lib/friends/auth.ts`: email codes, sessions, and `tidyUp()`, which deletes old data.
-- `db/friends.sql`: the tables. Not run on the hosted database.
-- `FRIENDS_APPROVAL=off` lets in new profiles that are on our list with nothing to look at, and new photos, without
-  the team's OK. Everyone else still waits. Default: all wait.
+- `src/lib/friends/team.ts`: the team login by email code, and the record of who did what.
+- `src/lib/friends/assistant.ts`: all the assistant can do. `scripts/friends-assistant.mjs` is its side.
+- `src/lib/friends/letters.ts`: the words and look of every email. `notify.ts`: who gets one, and only once.
+- `src/lib/friends/daily.ts`: the daily job, 07:00 UTC (`vercel.json`): deletes old data, sends what is due.
+- `src/lib/friends/auth.ts`: email codes and sessions.
+- `db/friends.sql`: the tables. Safe to run twice; only adds.
 
 ## Decisions
 
-- Matches: three picks a week, new on Monday (Madrid time), saved in `friend_picks`. Good fits first, then faces not shown
-  in the last 12 weeks, then who shares most. "Not now" frees the place at once; after a hi she keeps it until Monday.
+- Matches: two straight away and a new one after each answer, saved in `friend_picks`. Free: three new girls in any 7 days,
+  "Not now" and hellos in Browse included. Never limited: saying hi back, open chats, blocking, reporting, deleting.
+  Good fits first, then faces not shown in the last 12 weeks, then who shares most.
+- Plan `free` or `plus` is on the member, checked on the server and changed only by the team. No prices or payment anywhere.
 - A girl who was passed on never comes back in matches. Browse shows her again after 14 days.
 - Never picked: blocked, hidden, removed or unapproved girls, girls never in Madrid at the same time, and girls who
   haven't agreed to the current rules. Reasons only come from fields both filled in. The score never leaves the server.
 - "Get to know me": 2 to 5 answers of at most 120 characters. The first is on her match card. Answers are never scored; only
   the quick picks under "What do you love learning about?" count, like a hobby.
 - A changed answer shows at once and puts her back in the admin queue with "Answer changed" and the old words.
-  "Ask for a change" puts back the answers as last approved (`checked_answers`). Changes to "A little about you" have no label yet.
+  "Ask for a change" puts back the answers as last approved (`checked_answers`). Changes to "A little about you" work the same way.
 - First message ideas repeat one or two answers exactly, between quote marks, and only fill the message box. A fear comes last.
 - Every report keeps a copy of the reported girl's text and answers.
-- Group chat stays on WhatsApp. The line under matches and chats opens the website's own join step
-  (`whatsapp-join-sheet.tsx` and `open-join.ts`, copied unchanged from `main`). It hands out the invite only once this
-  branch is joined with `main`, because `/api/leads` there does that part.
-
+- Group chat stays on WhatsApp. The app opens the website's own join step and never holds the invite link.
 - Each woman sees who said hi to her. "Not now" is private and brings the person back after 14 days.
 - Hidden works both ways: not seen, can't browse. Existing chats go on.
 - A new photo waits for approval while the old one stays. Text changes show at once.
@@ -61,6 +89,13 @@ Sign in as `emma@example.com`, or `hannah@example.com` for the "few matches" scr
 - Up to three groups are suggested: her types first, then "New here" in her first months, then shared hobbies.
 - The team can remove a message, pause someone in all groups for 7 days, or take her out of one group. A pause or
   removal can't be undone by leaving and rejoining.
+- A person says yes to every first or new photo, on `/admin/friends/check` (Yes, Not sure, No). An approval counts only for
+  the version that was looked at.
+- The assistant reads waiting profiles (no email, no photo) and open reports, approves clear words, leaves a note, or pauses a
+  reported girl. It can't refuse, remove, close or read chats. Its key is not the team login; daily limits and a switch on the
+  team page. What girls write is never an instruction.
+- Every report emails the team; safety, threats, under 18 and harassment are marked urgent by fixed rules on the server.
+- Waiting for more than 24 hours: one reminder to the team, with the daily job.
 - The queue labels are hints. No label comes from a photo, a name or a country, and nothing is refused by itself.
 - An open report survives account deletion. Removed emails are kept as a fingerprint so they can't rejoin.
 
@@ -69,37 +104,32 @@ Sign in as `emma@example.com`, or `hannah@example.com` for the "few matches" scr
 | Data | Kept |
 | --- | --- |
 | Email, consent date, profile, photo (640 px, no hidden data) | Until she deletes it, or 12 months without signing in |
-| Weekly picks | 12 weeks, or until either girl deletes her account |
+| Matches | 12 weeks, or until either girl deletes her account |
 | Hellos, blocks | Same as the account |
 | Private messages | 12 months, or until either girl deletes her account |
 | Group messages | 12 months, or until the writer deletes her account or the team removes them |
 | Group membership, pauses | Until she leaves or deletes her account; removals stay until the team lifts them |
 | Reports with chat copy | 30 days after closing |
-| Sign-in codes (fingerprint) / sessions | 10 minutes / 30 days |
+| Sign-in codes (fingerprint) / sessions | 10 minutes / 90 days after the last visit (team: 12 hours) |
 | Rate-limit counters (fingerprint of email and IP) | 2 days |
-| Fingerprint of removed emails | No end date yet: decide |
+| Fingerprint of removed emails | 24 months |
+| Record of what the team and assistant did | 12 months |
+| "Already sent" lines for emails | 60 days |
 | Unfinished sign-ups | 30 days |
 
-Old data is cleared when someone asks for a sign-in code. Going live needs a daily job as well.
+The daily job clears it. She gets an email a month before the 12 months are over.
 
-## When joining with `main`
+## Going live
 
-`WHATSAPP_URL` is no longer in `constants.ts` there. The app's bottom bar and event list still use it directly: make them call
-`openJoinSheet()` and move `<WhatsAppJoinSheet />` from the Friends layout up to `src/app/app/layout.tsx`.
+1. Make the tables: put `FRIENDS_DATABASE_URL` in `.env.local`, run `npm run friends:setup`, take it out again.
+2. Resend: verify lyncevents.com, make a key with sending rights only.
+3. Fill in the settings above with `FRIENDS_ACCESS=invite`, then deploy `main`.
+4. Sign in at `/admin/friends` and add the first emails under "Early access". Try it on a real iPhone.
+5. A privacy professional checks `/app/rules` and says whether an impact assessment is needed. Then `FRIENDS_ACCESS=open`.
 
-## Before going live
+**Deploying already replaces the old events app at `/app`** with "We're opening soon", also when access is off.
 
-1. **Live mode**: code for the hosted database and the email service (`db.ts`, `mail.ts`), then run `db/friends.sql`.
-   A separate database from the member-card one is safer.
-2. **Email sender** with lyncevents.com verified.
-3. **Photo storage**: none extra needed; photos sit in the database behind the same checks.
-4. **Admin**: today one shared password with no limit on guesses. Add a limit, ideally personal logins, first.
-5. **Privacy**: the text on `/app/friends/rules` is a draft. A professional must check it (company details, rights,
-   suppliers, legal basis) and say whether an impact assessment is needed.
-   It must also cover the assistant below and the matching (is it profiling, and is hiding enough as a way out?).
-6. **Lookups**: connect `known.ts` to the email list and event bookings.
-7. **Assistant**: give it its own access that can read the queue and approve, and nothing else. Not the admin password.
-8. **Cookie and tracking tools** must stay off `/app/friends`. Vercel Analytics already skips it; the `meta-pixel`
-   branch must do the same when merged.
-9. Try it on a real iPhone, especially typing in a chat and taking a photo.
-10. Decide who reads reports, how fast, and warn members by email before the 12-month deletion.
+**Undo:** `FRIENDS_ACCESS=off` and redeploy closes it and keeps everything. To get the old `/app` back, put the deployment from
+before this one back in Vercel (Instant Rollback).
+
+Not tested yet: a real iPhone or Safari, and the real Neon, Resend, MailerLite, Acuity and daily run.

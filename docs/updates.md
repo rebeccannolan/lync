@@ -2,6 +2,12 @@
 
 ## December 28, 2026
 
+### Session — The app is only "Find your girls" (branch `meet-friends`, not live)
+
+- `/app` is now friend matching only; the events and retreats screens are gone. Behind `FRIENDS_ACCESS` (off, invite, open).
+- Own hosted database, emails through Resend, team login by code, early access list, daily job, assistant with its own key.
+- How it works, settings, going live and undo: `docs/friends.md`.
+
 ### Session — Meta Pixel and cookie banner
 
 - Pixel "Lync Events" (`META_PIXEL_ID` in `src/lib/constants.ts`, public). It loads only on lyncevents.com and only after Accept, so previews and `npm run dev` show the banner but never contact Meta. Empty ID = pixel, banner and the Meta parts of `/privacy` and `/cookies` all off.

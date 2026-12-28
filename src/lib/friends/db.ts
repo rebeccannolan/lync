@@ -58,7 +58,8 @@ export const TABLES = () => readFileSync(path.join(process.cwd(), 'db', 'friends
 
 /** Options for the hosted database: checked certificate, and safe behind Neon's connection pooler. */
 export const connect = (url: string) =>
-  postgres(url, {
+  // Without "?sslmode=…&channel_binding=…": the driver would send those on as database settings.
+  postgres(url.split('?')[0], {
     max: 1,
     prepare: false,
     idle_timeout: 20,

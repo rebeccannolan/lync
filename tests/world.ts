@@ -53,7 +53,7 @@ export async function startLiveDatabase() {
   await server.start()
   const port = server.getServerConn().split(':').pop()
   delete process.env.FRIENDS_MODE
-  process.env.FRIENDS_DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${port}/friends-test`
+  process.env.FRIENDS_DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${port}/friends-test?sslmode=require&channel_binding=require`
   process.env.FRIENDS_RESEND_KEY = 'made-up'
   process.env.MAILERLITE_API_KEY = 'made-up'
   process.env.ACUITY_USER_ID = '1'

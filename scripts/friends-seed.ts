@@ -129,7 +129,7 @@ async function main() {
   await m.report(ids.Mei, ids['Lucía'], 'Selling or spam', 'She keeps asking me to pay for something.')
   await q(`update friend_reports set helper_label = 'ask', helper_note = 'She asks for money twice, also after a no. I would remove her.'`)
   await m.report(ids.Hannah, ids.Camille, 'I feel unsafe or threatened', 'She wrote that she knows where I live.')
-  console.log('Ready. Sign in as emma@example.com (or hannah@example.com for "few matches"); the code is under "Test emails" at /admin/friends.')
+  console.log('Ready. Sign in as emma@example.com (or hannah@example.com for "few matches"); the code appears in the terminal of the server. Team page: /admin/friends, with an email from FRIENDS_TEAM_EMAILS.')
   if (!groupsOn()) return
 
   // Only with FRIENDS_GROUPS=on.

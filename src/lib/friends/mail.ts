@@ -13,6 +13,8 @@ const from = () => process.env.FRIENDS_EMAIL_FROM?.trim() || 'LYNC <hello@lyncev
 export async function sendEmail(to: string, letter: Letter, key?: string) {
   if (friendsMode() !== 'live') {
     await q('insert into friend_test_emails (email, subject, body, html) values ($1, $2, $3, $4)', [to, letter.subject, letter.text, letter.html])
+    // How to sign in on your own computer: the code is in the terminal.
+    if (!process.env.FRIENDS_TEST_DB) console.info(`[friends test] to ${to}: ${letter.subject}`)
     return
   }
   const secret = process.env.FRIENDS_RESEND_KEY?.trim()

@@ -23,6 +23,15 @@ Other parts of the site get the link from `withPageLinks(events)` in `src/lib/ev
 
 Only while at least one date of that kind is published and upcoming in Acuity. Otherwise the page leaves the lists and the sitemap, and its address sends visitors to `/events` (a temporary redirect). With the next date it comes back by itself, with its videos and photos. If Acuity can't be reached, pages stay as they were.
 
+## Spots and sold out
+
+- 0 spots: a "SOLD OUT" band across the photo on the cards, in the homepage popup and on the page. The date stays in the lists until it has passed. The rules are in `src/lib/spots.ts`.
+- 1 to 5 spots: "Only N left". 6 or more: "Small group, limited spots", never a number.
+- The number only shows if Acuity gave it less than 10 minutes ago. An older page first shows no number, then gets the new one by itself.
+- With more dates, the page leads with the first one that has spots. The sign shows across the page only when every date is full.
+- "Tell me if a spot opens" saves "Spot opens: event, date" in the MailerLite field `event_wish`, like "I want this". Nothing is sent by itself: when a spot opens, search MailerLite for that text and write to those girls.
+- Retreats with their own page under `/retreats` keep their buttons and the hand-written "Spots Left" from Sanity.
+
 ## "Want one of these back?"
 
 The section at the bottom of `/events` lists past events from `src/data/past-favourites.ts`. One that is bookable again hides itself. "I want this" and "Got another idea?" go through `/api/leads` into the MailerLite text field **event wish** (`event_wish`), which must be created once in MailerLite. Without it visitors see an error instead of a false thank-you. They are not added to the newsletter. Preview deployments never save anything.

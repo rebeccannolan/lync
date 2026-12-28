@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { EventTile } from '@/components/events/event-tile'
+import { SpotsBadge } from '@/components/events/spots'
 import { JoinButton } from '@/components/ui/join-button'
 import { Kicker } from '@/components/ui/kicker'
 import { PILL_BLUE, PILL_WHITE } from '@/components/ui/pill'
@@ -153,6 +154,9 @@ function LeadCard({ event, pick }: { event: Event; pick: Pick }) {
         </h2>
         <p>
           {shortDay(event.date)} · {clock(event.date)} · {shortPlace(event.where ?? event.location)}
+        </p>
+        <p className="mt-3">
+          <SpotsBadge event={event} />
         </p>
         {event.schedulingUrl && (
           <a href={event.schedulingUrl} target="_blank" rel="noopener noreferrer" className={`${PILL_WHITE} mt-6`}>

@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, X } from 'lucide-react'
+import { SoldOutSign } from '@/components/events/sold-out-sign'
+import { SpotsBadge } from '@/components/events/spots'
 import { featuredEvent } from '@/data/featured-event'
 import { openJoinSheet } from '@/lib/open-join'
+import { isSoldOut } from '@/lib/spots'
 
 const SEEN_KEY = 'lync-month-popup-seen-at'
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
@@ -23,6 +26,7 @@ export interface PopupEvent {
   date: string
   price: string
   spotsLeft: number
+  checkedAt?: number
   image: string
   /** Page of the event on this site */
   url: string
@@ -38,7 +42,6 @@ const MONTH_KEY = madrid({ month: 'numeric', year: 'numeric' })
 
 const dayLabel = (e: PopupEvent) => DAY.format(new Date(e.date)).replace(',', '')
 const priceLabel = (e: PopupEvent) => e.price.replace(/\.00$/, '')
-const spotsLabel = (n: number) => `${n} left`
 
 /** "☕️ coffee and pastry crawl with tour of ... (most popular ...)" -> "Coffee and pastry crawl" */
 function shortName(title: string): string {
@@ -51,14 +54,16 @@ function shortName(title: string): string {
   return name ? name[0].toUpperCase() + name.slice(1) : title
 }
 
-/** The coming month: its featured event first, then the rest in date order. */
+/** The coming month: its featured event first, then the rest in date order. The big card always has spots. */
 function pick(events: PopupEvent[]) {
-  const live = events.filter((e) => e.spotsLeft > 0 && new Date(e.date).getTime() > Date.now())
-  if (live.length === 0) return null
-  const month = MONTH_KEY.format(new Date(live[0].date))
+  const live = events.filter((e) => new Date(e.date).getTime() > Date.now())
+  const open = live.filter((e) => !isSoldOut(e))
+  if (open.length === 0) return null
+  const month = MONTH_KEY.format(new Date(open[0].date))
   const inMonth = live.filter((e) => MONTH_KEY.format(new Date(e.date)) === month)
-  const match = inMonth.find((e) => e.title.toLowerCase().includes(featuredEvent.match))
-  const lead = match ?? inMonth[0]
+  const openInMonth = inMonth.filter((e) => !isSoldOut(e))
+  const match = openInMonth.find((e) => e.title.toLowerCase().includes(featuredEvent.match))
+  const lead = match ?? openInMonth[0]
   return {
     month: MONTH.format(new Date(lead.date)),
     lead,
@@ -174,9 +179,9 @@ export function MonthEventsPopup({ events }: { events: PopupEvent[] }) {
             <span className="min-w-0">
               <span className="block font-semibold leading-snug">{shortName(lead.title)}</span>
               <span className="mt-0.5 block text-sm text-muted">
-                {dayLabel(lead)}, {TIME.format(new Date(lead.date))} · {priceLabel(lead)} ·{' '}
-                {spotsLabel(lead.spotsLeft)}
+                {dayLabel(lead)}, {TIME.format(new Date(lead.date))} · {priceLabel(lead)}
               </span>
+              <SpotsBadge event={lead} className="mt-1.5" plainClassName="mt-0.5 block text-sm text-muted" />
             </span>
             <span className="flex h-9 shrink-0 items-center rounded-full bg-lync-dark px-4 text-sm font-semibold text-white transition group-hover:bg-lync">
               See it
@@ -193,13 +198,10 @@ export function MonthEventsPopup({ events }: { events: PopupEvent[] }) {
                   onClick={close}
                   className="group flex items-center gap-3 rounded-xl py-2 outline-none focus-visible:ring-2 focus-visible:ring-lync"
                 >
-                  <Image
-                    src={e.image}
-                    alt=""
-                    width={48}
-                    height={48}
-                    className="h-12 w-12 shrink-0 rounded-xl bg-lync-light object-cover"
-                  />
+                  <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-lync-light">
+                    <Image src={e.image} alt="" fill sizes="56px" className="object-cover" />
+                    {isSoldOut(e) && <SoldOutSign size="thumb" />}
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold group-hover:text-lync-dark">
                       {shortName(e.title)}
@@ -210,7 +212,11 @@ export function MonthEventsPopup({ events }: { events: PopupEvent[] }) {
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="block text-sm font-semibold">{priceLabel(e)}</span>
-                    <span className="block text-xs text-muted">{spotsLabel(e.spotsLeft)}</span>
+                    {isSoldOut(e) ? (
+                      <span className="block text-xs font-semibold">Sold out</span>
+                    ) : (
+                      <SpotsBadge event={e} otherwise="Limited spots" small plainClassName="block text-xs text-muted" />
+                    )}
                   </span>
                 </Link>
               </li>

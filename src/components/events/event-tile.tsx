@@ -1,7 +1,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { EventClip } from '@/components/events/event-clip'
+import { SoldOutSign } from '@/components/events/sold-out-sign'
+import { SpotsBadge } from '@/components/events/spots'
 import { clipFor } from '@/data/event-clips'
+import { isSoldOut, LIMITED } from '@/lib/spots'
 import type { Event } from '@/lib/types'
 import { clock, cn, shortDay, shortPlace, shortPrice } from '@/lib/utils'
 
@@ -19,6 +22,7 @@ export function EventTile({
   small?: boolean
 }) {
   const clip = clipFor(event.pageHref)
+  const soldOut = isSoldOut(event)
   const link = 'outline-none after:absolute after:inset-0 after:rounded-[22px] focus-visible:after:ring-2 focus-visible:after:ring-lync-dark focus-visible:after:ring-offset-4'
 
   return (
@@ -35,12 +39,17 @@ export function EventTile({
             {clip.label}
           </p>
         )}
+        {soldOut ? (
+          <SoldOutSign />
+        ) : (
+          <SpotsBadge event={event} otherwise={null} className="absolute top-2.5 left-2.5 shadow-sm md:top-3.5 md:left-3.5" />
+        )}
       </div>
       <p className="mt-3 flex flex-wrap justify-between gap-x-2 text-[13px] font-semibold text-lync-dark sm:text-sm">
         <span>
           {shortDay(event.date)} · {clock(event.date)}
         </span>
-        <span>{event.spotsLeft > 0 ? shortPrice(event.price) : 'Sold out'}</span>
+        <span>{soldOut ? 'Sold out' : shortPrice(event.price)}</span>
       </p>
       <h3
         className={cn(
@@ -59,6 +68,7 @@ export function EventTile({
         )}
       </h3>
       <p className="text-[15px] text-slate">{shortPlace(event.where ?? event.location)}</p>
+      {!soldOut && <p className="mt-0.5 text-[13px] text-slate">{LIMITED}</p>}
     </article>
   )
 }

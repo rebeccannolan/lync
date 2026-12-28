@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { BringItBack } from '@/components/events/bring-it-back'
 import { EventsGrid, type Pick } from '@/components/events/events-grid'
+import { FreshSpots } from '@/components/events/spots'
 import { SHELL } from '@/components/ui/pill'
 import { clipFor } from '@/data/event-clips'
 import { featuredEvent } from '@/data/featured-event'
@@ -39,6 +40,7 @@ export default async function EventsPage() {
 
   return (
     <>
+      <FreshSpots checkedAt={events[0]?.checkedAt} />
       <div className={`${SHELL} pt-24 pb-14 md:pt-[108px] md:pb-24`}>
         <h1 className="headline text-[50px] text-ink lowercase md:text-[84px]">
           {first ? `${monthName(first)} in madrid` : 'events in madrid'}

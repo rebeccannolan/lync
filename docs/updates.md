@@ -2,6 +2,12 @@
 
 ## December 27, 2026
 
+### Session — Find your girls opens to everyone
+
+- `FRIENDS_ACCESS=open` (owner, 28 December). A person checks every profile. "Find friends" is in the menu and the footer.
+- The team gets "New profile to check", every two hours at most. When Resend's daily emails are used up, the sign-in screen says to try again tomorrow.
+- The welcome email is the owner's own text, lowercase on purpose (`welcomeLetter` in `letters.ts`).
+
 ### Session — Early access girls come in by themselves
 
 - While `FRIENDS_ACCESS` is `invite`, a girl on the Early access list is approved when she sends her profile. Rules: `docs/friends.md`, code: `src/lib/friends/auto.ts`. Set to `open`, a person checks every profile again.

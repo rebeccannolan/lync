@@ -7,8 +7,9 @@ import { friendsOn } from './db'
 import { eventChoices } from './events'
 import * as groups from './groups'
 import { checkKnown } from './known'
+import { mailMustWork } from './mail'
 import * as members from './members'
-import { alertTeam, announceHi, notNewHere, setMail, stopMail } from './notify'
+import { alertTeam, announceHi, notNewHere, setMail, stopMail, tellTeam } from './notify'
 import { clearSession, clientIp, currentMe, later, sessionToken, setSession } from './session'
 import { FriendlyError } from './text'
 
@@ -40,6 +41,13 @@ export async function askForCode(email: string) {
   return run(async () => {
     if (!friendsOn()) throw new FriendlyError('We’re opening soon!')
     return requestCode(email, await clientIp(), later)
+  })
+}
+
+/** The code goes out after her answer, so the screen asks a moment later whether that worked. Same for every email. */
+export async function codeProblem() {
+  return run(async () => {
+    if (friendsOn()) await mailMustWork()
   })
 }
 
@@ -80,7 +88,10 @@ export async function saveProfile(input: Record<string, unknown>) {
     const events = await eventChoices()
     await members.saveProfile(me, input, events && events.map((e) => e.id))
     const isIn = await letIn(me, later)
-    if (!isIn) later(() => checkKnown(me))
+    if (!isIn) {
+      later(() => checkKnown(me))
+      later(tellTeam)
+    }
     refresh()
     return { in: isIn }
   })

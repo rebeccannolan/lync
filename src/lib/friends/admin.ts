@@ -140,7 +140,7 @@ export async function adminApprove(id: string, rev: unknown, later: Later = atOn
   const email = await approve(id, rev as number)
   if (!email) throw new FriendlyError(before ? 'She changed something while you were reading. Have another look.' : NOT_FOUND)
   if (before.status !== 'pending') return
-  const told = await tell(() => welcomeEmail(id, email, before.first_name, `approved:${id}:${rev}`))
+  const told = await tell(() => welcomeEmail(id, email, before.first_name))
   // She may be the first match of someone who was already waiting.
   await later(() => firstMatchEmails().then(() => {}, (error) => console.error('[friends] first match emails:', error instanceof Error ? error.message : 'unknown')))
   return told

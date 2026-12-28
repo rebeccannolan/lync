@@ -59,6 +59,7 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
     { href: '/guides', label: 'Guides', menu: 'guides' },
     { href: '/find-an-apartment', label: 'Find an Apartment' },
     { href: RETREATS_URL, label: 'Retreats' },
+    { href: '/app', label: 'Find friends' },
     { href: '/about', label: 'About' },
     ...(SHOW_STUDY_ABROAD ? [{ href: '/study-abroad', label: 'Study Abroad' }] : []),
   ]

@@ -11,12 +11,14 @@ export function fakeWorld() {
     /** Tried to reach anything else. */
     strangers: [] as string[],
     resend: 200,
+    /** Resend's reason for a 429. */
+    why: 'daily_quota_exceeded',
     subscribers: {} as Record<string, object>,
     bookings: {} as Record<string, object[]>,
     mailerlite: 200,
     acuity: 200,
     reset() {
-      Object.assign(world, { mails: [], strangers: [], resend: 200, subscribers: {}, bookings: {}, mailerlite: 200, acuity: 200 })
+      Object.assign(world, { mails: [], strangers: [], resend: 200, why: 'daily_quota_exceeded', subscribers: {}, bookings: {}, mailerlite: 200, acuity: 200 })
     },
   }
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -24,7 +26,11 @@ export function fakeWorld() {
     const url = new URL(String(input))
     const headers = new Headers(init?.headers)
     if (url.href === 'https://api.resend.com/emails') {
-      if (world.resend !== 200) return reply({}, world.resend)
+      if (world.resend === 429 && world.why === 'rate_limit_exceeded') {
+        world.resend = 200 // only that second was full
+        return reply({ name: world.why }, 429)
+      }
+      if (world.resend !== 200) return reply(world.resend === 429 ? { name: world.why } : {}, world.resend)
       const mail = JSON.parse(String(init?.body))
       world.mails.push({ email: mail.to[0], subject: mail.subject, body: mail.text, html: mail.html, headers: mail.headers ?? {}, key: headers.get('idempotency-key') })
       return reply({ id: 'x' })

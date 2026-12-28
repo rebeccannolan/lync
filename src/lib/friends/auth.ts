@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'crypto'
 import { access, friendsOn, q } from './db'
 import { codeLetter, type Letter, teamCodeLetter } from './letters'
 import { limit } from './limits'
-import { sendEmail } from './mail'
+import { mailMustWork, sendEmail } from './mail'
 import { clean, FriendlyError } from './text'
 
 /** Counted from her last visit, so the installed app stays signed in. */
@@ -37,6 +37,7 @@ export async function sendCode(purpose: Purpose, emailInput: unknown, ip: string
   const team = purpose === 'team' ? 'team-' : ''
   await limit(`${team}code-ip:${hash(ip)}`, 20, 60)
   await limit(`${team}code:${hash(email)}`, 5, 60)
+  await mailMustWork()
   await later(async () => {
     if (!(await allowed(email))) return
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0')

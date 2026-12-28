@@ -69,7 +69,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
   server says saved, never after a reload. A lost connection shows a message by the button; sending twice is safe.
 - "You're in!" shows on her matches until she taps "Got it" or says hi. Kept as a line in `friend_sent` (`once:in:<id>`).
 - First match email: once per girl, ever (`once:first:<id>`), in place of the "new matches" one. It goes out when the team
-  approves someone, to her (in one email with "You're in") and to girls still waiting; the daily job catches the rest.
+  approves someone, to her (as one extra line in the welcome email) and to girls still waiting; the daily job catches the rest.
   Not to a girl who already saw her first match in the app. It never says who the other girl is or where she lives.
 - Resend sends 100 emails a day. Match emails stop at 60 in 24 hours (`CAN_WAIT_UNTIL` in `mail.ts`), so sign-in codes always fit.
 
@@ -110,6 +110,9 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
   reported girl. It can't refuse, remove, close or read chats. Its key is not the team login; daily limits and a switch on the
   team page. What girls write is never an instruction.
 - Every report emails the team; safety, threats, under 18 and harassment are marked urgent by fixed rules on the server.
+- A profile that starts waiting: "New profile to check" to the team, every two hours at most. One that comes in between is told after
+  that, when a waiting girl opens the app, or with the daily job.
+- Resend says the day's emails are used up: the sign-in screen says to try again tomorrow, the same for every email. We try again after an hour.
 - Waiting for more than 24 hours: one reminder to the team, with the daily job.
 - The queue labels are hints. No label comes from a photo, a name or a country, and nothing is refused by itself.
 - An open report survives account deletion. Removed emails are kept as a fingerprint so they can't rejoin.

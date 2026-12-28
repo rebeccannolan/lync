@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { askForCode, signIn } from '@/lib/friends/actions'
+import { askForCode, codeProblem, signIn } from '@/lib/friends/actions'
 import { card, ErrorText, field, primary, secondary } from './ui'
 
 /** `early`: only invited emails get a code, and the text says so without telling who is. */
@@ -14,6 +14,19 @@ export function SignInForm({ test, early }: { test?: boolean; early?: boolean })
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  // The code is sent after the answer. If it couldn't go out today, she should know instead of waiting for it.
+  useEffect(() => {
+    if (!sentTo) return
+    const look = async () => {
+      const result = await codeProblem().catch(() => null)
+      if (result?.error === undefined) return
+      setSentTo(null)
+      setError(result.error)
+    }
+    const timers = [3000, 10_000].map((ms) => window.setTimeout(look, ms))
+    return () => timers.forEach((t) => window.clearTimeout(t))
+  }, [sentTo])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()

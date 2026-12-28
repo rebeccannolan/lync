@@ -38,7 +38,7 @@ import { cleanPhoto } from '../src/lib/friends/photos'
 import { stay } from '../src/lib/friends/dates'
 import { hasContactDetails, hasLink } from '../src/lib/friends/text'
 import * as notify from '../src/lib/friends/notify'
-import { CAN_WAIT_UNTIL } from '../src/lib/friends/mail'
+import { CAN_WAIT_UNTIL, mailMustWork } from '../src/lib/friends/mail'
 import * as team from '../src/lib/friends/team'
 import { dailyJob, tidyUp } from '../src/lib/friends/daily'
 import { checkKnown, lookUp } from '../src/lib/friends/known'
@@ -1406,7 +1406,7 @@ test('already waiting: in when she opens the app, or with the daily job and its 
   await dailyJob()
   await dailyJob()
   assert.deepEqual([await statusOf(ana), await statusOf(eva), await statusOf(zoe)], ['approved', 'approved', 'pending'])
-  assert.deepEqual(await mailsTo('eva@example.com'), [BOTH], 'she wasn’t in the app, so the email says both')
+  assert.deepEqual(await mailsTo('eva@example.com'), [WELCOME('Eva')], 'she wasn’t in the app, so the email says both')
   assert.deepEqual(await mailsTo('ana@example.com'), [FIRST])
 }))
 
@@ -1479,7 +1479,7 @@ test('emails: the link switches off one kind, only by POST, and a made-up link d
 test('emails: names are made safe, and nothing private is in any of them', () => {
   const nasty = '<img src=x onerror=alert(1)>"'
   const to = { name: nasty, token: NOBODY }
-  const all = [letters.approvedLetter(nasty), letters.changeLetter(nasty, nasty), letters.hiLetter(to, nasty), letters.matchLetter(to, nasty, NOBODY), letters.freshLetter(to, 2), letters.firstMatchLetter(to, { good: true, shared: [nasty] }, true), letters.goodbyeLetter(nasty), letters.reportLetter(true, nasty)]
+  const all = [letters.welcomeLetter(to, true), letters.welcomeLetter({ name: nasty, token: '' }, false), letters.changeLetter(nasty, nasty), letters.hiLetter(to, nasty), letters.matchLetter(to, nasty, NOBODY), letters.freshLetter(to, 2), letters.firstMatchLetter(to, { good: true, shared: [nasty] }), letters.goodbyeLetter(nasty), letters.reportLetter(true, nasty)]
   for (const { html } of all) assert.ok(!html.includes('<img src=x') && !html.includes('onerror=alert(1)>"'))
   for (const { html } of all) for (const [, href] of html.matchAll(/href="([^"]+)"/g)) assert.ok(href.startsWith('https://lyncevents.com/'), href)
   assert.ok(!all.at(-1)!.text.includes('Ana'), 'a report alert has no names')
@@ -1547,19 +1547,74 @@ test('new matches email: when there is someone new she hasn’t seen, once, howe
   assert.ok(ana)
 })
 
+const NEW_PROFILE = 'New profile to check'
+test('the team hears about a new profile: one email, every two hours at most, and nothing about her in it', async () => {
+  assert.equal(await notify.tellTeam(), 0, 'nobody waits')
+  await joined('Ana')
+  await Promise.all([1, 2, 3].map(() => notify.tellTeam()))
+  assert.deepEqual([await mailsTo(HER), await mailsTo('helper@example.com')], [[NEW_PROFILE], [NEW_PROFILE]])
+  const mail = (await mails())[0]
+  assert.match(mail.body, /Check it now: https?:\/\/[^\s]+\/admin\/friends\/check\n/)
+  assert.doesNotMatch(mail.body + mail.html, /Ana|ana@|Malasa/)
+  await joined('Eva')
+  await notify.tellTeam()
+  assert.equal((await mailsTo(HER)).length, 1, 'too soon')
+  const later = () => q(`update friend_sent set created_at = created_at - interval '3 hours' where key = 'team-told'`)
+  await later()
+  await notify.tellTeam()
+  assert.equal((await mailsTo(HER)).length, 2, 'Eva came in after the first one')
+  await later()
+  await q(`update friend_members set waiting_since = waiting_since - interval '4 hours'`)
+  await notify.tellTeam()
+  assert.equal((await mailsTo(HER)).length, 2, 'nobody new since then')
+})
+
+test('no new profile email right after a reminder, for someone let in, or when emails are nearly used up', async () => {
+  await joined('Ana')
+  await q(`update friend_members set waiting_since = now() - interval '25 hours'`)
+  await notify.remindTeam()
+  await joined('Eva')
+  await notify.tellTeam()
+  assert.deepEqual(await mailsTo(HER), ['Something is waiting for you'])
+  await q(`delete from friend_sent`)
+  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [Math.floor(Date.now() / 3_600_000) - 2, CAN_WAIT_UNTIL])
+  assert.equal(await notify.tellTeam(), 0)
+  await q(`delete from friend_limits`)
+  await q(`update friend_members set status = 'approved', waiting_since = null`)
+  assert.equal(await notify.tellTeam(), 0)
+})
+
+test('no emails left today: every email address gets the same clear message, and it clears by itself', { skip: !LIVE }, async () => {
+  world.resend = 429
+  await assert.rejects(auth.requestCode('ana@example.com', '1'), /no emails left/)
+  for (const email of ['ana@example.com', 'stranger@example.com']) await assert.rejects(auth.requestCode(email, '1'), /try again tomorrow/)
+  await assert.rejects(team.requestTeamCode(HER, '1'), /try again tomorrow/)
+  await assert.rejects(mailMustWork(), /try again tomorrow/)
+  await q(`update friend_limits set created_at = now() - interval '61 minutes' where key = 'mail-full'`)
+  world.resend = 200
+  await auth.requestCode('ana@example.com', '1')
+  assert.equal((await mailsTo('ana@example.com')).length, 1)
+  // Only too many in one second: it is sent a moment later.
+  Object.assign(world, { resend: 429, why: 'rate_limit_exceeded' })
+  await auth.requestCode('eva@example.com', '1')
+  assert.equal((await mailsTo('eva@example.com')).length, 1)
+  await mailMustWork()
+})
+
 const FIRST = 'You got your first match! 🤍'
-const BOTH = 'You’re in, and you got your first match! 🤍'
+const WELCOME = (name: string) => `welcome to lync, ${name} 🤍`
+const MATCHED = /you're in! you already have your first match\. i started lync/
 const yes = async (id: string) => admin.adminApprove(id, await revOf(id))
 
 test('first match email: the girl who waited and the one just let in both get theirs, once ever', async () => {
   const ana = await joined('Ana', { hobbies: ['Surfing', 'Coffee'], looking_for: ['Weekend trips'] })
   await yes(ana)
-  assert.deepEqual(await mailsTo('ana@example.com'), ['You’re in! 💙'], 'nobody to match her with yet')
-  assert.doesNotMatch((await mails())[0].body, /matches are waiting|got your first/)
+  assert.deepEqual(await mailsTo('ana@example.com'), [WELCOME('Ana')], 'nobody to match her with yet')
+  assert.doesNotMatch((await mails())[0].body, /your first match/)
   const eva = await joined('Eva', { hobbies: ['Surfing', 'Yoga'], looking_for: ['Weekend trips'] })
   await yes(eva)
-  assert.deepEqual(await mailsTo('eva@example.com'), [BOTH], 'one email, not two minutes apart')
-  assert.deepEqual(await mailsTo('ana@example.com'), ['You’re in! 💙', FIRST])
+  assert.deepEqual(await mailsTo('eva@example.com'), [WELCOME('Eva')], 'one email, not two minutes apart')
+  assert.deepEqual(await mailsTo('ana@example.com'), [WELCOME('Ana'), FIRST])
   const mail = (await mails()).find((x) => x.subject === FIRST)!
   assert.match(mail.body, /^You got your first match!\n\nHi Ana! There’s a new friend match in Madrid for you\./)
   assert.match(mail.body, /You both love surfing, and you’re both up for weekend trips/)
@@ -1573,8 +1628,45 @@ test('first match email: the girl who waited and the one just let in both get th
   await q(`update friend_sent set created_at = now() - interval '70 days'`)
   await q('delete from friend_picks')
   await dailyJob()
-  const all = (await mails()).filter((x) => x.subject === FIRST || x.subject === BOTH).map((x) => x.email).sort()
+  const all = (await mails()).filter((x) => x.subject === FIRST || MATCHED.test(x.body)).map((x) => x.email).sort()
   assert.deepEqual(all, ['ana@example.com', 'eva@example.com', 'zoe@example.com'])
+})
+
+test('the welcome email: the owner’s words, her name, one email, with the first match in one extra line', async () => {
+  await yes(await joined('Ana'))
+  await yes(await joined('Eva'))
+  const text = (name: string, extra = '') => `hi ${name},
+
+you're in!${extra} i started lync because i know how hard it is to move to madrid and not know anyone.
+
+here's how to find your girls:
+
+1. look at your matches and say hi to one
+2. when she says hi back, your chat opens
+3. plan something easy, like a coffee
+
+want to meet a few girls at once? come to our next event: lyncevents.com/events
+
+see you soon,
+rebecca 🤍
+
+Open Lync: https://lyncevents.com/app
+`
+  const of = async (email: string) => (await mails()).filter((x) => x.email === email)
+  const [ana, eva] = [await of('ana@example.com'), await of('eva@example.com')]
+  assert.deepEqual([ana.map((x) => x.subject), eva.map((x) => x.subject)], [[WELCOME('Ana'), FIRST], [WELCOME('Eva')]])
+  assert.ok(ana[0].body.startsWith(text('Ana')), ana[0].body)
+  assert.ok(eva[0].body.startsWith(text('Eva', ' you already have your first match.')), eva[0].body)
+  assert.match(ana[0].html, /<a href="https:\/\/lyncevents\.com\/events"[^>]*>lyncevents\.com\/events<\/a>/)
+  assert.match(ana[0].html, /say hi to one<br>2\. when/)
+})
+
+test('open: every new address gets a code that works, whoever she is', async () => {
+  for (const email of ['made.up+lync@example.org', 'Someone.New@Example.ES', 'x@sub.example.co.uk']) {
+    const clean = await auth.requestCode(email, '7')
+    assert.match((await mailsTo(clean))[0], /^\d{6} is your LYNC code$/)
+    assert.ok(await auth.memberIdForToken(await auth.verifyCode(clean, await lastCode(), '7')))
+  }
 })
 
 test('first match email: at the same moment as the daily job it is still one', async () => {
@@ -1597,7 +1689,7 @@ test('first match email: not to a hidden, paused, blocked or removed girl, or on
   await m.block(ids.Blocked, ids.Quiet)
   await yes(eva)
   await dailyJob()
-  assert.deepEqual((await mails()).map((x) => [x.email, x.subject]), [['eva@example.com', BOTH]])
+  assert.deepEqual((await mails()).map((x) => [x.email, x.subject]), [['eva@example.com', WELCOME('Eva')]])
   // Let back in: now it is her turn.
   await admin.adminPause(ids.Paused, false)
   await dailyJob()
@@ -1684,12 +1776,12 @@ test('"You’re in!" shows until she taps it away or says hi', async () => {
 test('what waits a day brings one reminder, not one every day', async () => {
   const ana = await joined('Ana')
   await dailyJob()
-  assert.deepEqual(await mailsTo(HER), [], 'not in the first 24 hours')
+  assert.deepEqual(await mailsTo(HER), [NEW_PROFILE], 'no reminder in the first 24 hours')
   await q(`update friend_members set waiting_since = now() - interval '25 hours'`)
   await dailyJob()
   await dailyJob()
-  assert.deepEqual(await mailsTo(HER), ['Something is waiting for you'])
-  assert.equal((await mailsTo('helper@example.com')).length, 1)
+  assert.deepEqual(await mailsTo(HER), [NEW_PROFILE, 'Something is waiting for you'])
+  assert.equal((await mailsTo('helper@example.com')).length, 2)
   await admin.adminApprove(ana, await revOf(ana))
   const [{ waiting_since }] = await q('select waiting_since from friend_members where id = $1', [ana])
   assert.equal(waiting_since, null)

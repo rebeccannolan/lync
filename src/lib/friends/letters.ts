@@ -19,7 +19,8 @@ type Parts = {
   title: string
   /** The line an inbox shows after the subject. Without it: the start of the text. */
   preview?: string
-  lines: string[]
+  /** \n starts a new line inside a paragraph. */
+  lines: (string | { before: string; link: string; href: string })[]
   code?: string
   button?: { label: string; href: string }
   why: string
@@ -30,7 +31,9 @@ type Parts = {
 function letter({ subject, title, preview, lines, code, button, why, off }: Parts): Letter {
   const query = off && `t=${off.token}&k=${off.kind}`
   const page = query && `${APP}/emails?${query}`
-  const p = (s: string, style = '') => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#333;${style}">${escape(s)}</p>`
+  const inside = (l: Parts['lines'][number]) =>
+    typeof l === 'string' ? l.split('\n').map(escape).join('<br>') : `${escape(l.before)}<a href="${escape(l.href)}" style="color:#2B60C4">${escape(l.link)}</a>`
+  const p = (l: Parts['lines'][number]) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#333">${inside(l)}</p>`
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${escape(subject)}</title></head>
 <body style="margin:0;background:#F3EFE7;font-family:Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
 ${preview ? `<div style="display:none;max-height:0;overflow:hidden">${escape(preview)}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>\n` : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
@@ -44,7 +47,7 @@ ${button ? `<p style="margin:4px 0 24px"><a href="${escape(button.href)}" style=
 </td></tr></table>
 <p style="max-width:440px;margin:18px auto 0;font-size:13px;line-height:1.5;color:#5f5b53">${escape(why)}${page ? ` <a href="${escape(page)}" style="color:#5f5b53">Stop these emails</a>` : ''}</p>
 </td></tr></table></body></html>`
-  const text = [title, ...lines, code, button && `${button.label}: ${button.href}`, why, page && `Stop these emails: ${page}`].filter(Boolean).join('\n\n')
+  const text = [title, ...lines.map((l) => (typeof l === 'string' ? l : l.before + l.link)), code, button && `${button.label}: ${button.href}`, why, page && `Stop these emails: ${page}`].filter(Boolean).join('\n\n')
   return { subject, html, text, ...(query && { off: `${SITE_URL}/api/friends/emails?${query}` }) }
 }
 
@@ -57,22 +60,28 @@ export const codeLetter = (code: string, minutes: number) =>
     subject: `${code} is your LYNC code`, title: 'Here’s your code', lines: [`Type it in the app to sign in to “${NAME}”. It works for ${minutes} minutes.`], code,
     why: 'Didn’t ask for it? You can ignore this email. Never share your code with anyone, not even us.',
   })
-export const approvedLetter = (name: string) =>
+/** The owner's own words, lowercase on purpose. `matched`: her first match is there already, so this is that email as well. */
+export const welcomeLetter = (to: To, matched: boolean) =>
   letter({
-    subject: 'You’re in! 💙', title: `You’re in, ${name}!`, lines: ['Your profile is live, and girls you share something with can now find you.', 'We’ll keep looking for your first friend match in Madrid. Until then, have a look around.'],
-    button: open('Open Lync'), why: MEMBER,
+    subject: `welcome to lync, ${to.name} 🤍`, title: `hi ${to.name},`,
+    lines: [
+      `you're in!${matched ? ' you already have your first match.' : ''} i started lync because i know how hard it is to move to madrid and not know anyone.`,
+      "here's how to find your girls:",
+      '1. look at your matches and say hi to one\n2. when she says hi back, your chat opens\n3. plan something easy, like a coffee',
+      { before: 'want to meet a few girls at once? come to our next event: ', link: 'lyncevents.com/events', href: `${SITE_URL}/events` },
+      'see you soon,\nrebecca 🤍',
+    ],
+    button: open('Open Lync'), why: MEMBER, ...(matched && { off: { kind: 'fresh' as const, token: to.token } }),
   })
 export type Shared = { good: boolean; shared: string[] }
-/** Once per girl, ever. `justIn`: she is approved this minute, so one email says both. Nothing in it says who the other girl is. */
-export const firstMatchLetter = (to: To, { good, shared }: Shared, justIn: boolean) => {
+/** Once per girl, ever. Nothing in it says who the other girl is. */
+export const firstMatchLetter = (to: To, { good, shared }: Shared) => {
   const found = `We found a girl you ${good ? 'have a lot in common with' : 'could get along with'}`
   const both = shared.slice(0, 2).join(', and ')
   return letter({
-    subject: justIn ? 'You’re in, and you got your first match! 🤍' : 'You got your first match! 🤍',
-    title: justIn ? 'You’re in, and you got your first match!' : 'You got your first match!',
-    preview: `A new friend match in Madrid. ${found}.`,
+    subject: 'You got your first match! 🤍', title: 'You got your first match!', preview: `A new friend match in Madrid. ${found}.`,
     lines: [
-      `Hi ${to.name}! ${justIn ? 'Your profile is live, and there’s already' : 'There’s'} a new friend match in Madrid for you. ${found}.`,
+      `Hi ${to.name}! There’s a new friend match in Madrid for you. ${found}.`,
       ...(both ? [`${both[0].toUpperCase()}${both.slice(1)}.`] : []),
       'Say hi to her. When she says hi back, your chat opens.',
     ],
@@ -120,6 +129,11 @@ export const reportLetter = (urgent: boolean, reason: string) =>
     subject: urgent ? '🔴 URGENT: a report needs you now' : 'A new report is waiting', title: urgent ? 'Please look at this now' : 'A new report',
     lines: [`A member reported someone: “${reason}”.`, urgent ? 'It may be about safety, threats, harassment or someone under 18. You can pause her with one tap while you find out more. If anyone is in danger, call 112.' : 'The two can’t see each other any more. Have a look when you can, today if possible.'],
     button: { label: 'Open the report', href: TEAM_PAGE }, why: TEAM,
+  })
+export const newProfileLetter = () =>
+  letter({
+    subject: 'New profile to check', title: 'New profile to check', lines: ['Someone sent in her profile and is waiting for your yes. There may be more than one by now.'],
+    button: { label: 'Check it now', href: `${TEAM_PAGE}/check` }, why: `${TEAM} We send this once every two hours at most.`,
   })
 export const waitingLetter = (count: number) =>
   letter({

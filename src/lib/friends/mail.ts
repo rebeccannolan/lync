@@ -1,6 +1,7 @@
 import { LEGAL_CONTACT_EMAIL } from '@/data/legal'
 import { friendsMode, q } from './db'
 import type { Letter } from './letters'
+import { FriendlyError } from './text'
 
 /** Must be on the domain that is verified at Resend. */
 const from = () => process.env.FRIENDS_EMAIL_FROM?.trim() || 'LYNC <hello@lyncevents.com>'
@@ -19,6 +20,17 @@ export async function roomToday(): Promise<boolean> {
   return sent < CAN_WAIT_UNTIL
 }
 
+/** Resend said today's emails are used up. We ask it again after an hour at most, or it would never clear. */
+const FULL = 'mail-full'
+export const mailIsFull = async () => (await q(`select 1 from friend_limits where key = $1 and created_at > now() - interval '1 hour'`, [FULL])).length > 0
+const noteFull = () =>
+  q(`insert into friend_limits (key, bucket) values ($1, 0) on conflict (key, bucket) do update set created_at = now()`, [FULL])
+export const NO_MAIL_LEFT = 'So many girls signed in today that we can’t send more codes. Please try again tomorrow.'
+/** The same for every email address, so it says nothing about who is a member. */
+export async function mailMustWork() {
+  if (await mailIsFull()) throw new FriendlyError(NO_MAIL_LEFT)
+}
+
 /**
  * Sends one email through Resend, or throws. In test mode nothing is sent: it
  * is written to a table the team page shows. `key` stops Resend from sending
@@ -34,7 +46,7 @@ export async function sendEmail(to: string, letter: Letter, key?: string) {
   }
   const secret = process.env.FRIENDS_RESEND_KEY?.trim()
   if (!secret) throw new Error('FRIENDS_RESEND_KEY is missing')
-  const res = await fetch('https://api.resend.com/emails', {
+  const send = () => fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) },
     body: JSON.stringify({
@@ -43,12 +55,25 @@ export async function sendEmail(to: string, letter: Letter, key?: string) {
     }),
     signal: AbortSignal.timeout(10_000),
   })
+  let res = await send()
+  if (res.status === 429) {
+    // Either too many in one second (try once more), or the day's or month's amount is used up.
+    if (/quota/.test(await reason(res))) {
+      await noteFull()
+      throw new Error('Resend: no emails left today')
+    }
+    await new Promise((done) => setTimeout(done, 1200))
+    res = await send()
+    if (res.status === 429 && /quota/.test(await reason(res))) await noteFull()
+  }
   // 409: Resend already has an email with this key, from a try whose answer never reached us.
   if (key && res.status === 409) return
   // The answer may repeat the address, so only the number is logged.
   if (!res.ok) throw new Error(`Resend responded ${res.status}`)
   await countOne().catch(() => {}) // it is out: a failed count must not make us send it again
 }
+
+const reason = async (res: Response) => String(((await res.json().catch(() => null)) as { name?: unknown } | null)?.name ?? '')
 
 /** Sends an email that must never go out twice. True when it was sent now. */
 export async function sendOnce(key: string, to: string, letter: Letter): Promise<boolean> {

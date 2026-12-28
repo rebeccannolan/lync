@@ -1,6 +1,6 @@
 import { mayUse } from './auth'
 import { friendsOn, q } from './db'
-import { approvedLetter, firstMatchLetter, goodbyeLetter, hiLetter, matchLetter, freshLetter, reportLetter, waitingLetter } from './letters'
+import { firstMatchLetter, goodbyeLetter, hiLetter, matchLetter, freshLetter, newProfileLetter, reportLetter, waitingLetter, welcomeLetter } from './letters'
 import { roomToday, sendEmail, sendOnce } from './mail'
 import { matches } from './matches'
 import { consentVersion, NO_BLOCK, ON_SHOW } from './members'
@@ -60,7 +60,7 @@ async function firstMatch(id: string, justIn = false): Promise<boolean> {
   // Before looking: if the email fails, tomorrow's job still knows she has to hear about it.
   await matchIsNews(id)
   const { best } = await matches(id)
-  const sent = best !== null && (await sendOnce(`once:first:${id}`, reader.email, firstMatchLetter(reader, best, justIn)))
+  const sent = best !== null && (await sendOnce(`once:first:${id}`, reader.email, justIn ? welcomeLetter(reader, true) : firstMatchLetter(reader, best)))
   // Dates the email, so "new matches" stays quiet for some days after it.
   if (sent) await q(`insert into friend_sent (key) values ('first-mail:' || $1::text) on conflict do nothing`, [id])
   if (!best || sent) await q(`delete from friend_sent where key = 'first-due:' || $1::text`, [id])
@@ -68,10 +68,10 @@ async function firstMatch(id: string, justIn = false): Promise<boolean> {
 }
 
 /** Right after the team approved her: one email, with her first match in it when there is one. */
-export async function welcomeEmail(id: string, email: string, name: string, key: string) {
+export async function welcomeEmail(id: string, email: string, name: string) {
   if (await firstMatch(id, true)) return
   // The daily job may have told her in this very moment.
-  if (!(await q(`select 1 from friend_sent where key = 'once:first:' || $1::text`, [id])).length) await sendEmail(email, approvedLetter(name), key)
+  if (!(await q(`select 1 from friend_sent where key = 'once:first:' || $1::text`, [id])).length) await sendOnce(`once:welcome:${id}`, email, welcomeLetter({ name, token: '' }, false))
 }
 
 /** For everyone still waiting for a first match: after someone new is approved, and once a day. */
@@ -147,6 +147,30 @@ export async function goodbyeEmails(): Promise<number> {
   return sent
 }
 
+/** One line in friend_sent: when the team last got an email about waiting profiles. */
+const TEAM_TOLD = 'team-told'
+
+/**
+ * "New profile to check", when one started waiting since the last email about it.
+ * Every two hours at most, and never when today's emails are nearly used up.
+ */
+export async function tellTeam(): Promise<number> {
+  const team = teamEmails()
+  if (!team.length || !(await roomToday())) return 0
+  // One step, so two girls at the same moment still make one email.
+  const claimed = await q(
+    `insert into friend_sent (key) select $1 where exists (select 1 from friend_members m where m.status = 'pending'
+         and m.waiting_since > coalesce((select created_at from friend_sent where key = $1), '-infinity'))
+     on conflict (key) do update set created_at = now() where friend_sent.created_at < now() - interval '2 hours' returning key`,
+    [TEAM_TOLD]
+  )
+  if (!claimed.length) return 0
+  const sent = await Promise.allSettled(team.map((email) => sendEmail(email, newProfileLetter())))
+  if (sent.some((s) => s.status === 'fulfilled')) return 1
+  await q('delete from friend_sent where key = $1', [TEAM_TOLD]) // nobody got it: the next profile tries again
+  throw new Error('the email about a new profile could not be sent')
+}
+
 /** One reminder to the team about whatever has waited for a day or more: each profile (version) or report counts once. */
 export async function remindTeam(): Promise<number> {
   const team = teamEmails()
@@ -159,7 +183,10 @@ export async function remindTeam(): Promise<number> {
   )
   if (!late.length) return 0
   const sent = await Promise.allSettled(team.map((email) => sendEmail(email, waitingLetter(late.length))))
-  if (sent.some((s) => s.status === 'fulfilled')) return late.length
+  if (sent.some((s) => s.status === 'fulfilled')) {
+    await q(`insert into friend_sent (key) values ($1) on conflict (key) do update set created_at = now()`, [TEAM_TOLD])
+    return late.length
+  }
   await q('delete from friend_sent where key = any($1)', [late.map((l) => l.key)]) // nobody got it: try again tomorrow
   throw new Error('the reminder could not be sent')
 }

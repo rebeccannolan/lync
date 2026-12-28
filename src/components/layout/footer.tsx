@@ -75,6 +75,7 @@ export function Footer() {
                     { href: '/events', label: 'Events' },
                     { href: RETREATS_URL, label: 'Retreats' },
                     { href: '/about', label: 'About' },
+                    { href: '/app', label: 'Find friends' },
                     { href: '/membership', label: 'Membership' },
                   ].map((link) => (
                     <li key={link.href}>

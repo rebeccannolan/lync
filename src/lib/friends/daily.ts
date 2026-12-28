@@ -2,7 +2,7 @@ import { letInWaiting } from './auto'
 import { q } from './db'
 import { checkKnown } from './known'
 import { KEEP_PICKS_WEEKS } from './matches'
-import { alertTeam, firstMatchEmails, freshEmails, goodbyeEmails, noteFirstMet, remindTeam } from './notify'
+import { alertTeam, firstMatchEmails, freshEmails, goodbyeEmails, noteFirstMet, remindTeam, tellTeam } from './notify'
 import { record } from './team'
 
 /** Deletes what we said we wouldn't keep. */
@@ -39,6 +39,7 @@ export async function dailyJob(): Promise<{ ok: boolean; done: Record<string, st
     'let in invited girls': letInWaiting,
     'look up new girls': async () => retry(await q(`select id from friend_members where status = 'pending' and known is null limit 20`), checkKnown),
     'remind the team': remindTeam,
+    'new profiles email': tellTeam,
     'goodbye emails': goodbyeEmails,
     'first match emails': async () => {
       await noteFirstMet()

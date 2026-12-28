@@ -29,7 +29,7 @@ async function letInOne(girl: Girl, away: boolean, later: Later): Promise<boolea
   if (!away) await matchIsNews(girl.id)
   await later(async () => {
     try {
-      if (away) await welcomeEmail(girl.id, girl.email, girl.name, `approved:${girl.id}:${girl.rev}`)
+      if (away) await welcomeEmail(girl.id, girl.email, girl.name)
       await firstMatchEmails()
     } catch (error) {
       console.error('[friends] emails after letting someone in:', error instanceof Error ? error.message : 'unknown')

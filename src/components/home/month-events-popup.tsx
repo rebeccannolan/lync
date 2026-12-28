@@ -138,9 +138,9 @@ export function MonthEventsPopup({ events }: { events: PopupEvent[] }) {
           id="month-popup-title"
           ref={titleRef}
           tabIndex={-1}
-          className="font-display text-[1.75rem] font-semibold leading-tight outline-none"
+          className="headline text-[30px] leading-[1.1] text-ink outline-none"
         >
-          {month} <span className="italic">in Madrid</span>
+          {month.toLowerCase()} in madrid
         </h2>
         <button
           type="button"

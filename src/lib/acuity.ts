@@ -20,6 +20,8 @@ interface AcuityAppointmentType {
   name: string
   description: string
   price: string
+  /** Minutes. */
+  duration?: number
   image: string
   schedulingUrl: string
   active: boolean
@@ -142,6 +144,7 @@ export async function loadUpcomingEvents(): Promise<Event[]> {
         price: type.price === '0.00' ? 'Free' : `€${type.price}`,
         description: type.description || '',
         schedulingUrl: type.schedulingUrl,
+        minutes: Number(type.duration) || undefined,
       }
     })
     .sort((a, b) => a.date.getTime() - b.date.getTime())

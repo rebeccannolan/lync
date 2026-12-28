@@ -8,7 +8,7 @@ import type { PastFavourite } from '@/data/past-favourites'
 const INPUT =
   'w-full border border-border bg-white px-5 py-3 text-base text-dark outline-none transition-all placeholder:text-muted/70 focus:border-lync focus:ring-2 focus:ring-lync/10'
 const BUTTON =
-  'flex w-full items-center justify-center rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-6 py-3.5 font-semibold text-white shadow-sm transition-shadow hover:shadow-md disabled:opacity-60'
+  'flex w-full items-center justify-center rounded-full bg-gradient-to-b from-[#3a78da] to-lync-dark px-6 py-3.5 font-semibold text-white shadow-sm transition-shadow hover:shadow-md disabled:opacity-60'
 
 /** Past events girls can ask for again, and a box for their own idea. */
 export function BringItBack({ favourites }: { favourites: PastFavourite[] }) {
@@ -27,7 +27,7 @@ export function BringItBack({ favourites }: { favourites: PastFavourite[] }) {
               <Image src={f.image} alt="" fill sizes="(max-width: 768px) 50vw, 270px" className="object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-dark/90 via-dark/40 via-45% to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-3 md:p-4">
-                <h3 className="mb-2.5 font-display text-lg leading-tight font-semibold uppercase tracking-normal text-white">
+                <h3 className="headline mb-2.5 text-xl leading-[1.05] text-white">
                   {f.name}
                 </h3>
                 <button
@@ -35,7 +35,7 @@ export function BringItBack({ favourites }: { favourites: PastFavourite[] }) {
                   onClick={() => setOpen(f.name)}
                   disabled={done}
                   aria-label={done ? `${f.name}: noted` : `I want this: ${f.name}`}
-                  className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-white px-3 text-sm font-semibold text-lync transition-colors enabled:hover:bg-lync-light"
+                  className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-white px-3 text-sm font-semibold text-lync-dark transition-colors enabled:hover:bg-lync-light"
                 >
                   <Heart size={15} fill={done ? 'currentColor' : 'none'} />
                   {done ? 'Noted' : 'I want this'}
@@ -47,8 +47,8 @@ export function BringItBack({ favourites }: { favourites: PastFavourite[] }) {
       </ul>
 
       <div className="mx-auto mt-10 max-w-xl rounded-3xl bg-cream p-6 md:mt-14 md:p-9">
-        <h3 className="mb-4 font-display text-2xl font-semibold uppercase tracking-normal md:text-center">
-          Got another idea?
+        <h3 className="headline mb-4 text-[32px] text-ink md:text-center">
+          got another idea?
         </h3>
         <WishForm email={email} onEmail={setEmail} />
       </div>
@@ -104,7 +104,7 @@ function WishDialog({
         </button>
         <h3
           id="wish-title"
-          className="mb-1 pr-10 font-display text-2xl font-semibold uppercase tracking-normal"
+          className="headline mb-1.5 pr-10 text-[28px] text-ink"
         >
           {name}
         </h3>
@@ -198,7 +198,7 @@ function WishForm({
           {error}
         </p>
       )}
-      <p className="px-2 text-xs text-muted">
+      <p className="px-2 text-xs text-slate">
         We only use your email for this.{' '}
         <a href="/privacy" target="_blank" className="font-semibold text-dark underline underline-offset-2">
           Privacy

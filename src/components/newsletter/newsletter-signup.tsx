@@ -66,7 +66,7 @@ export function NewsletterSignup() {
           href={inviteUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-6 py-3 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md"
+          className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#3a78da] to-lync-dark px-6 py-3 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md"
         >
           Join the WhatsApp group <ArrowRight size={18} />
         </a>
@@ -120,7 +120,7 @@ export function NewsletterSignup() {
       <button
         type="submit"
         disabled={status === 'submitting'}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-6 py-3 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md disabled:opacity-60 sm:text-base"
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#3a78da] to-lync-dark px-6 py-3 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md disabled:opacity-60 sm:text-base"
       >
         {status === 'submitting' ? 'Signing you up…' : 'Sign up'}
         {status !== 'submitting' && <ArrowRight size={18} />}

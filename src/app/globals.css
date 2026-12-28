@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 /* Feature Deck — self-hosted display font */
 @font-face {
@@ -84,9 +84,25 @@
   --color-border: #e5e7eb;
   --color-surface: #fafafa;
 
+  /* Redesign. The pictures use #3C82DF; this is a step darker so white text on it is easy to read (4.7:1). */
+  --color-brand: #2F73D0;
+  --color-navy: #142F63;
+  --color-butter: #FFF3B0;
+  --color-ink: #12182B;
+  --color-slate: #5C6478;
+
   --font-display: 'Feature Deck', sans-serif;
   --font-body: 'Plus Jakarta Sans', sans-serif;
   --font-nav: 'Plus Jakarta Sans', sans-serif;
+}
+
+/* Big friendly headings of the redesigned pages. */
+@utility headline {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  --tw-leading: 0.95;
+  line-height: 0.95;
 }
 
 @layer base {
@@ -126,97 +142,6 @@
   .delay-400 { animation-delay: 400ms; }
 }
 
-/* Marquee: outside @layer so `animation: marquee-left` resolves (Tailwind v4 layers can block this). */
-@keyframes marquee-left {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-@keyframes marquee-right {
-  from {
-    transform: translateX(-50%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .brand-marquee-track {
-    animation: none !important;
-  }
-}
-
-/* Homepage flag row: slow loop, soft edges, pauses on hover and focus. */
-.flag-strip-window {
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, #000 30%, #000 70%, transparent);
-}
-.flag-strip-track {
-  animation: marquee-left calc(var(--flags) * 2.6s) linear infinite;
-}
-@media (width >= 48rem) {
-  .flag-strip-window {
-    mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
-  }
-  .flag-strip-track {
-    animation-duration: calc(var(--flags) * 1.6s);
-  }
-}
-.flag-strip:hover .flag-strip-track,
-.flag-strip:focus .flag-strip-track,
-.flag-strip:focus-within .flag-strip-track {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  /* Still row, one set of flags, swipeable when it is wider than the screen. */
-  .flag-strip-window {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .flag-strip-track {
-    animation: none;
-    margin-inline: auto;
-    padding-inline: 14%;
-  }
-  .flag-strip-track > :not(:first-child) {
-    display: none;
-  }
-}
-
-/* Rolling digits in the hero pill: one ease-out roll on load, then still. */
-.rolling-digit {
-  display: inline-block;
-  height: 1.25em;
-  overflow: hidden;
-}
-.rolling-digit > span {
-  display: block;
-  transform: translateY(var(--roll));
-  animation: roll-digits cubic-bezier(0.333, 0.667, 0.667, 1) backwards;
-}
-.rolling-digit > span > span {
-  display: block;
-  height: 1.25em;
-  line-height: 1.25;
-}
-@keyframes roll-digits {
-  from {
-    transform: translateY(0);
-  }
-}
-
-/* Phones: no floating WhatsApp button while the hero's own one is on screen. */
-@media (width < 48rem) {
-  html:has([data-hero-join='visible']) [data-whatsapp-fab] {
-    visibility: hidden;
-    opacity: 0;
-  }
-}
-
 /* Bottom sheets (WhatsApp invite, monthly events). */
 .sheet::backdrop {
   background: rgb(10 10 10 / 0.55);
@@ -231,7 +156,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rolling-digit > span,
   .sheet[open] {
     animation: none;
   }

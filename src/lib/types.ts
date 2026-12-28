@@ -29,6 +29,8 @@ export type Event = {
   description: string
   highlights?: string[]
   schedulingUrl?: string
+  /** How long it lasts, from Acuity. */
+  minutes?: number
   /** The event's own page on this site. */
   pageHref?: string
 }

@@ -1,39 +1,35 @@
 import { HeroSection } from '@/components/home/hero'
-import { FlagStrip } from '@/components/home/flag-strip'
-import { TrustBento } from '@/components/home/trust-bento'
-import { ThisMonth } from '@/components/home/this-month'
-import { WhyLync } from '@/components/home/why-lync'
+import { PickAPlan } from '@/components/home/pick-a-plan'
 import { NewsletterSection } from '@/components/home/newsletter-section'
-import { EventsShowcase } from '@/components/home/events-showcase'
 import { Testimonials } from '@/components/home/testimonials'
 import { FaqSection } from '@/components/home/faq-section'
-import { BrandStripMarquee } from '@/components/home/brand-strip-marquee'
-import { CtaSection } from '@/components/home/cta-section'
 import { MonthEventsPopup } from '@/components/home/month-events-popup'
+import { Steps } from '@/components/ui/steps'
 import { getLinkedEvents } from '@/lib/event-pages'
-import { MEMBER_COUNT } from '@/lib/community-stats'
 import { getMemberCountries } from '@/lib/member-countries'
+import { monthName } from '@/lib/utils'
+
+const STEPS = [
+  { title: 'book a spot', text: 'small groups, girls only' },
+  { title: 'come alone', text: 'we introduce you to everyone' },
+  { title: 'leave with plans', text: 'and a group chat that stays' },
+]
 
 export default async function Home() {
   const [countries, events] = await Promise.all([
     getMemberCountries(),
-    getLinkedEvents(), // [] when Acuity can't be read: the popup then stays closed
+    getLinkedEvents(), // [] when Acuity can't be read: no event cards, and the popup stays closed
   ])
   return (
     <>
-      <HeroSection memberCount={MEMBER_COUNT} countryCount={countries.length}>
-        <FlagStrip countries={countries} />
-      </HeroSection>
-      <BrandStripMarquee />
-      <TrustBento memberCount={MEMBER_COUNT} countryCount={countries.length} />
-      <ThisMonth />
-      <WhyLync />
-      <NewsletterSection />
-      <EventsShowcase />
+      <HeroSection countryCount={countries.length} month={events[0] && monthName(events[0].date)} />
+      <PickAPlan events={events} />
+      <div className="bg-navy py-14 text-white">
+        <Steps steps={STEPS} onNavy />
+      </div>
       <Testimonials />
+      <NewsletterSection />
       <FaqSection />
-      <BrandStripMarquee />
-      <CtaSection />
       <MonthEventsPopup
         events={events.map((e) => ({
           id: e.id,

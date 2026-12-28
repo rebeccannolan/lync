@@ -21,9 +21,9 @@ export function FaqSection() {
       >
         <h2
           id="faq-heading"
-          className="font-display text-2xl font-semibold tracking-tight text-dark sm:text-3xl md:text-4xl"
+          className="headline text-[36px] text-ink md:text-[48px]"
         >
-          Frequently Asked Questions
+          good to know
         </h2>
       </motion.header>
 

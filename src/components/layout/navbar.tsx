@@ -21,12 +21,15 @@ const navShellTransition =
 const DESKTOP_LINK_PAD =
   'rounded-full px-1.5 py-1 xl:px-2 transition-[color,text-decoration-color] duration-150'
 
+const HERO_PAGES = ['/', '/find-an-apartment', '/membership', '/booked']
+
 export function Navbar({ eventDates }: { eventDates: string[] }) {
   const [isOpen, setIsOpen] = useState(false)
   const barRef = useRef<HTMLDivElement>(null)
   const menu = useNavMenu(barRef)
   const [scrolled, setScrolled] = useState(false)
-  const pathname = usePathname()
+  // When Vercel refreshes the homepage by itself, the server can call it "/index".
+  const pathname = usePathname().replace(/^\/index$/, '/')
 
   /* Check scroll position before paint to avoid hero flash */
   const useBrowserLayoutEffect =
@@ -38,12 +41,8 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
     return () => window.removeEventListener('scroll', onScroll)
   }, [pathname])
 
-  /** Full-bleed hero behind nav — white logo/links until scroll */
-  const isHeroNav =
-    pathname === '/' ||
-    pathname === '/find-an-apartment' ||
-    pathname === '/membership' ||
-    pathname === '/events'
+  /** Blue or photo hero behind nav — white logo/links until scroll */
+  const isHeroNav = HERO_PAGES.includes(pathname)
   /** Use dark (black text, blue logo) on inner pages or when scrolled */
   const dark = scrolled || !isHeroNav || menu.open !== null
   /** Retreat pages show the frosted bar from the start, so it reads over the photo hero */
@@ -64,7 +63,7 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-[100] pointer-events-none">
-      <nav style={{ fontFamily: 'var(--font-nav)' }} className="pointer-events-auto pt-3">
+      <nav aria-label="Main" style={{ fontFamily: 'var(--font-nav)' }} className="pointer-events-auto pt-3">
         <div className={PAGE_SHELL}>
           <div
             ref={barRef}
@@ -145,9 +144,13 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
                 <Link
                   href="/events"
                   onClick={menu.close}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-sm transition-shadow duration-150 hover:shadow-md xl:px-4 xl:text-sm"
+                  className={`inline-flex items-center whitespace-nowrap rounded-full px-5 py-2.5 text-sm leading-tight font-semibold transition duration-150 outline-none hover:shadow-md focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                    dark
+                      ? 'bg-gradient-to-b from-[#3a78da] to-lync-dark text-white focus-visible:ring-lync-dark'
+                      : 'bg-white text-ink focus-visible:ring-white focus-visible:ring-offset-brand'
+                  }`}
                 >
-                  Book an event <ArrowRight size={14} strokeWidth={2.25} />
+                  Book an event
                 </Link>
               </div>
             </div>
@@ -204,7 +207,7 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
               )}
               <Link
                 href="/events"
-                className="mt-3 flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark py-3 text-base font-semibold text-white shadow-sm"
+                className="mt-3 flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#3a78da] to-lync-dark py-3 text-base font-semibold text-white shadow-sm"
                 onClick={() => setIsOpen(false)}
               >
                 Book an event <ArrowRight size={16} />

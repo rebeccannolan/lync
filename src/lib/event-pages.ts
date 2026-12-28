@@ -21,7 +21,7 @@ export async function withPageLinks(events: Event[]): Promise<Event[]> {
     // From the untouched Acuity title, so addresses never change.
     const slug = eventSlug(event.title, rules)
     const pageWhere = (rules.find((r) => r.slug === slug) ?? eventPages.find((p) => p.slug === slug))?.where
-    const cardTitle = retreat ? undefined : eventTypes.find((t) => t.slug === slug)?.cardTitle
+    const cardTitle = retreat ? undefined : eventTypes.find((t) => t.slug === slug)?.title
     return {
       ...event,
       title: cardTitle ?? displayTitle(event.title),
@@ -69,7 +69,7 @@ export async function getEventPage(slug: string) {
     return true
   })
 
-  return { content, dates, others: others.slice(0, 3) }
+  return { content, dates, others: others.slice(0, 2) }
 }
 
 /** Only pages that have a bookable date right now. */

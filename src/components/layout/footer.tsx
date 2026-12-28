@@ -44,7 +44,7 @@ export function Footer() {
     <>
       <WhatsAppFab />
 
-      <footer className="bg-lync pb-[var(--cookie-h,0px)] text-white">
+      <footer className="bg-navy pb-[var(--cookie-h,0px)] text-white">
         <div className="mx-auto max-w-6xl px-5 py-10 md:py-12">
           <div className="flex flex-col items-center gap-8 md:flex-row md:items-start md:justify-between">
             {/* Logo + tagline */}
@@ -59,17 +59,17 @@ export function Footer() {
                   sizes="160px"
                 />
               </Link>
-              <p className="max-w-xs text-sm leading-relaxed text-white/55">
+              <p className="max-w-xs text-sm leading-relaxed text-white/80">
                 Making meaningful friendships in Madrid, one event at a time.
               </p>
             </div>
 
             {/* Links */}
-            <nav className="flex gap-10 text-center md:gap-14 md:text-left">
+            <nav aria-label="Footer" className="flex gap-10 text-center md:gap-14 md:text-left">
               <div>
-                <h4 className="mb-3 text-xs font-semibold uppercase tracking-widest text-white/45">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-white/75">
                   Explore
-                </h4>
+                </h3>
                 <ul className="space-y-2">
                   {[
                     { href: '/events', label: 'Events' },
@@ -81,7 +81,7 @@ export function Footer() {
                       <Link
                         href={link.href}
                         {...newTabProps(link.href)}
-                        className="text-sm text-white/60 transition-colors hover:text-white"
+                        className="text-sm text-white/85 transition-colors hover:text-white"
                       >
                         {link.label}
                         <NewTabHint href={link.href} />
@@ -91,9 +91,9 @@ export function Footer() {
                 </ul>
               </div>
               <div>
-                <h4 className="mb-3 text-xs font-semibold uppercase tracking-widest text-white/45">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-white/75">
                   Connect
-                </h4>
+                </h3>
                 <ul className="space-y-2">
                   {[
                     { href: '/quiz', label: 'Sign Up' },
@@ -102,11 +102,11 @@ export function Footer() {
                   ].map((link) => (
                     <li key={link.label}>
                       {'external' in link ? (
-                        <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-sm text-white/60 transition-colors hover:text-white">
+                        <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-sm text-white/85 transition-colors hover:text-white">
                           {link.label}
                         </a>
                       ) : (
-                        <Link href={link.href} className="text-sm text-white/60 transition-colors hover:text-white">
+                        <Link href={link.href} className="text-sm text-white/85 transition-colors hover:text-white">
                           {link.label}
                         </Link>
                       )}
@@ -117,7 +117,7 @@ export function Footer() {
             </nav>
           </div>
 
-          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/35 md:flex-row">
+          <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/75 md:flex-row">
             <p>&copy; 2026 LYNC Events. All rights reserved.</p>
             <div className="flex items-center gap-5">
               <Link href="/privacy" className="text-white/80 transition-colors hover:text-white">Privacy</Link>
@@ -129,10 +129,10 @@ export function Footer() {
               )}
               <span className="mx-1 hidden h-3 w-px bg-white/15 md:block" />
               <div className="flex items-center gap-3">
-                <a href="https://www.instagram.com/lyncevents/" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white/55" aria-label="Instagram">
+                <a href="https://www.instagram.com/lyncevents/" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white" aria-label="Instagram">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5" /><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" /><line x1="17.5" x2="17.51" y1="6.5" y2="6.5" /></svg>
                 </a>
-                <a href="https://www.tiktok.com/@lyncevents" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white/55" aria-label="TikTok">
+                <a href="https://www.tiktok.com/@lyncevents" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white" aria-label="TikTok">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" /></svg>
                 </a>
               </div>

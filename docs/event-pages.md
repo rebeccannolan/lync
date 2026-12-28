@@ -14,7 +14,7 @@ Other parts of the site get the link from `withPageLinks(events)` in `src/lib/ev
 
 - A known Madrid neighbourhood in brackets, or after a dash at the end, is left out of the event name everywhere on the site: "(Malasaña)". The list is in `src/lib/event-place.ts`; other words never change. Acuity, page addresses and Book links keep the full title.
 - The neighbourhood shows next to the pin on the page and the cards. It comes from the Acuity title or location of that date, then "Where" on the page (Sanity, or `src/data/event-pages.ts`), then the Acuity description. If nobody wrote it down, it says "Madrid" (or the Acuity location).
-- A card shows the Acuity title, unless its type has a `cardTitle` in `src/data/event-types.ts` (the coffee crawl does).
+- Cards show the `title` of the event's type in `src/data/event-types.ts`. An event with no type there shows its Acuity title.
 - A retreat shows the location of its retreat page.
 - For a new place, write the neighbourhood in brackets in the Acuity title.
 - Test: `npx tsx --test src/lib/event-place.test.ts`
@@ -37,7 +37,7 @@ Starting content lives in `src/data/event-pages.ts`. A published **Event Page** 
 
 | What | How many | Length | Shape |
 |---|---|---|---|
-| Top video | 1 | 6 to 12 s, no text on it, no sound needed | Vertical 9:16, 1080x1920 |
+| Card clip | 1 | 3 to 8 s, no text on it, no sound | 4:5, 576x720, under 500 KB |
 | Videos and vlogs | 3 to 6 | 15 to 45 s | Vertical 9:16 |
 | Video testimonials | 2 to 3 | 10 to 25 s, with captions | Vertical 9:16 |
 | Written testimonials | 3 to 5 | 1 to 3 sentences, first name, country if she shares it | |
@@ -57,7 +57,13 @@ Under the Book area, for the next date: how many girls are going, the usual ages
 - Ages are the middle of the group: about a fifth is left out on each side, and the range is never under 3 years.
 - Hidden when Acuity can't be read. To switch it off, set `WHOS_COMING` to `off` in Vercel and redeploy.
 
-## Phone and computer layout
+## Clips on the cards
 
-- Under 768 px: video, Who's coming, all dates, What it's like, quotes, photos.
-- From 768 px: a short header with up to four photos (a row under the title on tablets, beside the video from 1024 px), What it's like, Who's coming, all dates, quotes, the other photos. The header height follows the window, so "What it's like" starts on the first screen.
+`src/data/event-clips.ts` links a page to a short silent clip and its first picture in `public/brand/EVENTS/cards/`. A clip plays only while it is on screen, never with reduced motion or data saving on, and has a pause button. No clip: the card shows the photo from Acuity. Only set a `label` such as "from our last one" when the clip really is from a past edition of that same event.
+
+## Layout
+
+- Top: three photos (`topPhotos`, or the first three of `photos`). Phones show the first one. With fewer than three: the top video, or one photo.
+- From 1024 px the booking box stays in view on the right. Under that it sits below the title, and a bar with "Book my spot" slides in when the box is off screen.
+- Then the details, all dates (only with more than one), the plan, who's coming, videos, quotes, questions, photos, and "goes well with": two other events and two guides with their whole covers.
+- "€… for members" in the box is off until the member code exists: `SHOW_MEMBER_PRICE` in `src/lib/switches.ts`.

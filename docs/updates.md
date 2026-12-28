@@ -1,5 +1,18 @@
 # LYNC — Updates
 
+## December 27, 2026
+
+### Session — Redesign (branch `redesign`)
+
+- New look for Home, Events, event pages, Guides, Find an Apartment and Membership, plus a new page `/booked` for after a booking (noindex, not in the sitemap). About, quiz, retreats and the legal pages keep their old look.
+- Parts that wait for the owner are off in `src/lib/switches.ts`: the member price, the guide bundle and "bring a friend" (plan: `docs/plans/bring-a-friend.md`).
+- Colours: `brand`, `navy`, `butter`, `ink`, `slate` in `globals.css`. `brand` is a little darker than in the pictures, so white text on it is readable. Big titles use the `headline` utility (Inter 600).
+- Guide covers: `public/brand/GUIDES/{starter-pack,madrid-guide,ie-application,student-travel}.webp`, 1080x1350. Replace a file to change a cover everywhere.
+- Prices, dates and spots on the new pages all come from Acuity. "Our pick" is set in `src/data/featured-event.ts`.
+- Find an Apartment: the partner's search only opens on lyncevents.com, so other addresses show a note. The space for it stays short until it has loaded (`src/components/housing/housing-search.tsx`).
+- `/booked?type=<Acuity appointment type>&at=<start>` shows the event and "Add to calendar". Without them, or when it isn't clear which date, it says "see you soon". Acuity does not send anyone there yet.
+- "15% off" for members is behind `SHOW_MEMBER_PRICE` too, until the owner gives the code. "First access" and "€50 off housing" take its place on `/membership`.
+
 ## December 28, 2026
 
 ### Session — Meta Pixel and cookie banner

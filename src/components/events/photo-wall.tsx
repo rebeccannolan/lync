@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import type { Photo } from '@/components/events/header-photos'
 import { cn } from '@/lib/utils'
+
+export type Photo = { src: string; alt: string }
 
 const FIRST = 6
 
@@ -12,10 +13,10 @@ function bigSpots(total: number): number[] {
   if (total < 5) return []
   if (total === 6) return [0, 3]
   if (total === 7) return [0, 1, 4]
-  return [0, 7, 10].slice(0, total % 4)
+  return [0, 7, 8].slice(0, total % 4)
 }
 
-/** Phones start with a handful of all photos; from 768 px up only `onDesktop` shows, without a button. */
+/** Phones start with a handful of `photos`; from 768 px up only `onDesktop` shows, without a button. */
 export function PhotoWall({ photos, onDesktop }: { photos: Photo[]; onDesktop: Photo[] }) {
   const [all, setAll] = useState(false)
   const few = photos.length < 5

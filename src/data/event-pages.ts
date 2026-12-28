@@ -35,6 +35,11 @@ export interface EventPageContent {
   tagline?: string
   /** Small label above the name, e.g. "New" for an event that has not run yet. */
   badge?: string
+  /** The "[ what ]" box, a few words. */
+  what?: string
+  /** The three photos at the top. The first three of `photos` when empty. */
+  topPhotos?: { src: string; alt: string }[]
+  /** At the top when there are fewer than three photos. */
   heroVideo?: { src: string; poster: string }
   heroImage?: string
   shareImage?: string
@@ -61,7 +66,13 @@ export const eventPages: EventPageContent[] = [
   {
     slug: 'coffee-crawl',
     title: 'Coffee & Pastry Crawl',
-    tagline: 'Good coffee, cute cafés, new friends.',
+    tagline: 'Good coffee, cute cafés and girls who came alone too.',
+    what: 'Cafés and pastries in Malasaña',
+    topPhotos: [
+      { src: `${COFFEE}/four-girls-matcha-street.webp`, alt: 'Four girls with iced drinks on a Madrid street' },
+      { src: `${COFFEE}/two-girls-laughing-coffee.webp`, alt: 'Two girls laughing over takeaway coffees' },
+      { src: `${COFFEE}/matcha-cheers.webp`, alt: 'Two girls sharing a matcha' },
+    ],
     heroVideo: { src: `${COFFEE}/hero.mp4`, poster: `${COFFEE}/hero-poster.webp` },
     shareImage: `${COFFEE}/share.jpg`,
     videos: [
@@ -105,6 +116,7 @@ export const eventPages: EventPageContent[] = [
     slug: 'vision-board-night',
     title: 'Vision Board & Wine Night',
     tagline: 'Your year ahead, on paper, with wine.',
+    what: 'Your own vision board and Rioja wine',
     heroVideo: { src: `${VISION}/hero.mp4`, poster: `${VISION}/hero-poster.webp` },
     shareImage: `${VISION}/share.jpg`,
     videos: [
@@ -151,6 +163,7 @@ export const eventPages: EventPageContent[] = [
     slug: 'gingerbread-house-night',
     title: 'Gingerbread House Night',
     tagline: 'Build it, decorate it, eat half of it.',
+    what: 'A homemade gingerbread house to build',
     heroImage: `${GINGER}/laughing-over-cookies.webp`,
     shareImage: `${GINGER}/share.jpg`,
     videos: [
@@ -180,6 +193,7 @@ export const eventPages: EventPageContent[] = [
     title: 'Madrid Food Tour',
     badge: 'New',
     tagline: 'Taste your way through a real Madrid market.',
+    what: '3 market stalls with a local guide',
     included: ['3 market stalls to try', 'A bilingual local guide', 'Olives & the classic banderilla'],
     where: 'Mercado de Barceló, Madrid',
   },
@@ -187,6 +201,7 @@ export const eventPages: EventPageContent[] = [
     slug: 'beauty-glow-up',
     title: 'Beauty Glow Up',
     tagline: 'Get pampered, meet your girls.',
+    what: 'A lash lift and threading',
     heroVideo: { src: `${GLOW}/hero.mp4`, poster: `${GLOW}/hero-poster.webp` },
     shareImage: `${GLOW}/share.jpg`,
     videos: [
@@ -225,6 +240,7 @@ export const eventPages: EventPageContent[] = [
     slug: 'yoga-in-the-park',
     title: 'Morning Yoga',
     tagline: 'Slow flow, then coffee together.',
+    what: 'A gentle class for all levels',
     heroVideo: { src: `${YOGA}/hero.mp4`, poster: `${YOGA}/hero-poster.webp` },
     shareImage: `${YOGA}/share.jpg`,
     videos: [
@@ -255,6 +271,7 @@ export const eventPages: EventPageContent[] = [
     slug: 'salsa-bachata-class',
     title: 'Salsa & Bachata Class',
     tagline: 'No partner, no experience, no problem.',
+    what: 'An hour of salsa, an hour of bachata',
     heroImage: 'https://cdn-s.acuityscheduling.com/appointmentType-98345250.png',
     included: ['One hour of salsa', 'One hour of bachata', 'A teacher from Salsarea'],
   },
@@ -262,6 +279,7 @@ export const eventPages: EventPageContent[] = [
     slug: 'picnic',
     title: 'Picnic in the Park',
     tagline: 'Blankets, snacks and new friends.',
+    what: 'Food, drinks and games',
     heroVideo: { src: `${CLIPS}/picnic/hero.mp4`, poster: `${CLIPS}/picnic/hero-poster.webp` },
     videos: [
       { title: 'Your sign to come sit with us', src: `${CLIPS}/picnic/clip.mp4`, poster: `${CLIPS}/picnic/clip-poster.webp` },
@@ -272,6 +290,7 @@ export const eventPages: EventPageContent[] = [
     slug: 'ice-skating',
     title: 'Ice Skating with the Girls',
     tagline: 'Pro or beginner, someone will help you back up.',
+    what: 'Entry, skates and a coffee',
     heroImage: `${PHOTOS}/social-four-girls-venue-pose.webp`,
     included: ['Entry', 'Skate rental', 'Coffee'],
   },

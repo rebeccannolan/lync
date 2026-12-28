@@ -329,7 +329,7 @@ export function CreatorsDashboard() {
 
   // One after the other, so an older answer never replaces a newer one.
   const queue = useRef<Promise<unknown>>(Promise.resolve())
-  const act: Act = (body) => {
+  const act: Act = useCallback((body) => {
     const mine = queue.current.then(async () => {
       const next = await ask<Overview>(body, setError)
       if (next) setPage(next)
@@ -337,7 +337,7 @@ export function CreatorsDashboard() {
     })
     queue.current = mine
     return mine
-  }
+  }, [ask])
   const write = async (body: object) => {
     const answer = await ask<{ draft: Draft }>({ do: 'draft', ...body }, setError)
     if (answer) { setDraftError(''); setDraft(answer.draft) }
@@ -361,7 +361,6 @@ export function CreatorsDashboard() {
     [String(page.invites.filter((i) => isLate(i, page.today)).length), 'videos late'],
     [page.soldCents === null ? '–' : `€${(page.soldCents / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`, page.soldCents === null ? 'sold with codes (not counted yet)' : 'sold with codes'],
   ]
-  const line = page && { page, act, write, shot }
 
   return (
     <main className="min-h-screen bg-cream pb-16 text-navy">
@@ -374,7 +373,7 @@ export function CreatorsDashboard() {
       <div className="mx-auto max-w-6xl space-y-3 px-3 pt-3 md:px-6 md:pt-4">
         <p role="alert" className={cn('sticky top-2 z-10 rounded-xl px-4 py-3 text-sm font-semibold shadow', TONES.red, !error && 'hidden')}>{error}</p>
         {!page && !error && <Empty>Loading…</Empty>}
-        {page && line && (
+        {page && (
           <>
             <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3">
               {stats!.map(([n, text]) => (
@@ -386,7 +385,7 @@ export function CreatorsDashboard() {
             </ul>
 
             <Card title="new applications">
-              {fresh.length ? <CreatorTable list={fresh} {...line} /> : <Empty>No new applications.</Empty>}
+              {fresh.length ? <CreatorTable list={fresh} page={page} act={act} write={write} shot={shot} /> : <Empty>No new applications.</Empty>}
             </Card>
 
             <Card title="who owes a video">
@@ -426,7 +425,7 @@ export function CreatorsDashboard() {
               const list = page.creators.filter((c) => c.status === status)
               return (
                 <Card key={status} title={title}>
-                  {list.length ? <CreatorTable list={list} {...line} /> : <Empty>{empty}</Empty>}
+                  {list.length ? <CreatorTable list={list} page={page} act={act} write={write} shot={shot} /> : <Empty>{empty}</Empty>}
                 </Card>
               )
             })}

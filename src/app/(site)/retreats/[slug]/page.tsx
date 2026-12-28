@@ -14,6 +14,7 @@ import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import SpotlightCard from '@/components/ui/spotlight-card'
 import { CtaMotionA, CtaMotionLink } from '@/components/ui/cta-hover'
 import { EventCard } from '@/components/events/event-card'
+import { FreshSpots } from '@/components/events/spots'
 import { getUpcomingRetreats } from '@/lib/acuity'
 import { withPageLinks } from '@/lib/event-pages'
 import { StickyCTABar } from '@/components/retreats/sticky-cta-bar'
@@ -92,6 +93,7 @@ export default async function RetreatDetailPage({ params }: Props) {
 
   return (
     <>
+      <FreshSpots checkedAt={retreatEvents[0]?.checkedAt} />
       {/* ── 1. Hero ─────────────────────────────────────── */}
       <section className="relative flex h-[50vh] min-h-[360px] items-end sm:h-[60vh] sm:min-h-[420px]">
         <Image

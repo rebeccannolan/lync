@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { CtaMotionLink } from '@/components/ui/cta-hover'
 import { EventCard } from '@/components/events/event-card'
+import { FreshSpots } from '@/components/events/spots'
 import { RetreatCardExtended } from '@/components/retreats/retreat-card-extended'
 import { RetreatNewsletter } from '@/components/retreats/retreat-newsletter'
 import { RetreatNewsletterPopup } from '@/components/retreats/retreat-newsletter-popup'
@@ -48,6 +49,7 @@ export default async function RetreatsPage() {
 
   return (
     <>
+      <FreshSpots checkedAt={retreatEvents[0]?.checkedAt} />
       {/* ── Hero ──────────────────────────────────────── */}
       <section className="relative flex h-[45vh] min-h-[300px] items-end sm:min-h-[340px]">
         <Image

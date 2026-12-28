@@ -1,5 +1,6 @@
 import type { Event } from './types'
 import { getUpcomingEvents, loadUpcomingEvents } from './acuity'
+import { isSoldOut } from './spots'
 import { displayTitle, eventWhere } from './event-place'
 import { getRetreatLinks, getSanityEventPage, getSanityEventRules } from './sanity/event-pages'
 import { appointmentTypeId, cleanText, eventSlug, eventTypes } from '@/data/event-types'
@@ -39,8 +40,8 @@ export async function getLinkedEvents(): Promise<Event[]> {
 }
 
 /**
- * The page for one kind of event, or null when no date of it is bookable in
- * Acuity right now. It comes back by itself, media included, with the next date.
+ * The page for one kind of event, or null when no date of it is coming up in
+ * Acuity right now. Sold-out dates count. It comes back by itself, media included, with the next date.
  *
  * Throws when Acuity can't be reached, so an outage keeps the last good page
  * up instead of making every event disappear.
@@ -63,9 +64,9 @@ export async function getEventPage(slug: string) {
     (t) => t.permission && (t.quote || t.video)
   )
 
-  // Other events, one card per page.
+  // Other events, one card per page. Ones with spots first.
   const seen = new Set([href])
-  const others = events.filter((e) => {
+  const others = [...events.filter((e) => !isSoldOut(e)), ...events.filter(isSoldOut)].filter((e) => {
     if (!e.pageHref || seen.has(e.pageHref)) return false
     seen.add(e.pageHref)
     return true
@@ -74,7 +75,7 @@ export async function getEventPage(slug: string) {
   return { content, dates, others: others.slice(0, 2) }
 }
 
-/** Only pages that have a bookable date right now. */
+/** Only pages that have an upcoming date right now. */
 export async function getEventPageSlugs(): Promise<string[]> {
   const events = await getLinkedEvents()
   return [

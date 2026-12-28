@@ -24,6 +24,8 @@ export type Event = {
   where?: string
   category: 'Wellness' | 'Social' | 'Adventure' | 'Creative' | 'Nightlife'
   spotsLeft: number
+  /** When Acuity said so (ms). */
+  checkedAt?: number
   image: string
   price: string
   description: string

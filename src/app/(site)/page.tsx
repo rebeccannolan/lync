@@ -1,3 +1,4 @@
+import { FreshSpots } from '@/components/events/spots'
 import { HeroSection } from '@/components/home/hero'
 import { PickAPlan } from '@/components/home/pick-a-plan'
 import { NewsletterSection } from '@/components/home/newsletter-section'
@@ -22,6 +23,7 @@ export default async function Home() {
   ])
   return (
     <>
+      <FreshSpots checkedAt={events[0]?.checkedAt} />
       <HeroSection countryCount={countries.length} month={events[0] && monthName(events[0].date)} />
       <PickAPlan events={events} />
       <div className="bg-navy py-14 text-white">
@@ -37,6 +39,7 @@ export default async function Home() {
           date: e.date.toISOString(),
           price: e.price,
           spotsLeft: e.spotsLeft,
+          checkedAt: e.checkedAt,
           image: e.image,
           url: e.pageHref ?? '/events',
         }))}

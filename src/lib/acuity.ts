@@ -81,14 +81,37 @@ function authHeaders(): HeadersInit {
   }
 }
 
-async function fetchClasses(): Promise<AcuityClass[]> {
-  const res = await fetch(`${ACUITY_BASE}/availability/classes`, {
+async function readClasses(query = ''): Promise<{ classes: AcuityClass[]; checkedAt: number }> {
+  const res = await fetch(`${ACUITY_BASE}/availability/classes${query}`, {
     headers: authHeaders(),
     next: { revalidate: 300 }, // 5 minutes
   })
 
   if (!res.ok) throw new Error(`Acuity classes API ${res.status}`)
-  return res.json()
+  // Acuity's own clock on the answer. It is kept with the answer, so it tells how old the numbers are.
+  return { classes: await res.json(), checkedAt: Date.parse(res.headers.get('date') ?? '') || 0 }
+}
+
+/**
+ * The dates Acuity takes bookings for, plus the full ones, which it only lists
+ * with includeUnavailable. Dates closed for another reason stay out.
+ */
+async function fetchClasses(): Promise<{ classes: AcuityClass[]; checkedAt: number }> {
+  const [open, all] = await Promise.all([
+    readClasses(),
+    readClasses('?includeUnavailable=true').catch((error) => {
+      console.error('[acuity] Sold-out dates could not be read:', error)
+      return null
+    }),
+  ])
+  if (!all) return open
+
+  const full = all.classes.filter((c) => c.slotsAvailable <= 0)
+  const fullIds = new Set(full.map((c) => c.id))
+  return {
+    classes: [...open.classes.filter((c) => !fullIds.has(c.id)), ...full],
+    checkedAt: Math.min(open.checkedAt, all.checkedAt),
+  }
 }
 
 async function fetchAppointmentTypes(): Promise<AcuityAppointmentType[]> {
@@ -110,7 +133,7 @@ const RETREAT_KEYWORDS = ['retreat', 'getaway']
 /** Same list as getUpcomingEvents, but throws when Acuity can't be reached,
  *  so the caller can tell "no events" apart from "couldn't load events". */
 export async function loadUpcomingEvents(): Promise<Event[]> {
-  const [classes, types] = await Promise.all([
+  const [{ classes, checkedAt }, types] = await Promise.all([
     fetchClasses(),
     fetchAppointmentTypes(),
   ])
@@ -140,6 +163,7 @@ export async function loadUpcomingEvents(): Promise<Event[]> {
         location: c.location || 'Madrid',
         category,
         spotsLeft: c.slotsAvailable,
+        checkedAt,
         image,
         price: type.price === '0.00' ? 'Free' : `€${type.price}`,
         description: type.description || '',

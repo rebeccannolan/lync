@@ -2,6 +2,9 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { SoldOutSign } from '@/components/events/sold-out-sign'
+import { SpotsBadge } from '@/components/events/spots'
+import { isSoldOut } from '@/lib/spots'
 import { Event } from '@/lib/types'
 import { formatDate, formatTime } from '@/lib/utils'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
@@ -21,7 +24,8 @@ const catColor: Record<string, { bg: string; text: string }> = {
 export function EventCard({ event }: EventCardProps) {
   const colors = catColor[event.category] || { bg: 'bg-gray-100', text: 'text-gray-700' }
 
-  const label = event.pageHref ? 'See the event' : 'Book Now'
+  const soldOut = isSoldOut(event)
+  const label = event.pageHref || soldOut ? 'See the event' : 'Book Now'
   const Arrow = event.pageHref ? ArrowRight : ArrowUpRight
 
   const card = (
@@ -35,6 +39,7 @@ export function EventCard({ event }: EventCardProps) {
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
+        {soldOut && <SoldOutSign />}
         <div className="absolute top-3 left-3">
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold ${colors.bg} ${colors.text}`}
@@ -67,7 +72,7 @@ export function EventCard({ event }: EventCardProps) {
           <span>📅 {formatDate(event.date)}</span>
           <span>🕐 {formatTime(event.date)}</span>
           <span>📍 {event.where ?? event.location}</span>
-          <span>🔥 {event.spotsLeft} spots left</span>
+          {soldOut ? <span className="font-semibold text-dark">Sold out</span> : <span><SpotsBadge event={event} /></span>}
         </div>
 
         <p className="line-clamp-2 text-sm leading-relaxed text-muted">

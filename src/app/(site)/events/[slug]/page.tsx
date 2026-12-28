@@ -10,6 +10,9 @@ import { BookingBox } from '@/components/events/booking-box'
 import { EventClip } from '@/components/events/event-clip'
 import { EventTile } from '@/components/events/event-tile'
 import { PhotoWall } from '@/components/events/photo-wall'
+import { SoldOutSign } from '@/components/events/sold-out-sign'
+import { SpotAlert } from '@/components/events/spot-alert'
+import { FreshSpots } from '@/components/events/spots'
 import { StickyBookBar } from '@/components/events/sticky-book-bar'
 import { VideoTile } from '@/components/events/video-tile'
 import { WhosComing } from '@/components/events/whos-coming'
@@ -20,6 +23,7 @@ import { getEventPage, getEventPageSlugs } from '@/lib/event-pages'
 import { isPlayable } from '@/lib/video-link'
 import { getWhosComing } from '@/lib/whos-coming'
 import { SITE_URL } from '@/lib/constants'
+import { isSoldOut } from '@/lib/spots'
 import type { Event } from '@/lib/types'
 import { clock, cn, formatDate, formatTime, plusTitle, shortDay, shortPrice } from '@/lib/utils'
 
@@ -34,7 +38,13 @@ const FALLBACK_IMAGE = '/brand/COMMUNITY/social-five-girls-restaurant-booth.webp
 const H2 = 'headline text-[36px] text-ink md:text-[44px]'
 const CARD = 'rounded-[20px] bg-cream p-[22px]'
 
+const STICKY_BUTTON =
+  'inline-flex shrink-0 cursor-pointer items-center rounded-full bg-gradient-to-b from-[#3a78da] to-lync-dark px-5 py-3 text-base font-semibold text-white shadow-sm'
+
 const loadPage = cache(getEventPage)
+
+/** The first date with spots. When every date is full, the first one. */
+const nextDate = (dates: Event[]) => dates.find((date) => !isSoldOut(date)) ?? dates[0]
 
 export async function generateStaticParams() {
   return (await getEventPageSlugs()).map((slug) => ({ slug }))
@@ -45,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!page) return {}
 
   const { content, dates } = page
-  const next = dates[0]
+  const next = nextDate(dates)
   const title = content.title
   const description = [
     content.tagline,
@@ -99,7 +109,7 @@ function eventJsonLd(page: Page, event: Event) {
       price,
       priceCurrency: 'EUR',
       url: event.schedulingUrl,
-      availability: `https://schema.org/${event.spotsLeft > 0 ? 'InStock' : 'SoldOut'}`,
+      availability: `https://schema.org/${isSoldOut(event) ? 'SoldOut' : 'InStock'}`,
     },
   }
 }
@@ -110,8 +120,9 @@ export default async function EventPage({ params }: Props) {
   if (!page) redirect('/events')
 
   const { content, dates, others } = page
-  const next = dates[0]
+  const next = nextDate(dates)
   const bookingUrl = next.schedulingUrl
+  const soldOut = isSoldOut(next)
   const groupFacts = await getWhosComing(next)
   const videos = (content.videos ?? []).filter(isPlayable)
   const testimonials = content.testimonials ?? []
@@ -134,6 +145,7 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <div className="pb-14 lg:pb-24">
+      <FreshSpots checkedAt={next.checkedAt} />
       {dates.map((event) => (
         <script
           key={event.id}
@@ -146,41 +158,44 @@ export default async function EventPage({ params }: Props) {
 
       {/* ── Three photos. Phones show the first ─────────── */}
       <div className={`${SHELL} pt-[78px] md:pt-[90px]`}>
-        {top.length === 3 ? (
-          <div className="grid gap-3.5 md:grid-cols-[1.3fr_1fr_1fr]">
-            {top.map((photo, i) => (
-              <div
-                key={photo.src}
-                className={cn(
-                  'relative h-[295px] overflow-hidden rounded-[22px] bg-cream md:h-[360px] lg:h-[430px]',
-                  i > 0 && 'hidden md:block'
-                )}
-              >
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  priority={i === 0}
-                  sizes={i === 0 ? '(max-width: 767px) 100vw, 450px' : '(max-width: 767px) 1px, 350px'}
-                  className="object-cover"
+        <div className="relative overflow-hidden rounded-[22px]">
+          {top.length === 3 ? (
+            <div className="grid gap-3.5 md:grid-cols-[1.3fr_1fr_1fr]">
+              {top.map((photo, i) => (
+                <div
+                  key={photo.src}
+                  className={cn(
+                    'relative h-[295px] overflow-hidden rounded-[22px] bg-cream md:h-[360px] lg:h-[430px]',
+                    i > 0 && 'hidden md:block'
+                  )}
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    priority={i === 0}
+                    sizes={i === 0 ? '(max-width: 767px) 100vw, 450px' : '(max-width: 767px) 1px, 350px'}
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="relative h-[295px] overflow-hidden rounded-[22px] bg-cream md:h-[360px] lg:h-[430px]">
+              {content.heroVideo ? (
+                <EventClip
+                  src={content.heroVideo.src}
+                  poster={content.heroVideo.poster}
+                  title={content.title}
+                  sizes="(max-width: 1200px) 100vw, 1160px"
                 />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="relative h-[295px] overflow-hidden rounded-[22px] bg-cream md:h-[360px] lg:h-[430px]">
-            {content.heroVideo ? (
-              <EventClip
-                src={content.heroVideo.src}
-                poster={content.heroVideo.poster}
-                title={content.title}
-                sizes="(max-width: 1200px) 100vw, 1160px"
-              />
-            ) : (
-              <Image src={cover} alt="" fill priority sizes="(max-width: 1200px) 100vw, 1160px" className="object-cover" />
-            )}
-          </div>
-        )}
+              ) : (
+                <Image src={cover} alt="" fill priority sizes="(max-width: 1200px) 100vw, 1160px" className="object-cover" />
+              )}
+            </div>
+          )}
+          {soldOut && <SoldOutSign size="page" />}
+        </div>
       </div>
 
       {/* ── Name, booking box, details. The box stays in view on computers ─ */}
@@ -199,7 +214,7 @@ export default async function EventPage({ params }: Props) {
 
         <aside aria-label="Booking" className="lg:row-span-2">
           <div className="lg:sticky lg:top-24">
-            <BookingBox event={next} />
+            <BookingBox event={next} title={content.title} />
           </div>
         </aside>
 
@@ -223,17 +238,24 @@ export default async function EventPage({ params }: Props) {
               <ul className="flex flex-wrap gap-2.5">
                 {dates.map((event) => (
                   <li key={event.id}>
-                    <a
-                      href={event.schedulingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block rounded-2xl border border-slate/60 px-4 py-3 text-sm transition-colors outline-none hover:border-lync-dark focus-visible:ring-2 focus-visible:ring-lync-dark"
-                    >
-                      <span className="block font-semibold text-ink">{shortDay(event.date)}</span>
-                      <span className="text-slate">
-                        {clock(event.date)} · {shortPrice(event.price)}
-                      </span>
-                    </a>
+                    {isSoldOut(event) ? (
+                      <p className="rounded-2xl border border-border bg-surface px-4 py-3 text-sm">
+                        <span className="block font-semibold text-slate line-through">{shortDay(event.date)}</span>
+                        <span className="font-semibold text-ink">Sold out</span>
+                      </p>
+                    ) : (
+                      <a
+                        href={event.schedulingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block rounded-2xl border border-slate/60 px-4 py-3 text-sm transition-colors outline-none hover:border-lync-dark focus-visible:ring-2 focus-visible:ring-lync-dark"
+                      >
+                        <span className="block font-semibold text-ink">{shortDay(event.date)}</span>
+                        <span className="text-slate">
+                          {clock(event.date)} · {shortPrice(event.price)}
+                        </span>
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -263,7 +285,8 @@ export default async function EventPage({ params }: Props) {
             </p>
           </section>
 
-          {groupFacts && (
+          {/* Not "Be one of the first" when it is full. */}
+          {groupFacts && !(soldOut && groupFacts.going === null) && (
             <WhosComing facts={groupFacts} when={dates.length > 1 ? shortDay(next.date) : undefined} />
           )}
 
@@ -355,7 +378,15 @@ export default async function EventPage({ params }: Props) {
       </section>
 
       {bookingUrl && (
-        <StickyBookBar href={bookingUrl} price={shortPrice(next.price)} when={shortDay(next.date)} />
+        <StickyBookBar price={soldOut ? 'Sold out' : shortPrice(next.price)} when={shortDay(next.date)}>
+          {soldOut ? (
+            <SpotAlert title={content.title} when={shortDay(next.date)} className={STICKY_BUTTON} />
+          ) : (
+            <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className={STICKY_BUTTON}>
+              Book my spot
+            </a>
+          )}
+        </StickyBookBar>
       )}
     </div>
   )

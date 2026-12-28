@@ -2,6 +2,11 @@
 
 ## December 28, 2026
 
+### Session — Retreats link and Study Abroad
+
+- "Retreats" in the menu and footer opens https://www.lyncretreats.com/ in the same tab. The `/retreats` pages here still work.
+- Study Abroad is hidden: no links, not in the sitemap, noindex. The page still opens at `/study-abroad`. To bring it back, set `SHOW_STUDY_ABROAD` to `true` in `src/lib/constants.ts`.
+
 ### Session — Shorter event header on computers
 
 - From 768 px the event header is much shorter and shows photos next to the video; Who's coming moved under What it's like. Phones are unchanged. See `docs/event-pages.md`.

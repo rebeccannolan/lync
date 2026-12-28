@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useState, useEffect, useLayoutEffect } from 'react'
 import { Menu, X, ArrowRight } from 'lucide-react'
 
+import { RETREATS_URL, SHOW_STUDY_ABROAD } from '@/lib/constants'
 import { PAGE_SHELL } from '@/lib/page-shell'
 
 const ROW_H = 'min-h-[2.25rem] md:min-h-[2.5rem]'
@@ -51,8 +52,8 @@ export function Navbar() {
   const links = [
     { href: '/about', label: 'About' },
     { href: '/events', label: 'Events' },
-    { href: '/retreats', label: 'Retreats' },
-    { href: '/study-abroad', label: 'Study Abroad' },
+    { href: RETREATS_URL, label: 'Retreats' },
+    ...(SHOW_STUDY_ABROAD ? [{ href: '/study-abroad', label: 'Study Abroad' }] : []),
     { href: '/guides', label: 'Guides' },
     { href: '/find-an-apartment', label: 'Find an Apartment' },
     { href: '/membership', label: 'Membership' },

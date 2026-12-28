@@ -1,6 +1,8 @@
+import type { Event } from '@/lib/types'
+
 /** Membership facts used on more than one page. */
 export const MEMBERSHIP_PRICE = 25
-/** Percent off every event after the free one. */
+/** Percent off events with the member code. Not on retreats and other trips. */
 export const MEMBER_DISCOUNT = 15
 
 /** Stripe Payment Link for the monthly subscription (Lync Events LLC account). */
@@ -17,3 +19,15 @@ export function memberPrice(price: string): string | null {
   const full = euros(price)
   return full === null ? null : `€${((full * (100 - MEMBER_DISCOUNT)) / 100).toFixed(2)}`
 }
+
+/** Retreats, the surf weekend and anything else that lasts a day or more. The member code is not for these. */
+export function isTrip({ title, pageHref, minutes }: Pick<Event, 'title' | 'pageHref' | 'minutes'>): boolean {
+  return (
+    Boolean(pageHref?.startsWith('/retreats/')) ||
+    /\b(retreat|getaway|surf|trip)/i.test(title) ||
+    (minutes ?? 0) >= 1440
+  )
+}
+
+/** What members pay for this event. Null when it is free or a trip. */
+export const eventMemberPrice = (event: Event): string | null => (isTrip(event) ? null : memberPrice(event.price))

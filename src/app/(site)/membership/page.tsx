@@ -4,7 +4,7 @@ import { Check } from 'lucide-react'
 import { PILL_BLUE, SHELL } from '@/components/ui/pill'
 import { featuredEvent } from '@/data/featured-event'
 import { starterPack } from '@/data/guides'
-import { CHECKOUT_URL, euros, MEMBER_DISCOUNT, memberPrice, MEMBERSHIP_PRICE } from '@/data/membership'
+import { CHECKOUT_URL, euros, isTrip, MEMBER_DISCOUNT, memberPrice, MEMBERSHIP_PRICE } from '@/data/membership'
 import { activePartners } from '@/lib/db'
 import { getLinkedEvents } from '@/lib/event-pages'
 import { SHOW_MEMBER_PRICE } from '@/lib/switches'
@@ -13,7 +13,7 @@ import type { Event } from '@/lib/types'
 /** The short list on the price card. The rules of each one are in `perks`. */
 const included = [
   '1 free event every month',
-  SHOW_MEMBER_PRICE ? `${MEMBER_DISCOUNT}% off every other event` : 'First access to new events',
+  SHOW_MEMBER_PRICE ? `${MEMBER_DISCOUNT}% off events` : 'First access to new events',
   'Bring a friend',
   'Madrid Starter Pack included',
   '10–20% off at our partners',
@@ -23,6 +23,9 @@ const included = [
 const perks = [
   { title: 'Bring a friend', body: 'Bring a friend to select events once a month. Email us to pick the event.' },
   { title: '1 free event a month', body: 'One select LYNC event on us, every month. Email us to claim it.' },
+  ...(SHOW_MEMBER_PRICE
+    ? [{ title: `${MEMBER_DISCOUNT}% off events`, body: 'Your member card shows your code. Use it when you book. Not for retreats and trips.' }]
+    : []),
   { title: 'First access', body: 'Early access to new LYNC events, including ones that sell out.' },
   { title: '10–20% off partner stores', body: 'Member discounts at our partners, listed below.' },
   { title: '$50 off housing', body: 'Money off your booking with our partner Student Housing Abroad.' },
@@ -41,7 +44,7 @@ export const revalidate = 300
 
 /** Two live events for "one event pays for it": one that costs at least a month, and another. */
 function examples(events: Event[]) {
-  const priced = events.filter((e) => euros(e.price) !== null)
+  const priced = events.filter((e) => euros(e.price) !== null && !isTrip(e))
   const pays = priced.filter((e) => euros(e.price)! >= MEMBERSHIP_PRICE)
   const free = pays.find((e) => e.title.toLowerCase().includes(featuredEvent.match)) ?? pays[0]
   return { free, next: free && priced.find((e) => e.title !== free.title) }

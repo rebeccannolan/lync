@@ -66,4 +66,4 @@ Under the Book area, for the next date: how many girls are going, the usual ages
 - Top: three photos (`topPhotos`, or the first three of `photos`). Phones show the first one. With fewer than three: the top video, or one photo.
 - From 1024 px the booking box stays in view on the right. Under that it sits below the title, and a bar with "Book my spot" slides in when the box is off screen.
 - Then the details, all dates (only with more than one), the plan, who's coming, videos, quotes, questions, photos, and "goes well with": two other events and two guides with their whole covers.
-- "€… for members" in the box is off until the member code exists: `SHOW_MEMBER_PRICE` in `src/lib/switches.ts`.
+- "€… for members" in the box: 15% off, never on free events or trips (`isTrip` in `src/data/membership.ts`). Off switch: `SHOW_MEMBER_PRICE` in `src/lib/switches.ts`. The code itself is the Vercel setting `MEMBER_CODE` and shows only on an active member's card (`/member/[id]`).

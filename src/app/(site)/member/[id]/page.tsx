@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ACTIVE_STATUSES, isMembership, isSubscriptionId, stripeGet, type Subscription } from '@/lib/stripe'
 import QRCode from 'qrcode'
 import { MemberCard } from '@/components/membership/member-card'
+import { MEMBER_DISCOUNT } from '@/data/membership'
 import { SITE_URL } from '@/lib/constants'
 import { activePartners } from '@/lib/db'
 
@@ -30,11 +31,24 @@ export default async function MemberCardPage({ params }: { params: Promise<{ id:
 
   // Online-only discounts (e.g. Guest Ready) are shown as codes, members only.
   const codes = active ? (await activePartners()).filter((p) => p.code) : []
+  // 15% off events in Acuity. The repo is public, so the code itself only lives in Vercel.
+  const eventCode = active ? process.env.MEMBER_CODE?.trim() : undefined
   const qr = await QRCode.toString(`${SITE_URL}/member/${id}/scan`, { type: 'svg', margin: 0 })
 
   return (
     <section className="flex min-h-[100svh] flex-col items-center justify-center gap-6 bg-cream px-5 pt-24 pb-12">
       <MemberCard name={name} since={since} active={active} />
+      {eventCode && (
+        <div className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-md">
+          <div className="flex items-center justify-between gap-4">
+            <p className="font-semibold">{MEMBER_DISCOUNT}% off events</p>
+            <span className="shrink-0 rounded-lg bg-cream px-3 py-1.5 font-mono text-sm font-semibold tracking-wider select-all">
+              {eventCode}
+            </span>
+          </div>
+          <p className="mt-2 text-sm text-muted">Type it in the code box when you book. Not for retreats and trips.</p>
+        </div>
+      )}
       {active && (
         <div className="flex w-full max-w-sm items-center gap-5 rounded-3xl bg-white p-5 shadow-md">
           {/* Partners scan this to confirm the member and log the visit. */}

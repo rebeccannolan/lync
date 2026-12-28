@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { PILL_BLUE } from '@/components/ui/pill'
-import { MEMBERSHIP_PRICE, memberPrice } from '@/data/membership'
+import { eventMemberPrice, MEMBERSHIP_PRICE } from '@/data/membership'
 import { SHOW_MEMBER_PRICE } from '@/lib/switches'
 import type { Event } from '@/lib/types'
 import { clock, longDay, shortPrice } from '@/lib/utils'
@@ -8,7 +8,7 @@ import { clock, longDay, shortPrice } from '@/lib/utils'
 /** Price, spots, date and the Book button. Everything comes live from Acuity. */
 export function BookingBox({ event }: { event: Event }) {
   const { spotsLeft } = event
-  const members = SHOW_MEMBER_PRICE ? memberPrice(event.price) : null
+  const members = SHOW_MEMBER_PRICE ? eventMemberPrice(event) : null
 
   return (
     <div className="rounded-3xl bg-white p-[26px] shadow-[0_14px_44px_#14306322]">

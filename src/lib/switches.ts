@@ -3,8 +3,8 @@
  * Set one to true, check it on a preview, and publish.
  */
 
-/** "€33.99 for members" in the booking box and "15% off" on /membership. Waits for the member discount code in Acuity. */
-export const SHOW_MEMBER_PRICE: boolean = false
+/** "€33.99 for members" in the booking box and "15% off events" on /membership. Never on free events or trips. Set MEMBER_CODE in Vercel first. */
+export const SHOW_MEMBER_PRICE: boolean = true
 
 /** The "moving to madrid" bundle on /guides. Waits for a price and a product in the shop: see `bundle` in data/guides.ts. */
 export const SHOW_GUIDE_BUNDLE: boolean = false

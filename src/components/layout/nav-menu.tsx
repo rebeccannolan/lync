@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { guides } from '@/data/guides'
+import { NewTabHint, newTabProps } from '@/components/ui/new-tab'
 import { RETREATS_URL } from '@/lib/constants'
 
 export type MenuId = 'events' | 'guides'
@@ -152,6 +153,7 @@ export function NavPanel({ id, eventDates, onNavigate }: { id: MenuId; eventDate
             <li key={item.title}>
               <Link
                 href={item.href}
+                {...newTabProps(item.href)}
                 onClick={onNavigate}
                 className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-lync focus-visible:ring-offset-4 focus-visible:ring-offset-cream"
               >
@@ -168,6 +170,7 @@ export function NavPanel({ id, eventDates, onNavigate }: { id: MenuId; eventDate
                 </span>
                 <span className="mt-2.5 block font-display text-xl leading-tight font-semibold group-hover:text-lync-dark xl:text-[1.4rem]">
                   {item.title}
+                  <NewTabHint href={item.href} />
                 </span>
                 {item.note && <span className="mt-1 block text-sm text-muted">{item.note}</span>}
               </Link>
@@ -221,10 +224,14 @@ export function PhoneGroup({
             <li key={item.title}>
               <Link
                 href={item.href}
+                {...newTabProps(item.href)}
                 onClick={onNavigate}
                 className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2 text-[15px] text-dark hover:bg-surface"
               >
-                <span className="font-medium">{item.title}</span>
+                <span className="font-medium">
+                  {item.title}
+                  <NewTabHint href={item.href} />
+                </span>
                 {item.note && (id === 'guides' || item.href === '/events') && (
                   <span className="shrink-0 text-sm text-muted">{item.note}</span>
                 )}

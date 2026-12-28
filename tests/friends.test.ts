@@ -28,7 +28,7 @@ import { reasonsToLook } from '../src/lib/friends/checks'
 import * as g from '../src/lib/friends/groups'
 import { GOOD_FIT, match, POINTS, type Matchable } from '../src/lib/friends/match'
 import { matches } from '../src/lib/friends/matches'
-import { GROUPS, HOBBIES, LOOKING_FOR, TYPES } from '../src/lib/friends/options'
+import { FRIEND_GROUPS, GROUPS, HOBBIES, HOBBY_GROUPS, hobbyWord, LOOKING_FOR, TYPES } from '../src/lib/friends/options'
 import { ANSWERS, LEARNING, QUESTION_SECTIONS, QUESTIONS, starters } from '../src/lib/friends/questions'
 import * as auth from '../src/lib/friends/auth'
 import { friendsOn, q } from '../src/lib/friends/db'
@@ -37,6 +37,7 @@ import { cleanPhoto } from '../src/lib/friends/photos'
 import { stay } from '../src/lib/friends/dates'
 import { hasContactDetails, hasLink } from '../src/lib/friends/text'
 import * as notify from '../src/lib/friends/notify'
+import { CAN_WAIT_UNTIL } from '../src/lib/friends/mail'
 import * as team from '../src/lib/friends/team'
 import { dailyJob, tidyUp } from '../src/lib/friends/daily'
 import { checkKnown, lookUp } from '../src/lib/friends/known'
@@ -464,7 +465,7 @@ test('profiles refuse surnames, addresses, contact details and made-up choices',
   await save({ about: 'Moved in 2024. I love coffee.And books' })
   await assert.rejects(save({ country: 'XX' }), /from/)
   await assert.rejects(save({ here_from: '2027-05', here_until: '2027-01' }), /leave before/)
-  await assert.rejects(save({ hobbies: ['Hacking'] }), /hobby/)
+  await assert.rejects(save({ hobbies: ['Hacking'] }), /one thing you like/)
   await save({ events: ['e1', 'secret-event'], status: 'new', email: 'x@y.z', photo_id: NOBODY })
   const me = (await m.getMe(ana))!
   assert.deepEqual([me.events, me.status, me.email], [['e1'], 'approved', 'ana@example.com'])
@@ -886,7 +887,45 @@ test('matching: each reason is something both wrote, in plain words', () => {
 test('matching: every choice in the profile has its own words', () => {
   for (const want of LOOKING_FOR) assert.doesNotMatch(match(girl({ looking_for: [want] }), other({ looking_for: [want] }), NOW)!.reasons[0], /“/)
   for (const type of TYPES) assert.doesNotMatch(match(girl({ types: [type] }), other({ types: [type] }), NOW)!.reasons[0], /“/)
-  for (const h of HOBBIES) assert.match(match(girl({ hobbies: [h] }), other({ hobbies: [h] }), NOW)!.reasons[0], /^you both love /)
+  for (const h of HOBBIES) assert.equal(match(girl({ hobbies: [h] }), other({ hobbies: [h] }), NOW)!.reasons[0], `you both love ${hobbyWord(h)}`)
+  assert.deepEqual(['DJ sets', 'Skiing + snowboarding', 'Gym', 'Pilates', 'Surfing'].map(hobbyWord), ['DJ sets', 'skiing + snowboarding', 'the gym', 'Pilates', 'surfing'])
+  // Friendship only, never a word from dating.
+  for (const want of LOOKING_FOR) assert.doesNotMatch(match(girl({ looking_for: [want] }), other({ looking_for: [want] }), NOW)!.reasons[0], /date|dating|romant|partner|single/i)
+  // The same words under both questions are said once.
+  const trips = { hobbies: ['Weekend trips'], looking_for: ['Weekend trips'] }
+  assert.deepEqual(match(girl(trips), other(trips), NOW)!.reasons, ['you both love weekend trips', 'you’re both in Madrid now'])
+})
+
+test('choices: nothing twice, and every word that was ever saved is still there', async () => {
+  assert.equal(new Set(HOBBIES).size, HOBBIES.length)
+  assert.equal(new Set(LOOKING_FOR).size, LOOKING_FOR.length)
+  const before = ['Brunch', 'Coffee', 'Cooking', 'Wine', 'Gym', 'Pilates', 'Yoga', 'Running', 'Hiking', 'Padel', 'Dancing', 'Live music', 'Museums', 'Books', 'Films', 'Photography', 'Crafts', 'Shopping', 'Languages', 'Board games', 'Dogs', 'Day trips']
+  const wants = ['Coffee', 'Gym buddy', 'Flatmate', 'Travel buddy', 'Nights out', 'Exploring Madrid', 'Language exchange', 'Study or work buddy']
+  for (const h of before) assert.ok((HOBBIES as string[]).includes(h), h)
+  for (const w of wants) assert.ok((LOOKING_FOR as string[]).includes(w), w)
+  assert.deepEqual([Object.keys(HOBBY_GROUPS).length, Object.keys(FRIEND_GROUPS).length], [8, 6])
+  // Up to 12 and 8; more than that is cut on the server.
+  const ana = await member('Ana')
+  await m.saveProfile(ana, { ...profile, hobbies: [...HOBBIES], looking_for: [...LOOKING_FOR] }, [])
+  const me = (await m.getMe(ana))!
+  assert.deepEqual([me.hobbies.length, me.looking_for.length], [12, 8])
+  await m.saveProfile(ana, { ...profile, hobbies: before.slice(0, 8), looking_for: wants }, [])
+  assert.deepEqual((await m.getMe(ana))!.looking_for, wants, 'a profile from before the longer list')
+})
+
+test('matching: different things under one heading count a little, and are never given as a reason', () => {
+  const surf = girl({ hobbies: ['Surfing'] })
+  const compare = (hobbies: string[]) => match(surf, other({ hobbies }), NOW)!
+  assert.equal(compare(['Paddleboarding']).score - compare(['Wine']).score, POINTS.related)
+  assert.ok(compare(['Surfing']).score > compare(['Paddleboarding']).score)
+  assert.equal(compare(['Surfing', 'Hiking']).score, compare(['Surfing']).score, 'not on top of the same one')
+  assert.doesNotMatch(compare(['Paddleboarding']).reasons.join(), /love|surf|paddle/)
+  assert.equal(compare(['Paddleboarding']).good, false, 'not enough to be a good fit by itself')
+  const all = Object.values(HOBBY_GROUPS)
+  const many = match(girl({ hobbies: all.map((g) => g[0]) }), other({ hobbies: all.map((g) => g[1]) }), NOW)!
+  assert.equal(many.score - compare(['Wine']).score, 2 * POINTS.related, 'two at most')
+  const five = ['Surfing', 'Hiking', 'Camping', 'Sailing', 'Diving']
+  assert.equal(match(girl({ hobbies: five }), other({ hobbies: five }), NOW)!.score - compare(['Wine']).score, 3 * POINTS.hobby, 'three shared ones at most')
 })
 
 test('matching: girls who are never in Madrid together are not matched', () => {
@@ -917,7 +956,8 @@ test('matches: two straight away, the ones who share most, and no score ever lea
   assert.deepEqual(first.picks.map((p) => p.card.first_name).sort(), ['Eva', 'Zoe'])
   assert.deepEqual([first.few, first.left, first.next], [false, 1, null])
   assert.deepEqual(Object.keys(first.picks[0]).sort(), ['card', 'reasons'])
-  assert.doesNotMatch(JSON.stringify(first), /score|good|example\.com|%/)
+  // `best` is for the email and stays on the server; the page only takes the rest.
+  assert.doesNotMatch(JSON.stringify({ ...first, best: null }), /score|good|example\.com|%/)
   await member('Ada')
   assert.deepEqual(await matches(ana), first, 'they stay until she answers')
   await wait(30)
@@ -1344,7 +1384,7 @@ test('emails: the link switches off one kind, only by POST, and a made-up link d
 test('emails: names are made safe, and nothing private is in any of them', () => {
   const nasty = '<img src=x onerror=alert(1)>"'
   const to = { name: nasty, token: NOBODY }
-  const all = [letters.approvedLetter(nasty), letters.changeLetter(nasty, nasty), letters.hiLetter(to, nasty), letters.matchLetter(to, nasty, NOBODY), letters.freshLetter(to, 2), letters.goodbyeLetter(nasty), letters.reportLetter(true, nasty)]
+  const all = [letters.approvedLetter(nasty), letters.changeLetter(nasty, nasty), letters.hiLetter(to, nasty), letters.matchLetter(to, nasty, NOBODY), letters.freshLetter(to, 2), letters.firstMatchLetter(to, { good: true, shared: [nasty] }, true), letters.goodbyeLetter(nasty), letters.reportLetter(true, nasty)]
   for (const { html } of all) assert.ok(!html.includes('<img src=x') && !html.includes('onerror=alert(1)>"'))
   for (const { html } of all) for (const [, href] of html.matchAll(/href="([^"]+)"/g)) assert.ok(href.startsWith('https://lyncevents.com/'), href)
   assert.ok(!all.at(-1)!.text.includes('Ana'), 'a report alert has no names')
@@ -1397,6 +1437,7 @@ test('the daily job needs its secret', async () => {
 
 test('new matches email: when there is someone new she hasn’t seen, once, however often it runs', async () => {
   const [ana, zoe] = [await member('Ana'), await member('Zoe')]
+  await q(`insert into friend_sent (key, created_at) select 'once:first:' || id, now() - interval '9 days' from friend_members`)
   await notify.freshEmails()
   assert.deepEqual(await mails(), [], 'not right after she was let in or used the app')
   await q(`update friend_members set approved_at = now() - interval '9 days', last_seen_at = now() - interval '1 day'`)
@@ -1404,11 +1445,145 @@ test('new matches email: when there is someone new she hasn’t seen, once, howe
   await Promise.all([notify.freshEmails(), notify.freshEmails()])
   await notify.freshEmails()
   assert.deepEqual((await mails()).map((x) => [x.email, x.subject]), [['ana@example.com', 'A new match is here']])
-  await q('delete from friend_sent')
+  await q(`delete from friend_sent where key like 'fresh:%'`)
   await q(`update friend_members set last_seen_at = now() - interval '61 days'`)
   await notify.freshEmails()
   assert.equal((await mails()).length, 1, 'not to someone who left long ago')
   assert.ok(ana)
+})
+
+const FIRST = 'You got your first match! 🤍'
+const BOTH = 'You’re in, and you got your first match! 🤍'
+const yes = async (id: string) => admin.adminApprove(id, await revOf(id))
+
+test('first match email: the girl who waited and the one just let in both get theirs, once ever', async () => {
+  const ana = await joined('Ana', { hobbies: ['Surfing', 'Coffee'], looking_for: ['Weekend trips'] })
+  await yes(ana)
+  assert.deepEqual(await mailsTo('ana@example.com'), ['You’re in! 💙'], 'nobody to match her with yet')
+  assert.doesNotMatch((await mails())[0].body, /matches are waiting|got your first/)
+  const eva = await joined('Eva', { hobbies: ['Surfing', 'Yoga'], looking_for: ['Weekend trips'] })
+  await yes(eva)
+  assert.deepEqual(await mailsTo('eva@example.com'), [BOTH], 'one email, not two minutes apart')
+  assert.deepEqual(await mailsTo('ana@example.com'), ['You’re in! 💙', FIRST])
+  const mail = (await mails()).find((x) => x.subject === FIRST)!
+  assert.match(mail.body, /^You got your first match!\n\nHi Ana! There’s a new friend match in Madrid for you\./)
+  assert.match(mail.body, /You both love surfing, and you’re both up for weekend trips/)
+  assert.match(mail.body, /See who it is: https?:\/\/[^\s]+\/app\n/)
+  assert.match(mail.body, /Stop these emails: /)
+  assert.match(mail.html, /A new friend match in Madrid\./)
+  for (const secret of [/Eva/, /eva@/, /Malasa/, /photo/i, /dat(e|ing)\b/i]) assert.doesNotMatch(mail.body + mail.html.replace(/<meta[^>]*>/g, ''), secret)
+  // Again and at the same time, the daily job, a third girl, and two months later: never a second one.
+  await Promise.all([notify.firstMatchEmails(), notify.firstMatchEmails(), dailyJob()])
+  await yes(await joined('Zoe', { hobbies: ['Surfing'] }))
+  await q(`update friend_sent set created_at = now() - interval '70 days'`)
+  await q('delete from friend_picks')
+  await dailyJob()
+  const all = (await mails()).filter((x) => x.subject === FIRST || x.subject === BOTH).map((x) => x.email).sort()
+  assert.deepEqual(all, ['ana@example.com', 'eva@example.com', 'zoe@example.com'])
+})
+
+test('first match email: at the same moment as the daily job it is still one', async () => {
+  const ana = await member('Ana')
+  await member('Eva')
+  await Promise.all([1, 2, 3, 4].map(() => notify.firstMatchEmails()))
+  assert.deepEqual(await mailsTo('ana@example.com'), [FIRST])
+  assert.ok(ana)
+})
+
+test('first match email: not to a hidden, paused, blocked or removed girl, or one who switched it off', async () => {
+  const ids: Record<string, string> = {}
+  for (const name of ['Hidden', 'Paused', 'Blocked', 'Gone', 'Quiet']) ids[name] = await member(name)
+  await m.setHidden(ids.Hidden, true)
+  await admin.adminPause(ids.Paused, true)
+  await notify.setMail(ids.Quiet, 'fresh', false)
+  await admin.adminRemove(ids.Gone)
+  const eva = await joined('Eva')
+  await m.block(ids.Blocked, eva)
+  await m.block(ids.Blocked, ids.Quiet)
+  await yes(eva)
+  await dailyJob()
+  assert.deepEqual((await mails()).map((x) => [x.email, x.subject]), [['eva@example.com', BOTH]])
+  // Let back in: now it is her turn.
+  await admin.adminPause(ids.Paused, false)
+  await dailyJob()
+  assert.deepEqual(await mailsTo('paused@example.com'), [FIRST])
+})
+
+test('first match email: she met her match in the app first, so no email about it later', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  await matches(ana)
+  await dailyJob()
+  await dailyJob()
+  assert.deepEqual(await mailsTo('ana@example.com'), [])
+  assert.deepEqual(await mailsTo('eva@example.com'), [FIRST])
+  await q('delete from friend_picks')
+  await dailyJob()
+  assert.deepEqual(await mailsTo('ana@example.com'), [], 'also once those matches are cleared')
+  await m.deleteAccount(eva)
+  await tidyUp()
+  assert.deepEqual(await q('select key from friend_sent where key like $1', [`once:%${eva}`]), [], 'nothing about her stays')
+})
+
+test('no "new matches" email right after the first one', async () => {
+  const [ana] = [await member('Ana'), await member('Eva')]
+  await q(`update friend_members set approved_at = now() - interval '9 days', last_seen_at = now() - interval '1 day'`)
+  await dailyJob()
+  await dailyJob()
+  assert.deepEqual(await mailsTo('ana@example.com'), [FIRST])
+  await q(`update friend_sent set created_at = now() - interval '7 days'`)
+  await dailyJob()
+  assert.deepEqual(await mailsTo('ana@example.com'), [FIRST, 'A new match is here'])
+  assert.ok(ana)
+})
+
+test('emails that can wait leave room for sign-in codes, and go out the next day', async () => {
+  const [ana] = [await member('Ana'), await member('Eva')]
+  const hour = Math.floor(Date.now() / 3_600_000)
+  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [hour - 3, CAN_WAIT_UNTIL - 1])
+  await dailyJob()
+  assert.deepEqual((await mails()).length, 1, 'room for one')
+  await dailyJob()
+  assert.deepEqual((await mails()).length, 1)
+  await auth.requestCode('zoe@example.com', '1.2.3.4')
+  assert.match((await mailsTo('zoe@example.com'))[0], /is your LYNC code/)
+  await q(`update friend_limits set bucket = bucket - 24 where key = 'mails/60'`)
+  await dailyJob()
+  assert.deepEqual([...(await mailsTo('ana@example.com')), ...(await mailsTo('eva@example.com'))], [FIRST, FIRST])
+  assert.ok(ana)
+})
+
+test('first match email: a failed one is tried again, and one Resend already has is not', { skip: !LIVE }, async () => {
+  const ana = await member('Ana')
+  const eva = await joined('Eva')
+  world.resend = 500
+  const answer = await admin.adminApprove(eva, await revOf(eva))
+  assert.match(answer!.warning, /could not be sent/)
+  assert.equal((await m.getMe(eva))!.status, 'approved')
+  world.resend = 200
+  await dailyJob()
+  await dailyJob()
+  assert.deepEqual([...(await mailsTo('ana@example.com')), ...(await mailsTo('eva@example.com'))], [FIRST, FIRST])
+  await member('Zoe')
+  world.resend = 409
+  await dailyJob()
+  world.resend = 200
+  await dailyJob()
+  assert.deepEqual(await mailsTo('zoe@example.com'), [])
+  assert.ok(ana)
+})
+
+test('"You’re in!" shows until she taps it away or says hi', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  assert.equal(await notify.newHere(ana), true)
+  await notify.notNewHere(ana)
+  await notify.notNewHere(ana)
+  assert.equal(await notify.newHere(ana), false)
+  await q(`update friend_sent set created_at = now() - interval '70 days'`)
+  await tidyUp()
+  assert.equal(await notify.newHere(ana), false)
+  assert.equal(await notify.newHere(eva), true)
+  await m.answer(eva, ana, 'hi')
+  assert.equal(await notify.newHere(eva), false)
 })
 
 test('what waits a day brings one reminder, not one every day', async () => {

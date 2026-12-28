@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import {
   adminApprove, adminAssistant, adminCloseReport, adminGroupMember, adminInvite, adminMute, adminOpenGroup, adminPause, adminPhoto, adminPlan, adminRecheck,
   adminRemove, adminRemoveMessage, adminSendBack, adminUninvite, nameOf, overview,
@@ -11,9 +12,18 @@ export const dynamic = 'force-dynamic'
 type Body = { id?: unknown; rev?: unknown; note?: unknown; group?: unknown }
 type Action = { does: string; needs?: 'person' | 'number' | 'any'; groups?: true; run: (b: Body & { id: string }, by: string) => Promise<unknown> }
 
+/** The team doesn't wait for the emails to other girls. */
+const afterwards = (work: () => Promise<void>) => {
+  try {
+    after(work)
+  } catch {
+    return work() // outside a Next request, like in the tests
+  }
+}
+
 /** Everything the team can do. `does` is what the record says. */
 const ACTIONS: Record<string, Action> = {
-  approve: { does: 'approved', run: (b) => adminApprove(b.id, b.rev) },
+  approve: { does: 'approved', run: (b) => adminApprove(b.id, b.rev, afterwards) },
   'photo-no': { does: 'said no to a photo', run: (b) => adminPhoto(b.id, 'no', b.rev) },
   'photo-unsure': { does: 'wasn’t sure about a photo', run: (b) => adminPhoto(b.id, 'unsure', b.rev) },
   'send-back': { does: 'asked for a change', run: (b) => adminSendBack(b.id, b.note, b.rev) },

@@ -1,14 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Camera } from 'lucide-react'
 import { saveProfile } from '@/lib/friends/actions'
 import type { EventChoice } from '@/lib/friends/events'
 import type { Me } from '@/lib/friends/members'
-import { HOBBIES, LOOKING_FOR, MAX, TYPES } from '@/lib/friends/options'
+import { FRIEND_GROUPS, HOBBY_GROUPS, MAX, TYPES } from '@/lib/friends/options'
 import { cn } from '@/lib/utils'
-import { Chips } from './chips'
+import { ChipGroups, Chips } from './chips'
 import { GetToKnow } from './get-to-know'
 import { card, ErrorText, field, FriendPhoto, primary, selectField } from './ui'
 
@@ -53,9 +53,10 @@ function MonthPick({ label, value, empty, onChange }: { label: string; value: st
 const heading = 'font-display text-2xl font-semibold uppercase'
 const small = 'mb-1.5 block text-sm font-semibold'
 
-export function ProfileForm({ me, countries, events, short = false }: {
+export function ProfileForm({ me, countries, events, short = false, onSent }: {
   me: Me; countries: { code: string; name: string }[]; events: EventChoice[] | null
   /** Signing up: only what matching and safety need. The rest is for later, in Me. */ short?: boolean
+  /** Signing up: her profile is saved, so show the next screen. */ onSent?: () => void
 }) {
   const router = useRouter()
   const [form, setForm] = useState({
@@ -69,6 +70,8 @@ export function ProfileForm({ me, countries, events, short = false }: {
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<'photo' | 'save' | null>(null)
+  const [slow, setSlow] = useState(false)
+  const sending = useRef(false)
   const [saved, setSaved] = useState(false)
   const set = (change: Partial<typeof form>) => { setForm((f) => ({ ...f, ...change })); setSaved(false) }
 
@@ -93,14 +96,28 @@ export function ProfileForm({ me, countries, events, short = false }: {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (sending.current) return // a second tap, before the button is switched off
+    sending.current = true
     setBusy('save')
     setError(null)
-    const result = await saveProfile(form)
+    const timer = window.setTimeout(() => setSlow(true), 6000)
+    try {
+      const result = await saveProfile(form)
+      if (result.error !== undefined) setError(result.error)
+      else if (onSent) return onSent() // the button stays off until the next screen is there
+      else {
+        setSaved(true)
+        router.refresh()
+      }
+    } catch {
+      // No connection. Sending it twice is safe, so she can simply tap again.
+      setError('That didn’t go through. Check your connection and tap the button again. Everything you filled in is still here.')
+    } finally {
+      window.clearTimeout(timer)
+      setSlow(false)
+    }
+    sending.current = false
     setBusy(null)
-    if (result.error !== undefined) return setError(result.error)
-    setSaved(true)
-    router.refresh()
-    if (me.status === 'new') window.scrollTo(0, 0)
   }
 
   return (
@@ -165,14 +182,12 @@ export function ProfileForm({ me, countries, events, short = false }: {
 
       <section className={`${card} space-y-4`}>
         <h2 className={heading}>What you like</h2>
-        <p className="text-sm text-dark/75">Pick up to {MAX.hobbies}.</p>
-        <Chips name="Hobbies" options={HOBBIES} value={form.hobbies} max={MAX.hobbies} onChange={(hobbies) => set({ hobbies })} />
+        <ChipGroups name="What you like" groups={HOBBY_GROUPS} search="Search, like surfing" value={form.hobbies} max={MAX.hobbies} onChange={(hobbies) => set({ hobbies })} />
       </section>
 
       <section className={`${card} space-y-4`}>
         <h2 className={heading}>What kind of friend?</h2>
-        <p className="text-sm text-dark/75">Pick all you like. This helps us find your girls.</p>
-        <Chips name="Looking for" options={LOOKING_FOR} value={form.looking_for} max={LOOKING_FOR.length} onChange={(looking_for) => set({ looking_for })} />
+        <ChipGroups name="What kind of friend" groups={FRIEND_GROUPS} value={form.looking_for} max={MAX.looking_for} onChange={(looking_for) => set({ looking_for })} />
       </section>
 
       {!short && <GetToKnow answers={form.answers} learning={form.learning} onChange={set} />}
@@ -215,8 +230,9 @@ export function ProfileForm({ me, countries, events, short = false }: {
       <div className="space-y-3">
         <ErrorText>{error}</ErrorText>
         <button disabled={busy !== null} className={`${primary} w-full py-4 text-lg`}>
-          {busy === 'save' ? 'Saving…' : me.status === 'new' ? 'Send my profile' : 'Save changes'}
+          {busy === 'save' ? (onSent ? 'Sending your profile…' : 'Saving…') : me.status === 'new' ? 'Send my profile' : 'Save changes'}
         </button>
+        <p role="status" className="text-center text-sm font-semibold text-lync-dark">{slow ? 'Your connection is slow. Keep this open, we’re still trying.' : ''}</p>
         {short && <p className="text-center text-sm text-dark/75">You can add more about you later, in Me.</p>}
         <p role="status" className="text-center text-sm font-semibold text-lync-dark">{saved ? 'Saved!' : ''}</p>
       </div>

@@ -17,6 +17,8 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)}
 type Parts = {
   subject: string
   title: string
+  /** The line an inbox shows after the subject. Without it: the start of the text. */
+  preview?: string
   lines: string[]
   code?: string
   button?: { label: string; href: string }
@@ -25,13 +27,13 @@ type Parts = {
   off?: { kind: MailKind; token: string }
 }
 
-function letter({ subject, title, lines, code, button, why, off }: Parts): Letter {
+function letter({ subject, title, preview, lines, code, button, why, off }: Parts): Letter {
   const query = off && `t=${off.token}&k=${off.kind}`
   const page = query && `${APP}/emails?${query}`
   const p = (s: string, style = '') => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#333;${style}">${escape(s)}</p>`
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${escape(subject)}</title></head>
 <body style="margin:0;background:#F3EFE7;font-family:Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+${preview ? `<div style="display:none;max-height:0;overflow:hidden">${escape(preview)}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>\n` : ''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:24px;overflow:hidden">
 <tr><td style="background:#3679F1;padding:22px 28px"><img src="${SITE_URL}/brand/LOGO_WHITETEXT_NOBG.png" alt="LYNC" height="26" style="display:block;height:26px;border:0;color:#fff;font-size:22px;font-weight:700"></td></tr>
 <tr><td style="padding:28px 28px 12px">
@@ -57,9 +59,26 @@ export const codeLetter = (code: string, minutes: number) =>
   })
 export const approvedLetter = (name: string) =>
   letter({
-    subject: 'You’re in! 💙', title: `You’re in, ${name}!`, lines: ['Your profile is live, and your first matches are waiting. Say hi to someone, she’s probably hoping you will.'],
-    button: open('See my matches'), why: MEMBER,
+    subject: 'You’re in! 💙', title: `You’re in, ${name}!`, lines: ['Your profile is live, and girls you share something with can now find you.', 'We’ll keep looking for your first friend match in Madrid. Until then, have a look around.'],
+    button: open('Open Lync'), why: MEMBER,
   })
+export type Shared = { good: boolean; shared: string[] }
+/** Once per girl, ever. `justIn`: she is approved this minute, so one email says both. Nothing in it says who the other girl is. */
+export const firstMatchLetter = (to: To, { good, shared }: Shared, justIn: boolean) => {
+  const found = `We found a girl you ${good ? 'have a lot in common with' : 'could get along with'}`
+  const both = shared.slice(0, 2).join(', and ')
+  return letter({
+    subject: justIn ? 'You’re in, and you got your first match! 🤍' : 'You got your first match! 🤍',
+    title: justIn ? 'You’re in, and you got your first match!' : 'You got your first match!',
+    preview: `A new friend match in Madrid. ${found}.`,
+    lines: [
+      `Hi ${to.name}! ${justIn ? 'Your profile is live, and there’s already' : 'There’s'} a new friend match in Madrid for you. ${found}.`,
+      ...(both ? [`${both[0].toUpperCase()}${both.slice(1)}.`] : []),
+      'Say hi to her. When she says hi back, your chat opens.',
+    ],
+    button: open('See who it is'), why: MEMBER, off: { kind: 'fresh', token: to.token },
+  })
+}
 /** `note` is written by the team. */
 export const changeLetter = (name: string, note: string) =>
   letter({

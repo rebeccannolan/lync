@@ -7,7 +7,7 @@ import { BriefcaseBusiness, CalendarHeart, MapPin, Plane } from 'lucide-react'
 import { answer } from '@/lib/friends/actions'
 import { stay } from '@/lib/friends/dates'
 import type { Card } from '@/lib/friends/members'
-import { countryFlag, countryName } from '@/lib/friends/options'
+import { countryFlag, countryName, hobbyWord } from '@/lib/friends/options'
 import { Answers } from './answers'
 import { SafetyMenu } from './safety-menu'
 import { card as cardClass, ErrorText, FriendPhoto, primary, secondary } from './ui'
@@ -101,7 +101,7 @@ export function FriendCard({ card, myHobbies, sent }: {
       )}
 
       {shared.length > 0 && (
-        <p className="mt-4 text-sm font-semibold text-lync-dark">You both like {list.format(shared.map((h) => h.toLowerCase()))}</p>
+        <p className="mt-4 text-sm font-semibold text-lync-dark">You both like {list.format(shared.map(hobbyWord))}</p>
       )}
       <ul aria-label="Hobbies" className="mt-2 flex flex-wrap gap-1.5">
         {[...shared, ...card.hobbies.filter((h) => !shared.includes(h))].map((h) => (

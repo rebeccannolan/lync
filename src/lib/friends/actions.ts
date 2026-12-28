@@ -8,7 +8,7 @@ import { eventChoices } from './events'
 import * as groups from './groups'
 import { checkKnown } from './known'
 import * as members from './members'
-import { alertTeam, announceHi, setMail, stopMail } from './notify'
+import { alertTeam, announceHi, notNewHere, setMail, stopMail } from './notify'
 import { clearSession, clientIp, currentMe, sessionToken, setSession } from './session'
 import { FriendlyError } from './text'
 
@@ -83,6 +83,14 @@ export async function saveProfile(input: Record<string, unknown>) {
     const events = await eventChoices()
     await members.saveProfile(me, input, events && events.map((e) => e.id))
     later(() => checkKnown(me))
+    refresh()
+  })
+}
+
+/** She read "You're in!". */
+export async function gotIt() {
+  return asMember(async (me) => {
+    await notNewHere(me)
     refresh()
   })
 }

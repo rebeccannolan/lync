@@ -3,7 +3,7 @@
  * two profiles really share, all of it picked by the girls themselves. The
  * number stays on the server. She only ever sees the reasons.
  */
-import { countryWithThe } from './options'
+import { countryWithThe, HOBBY_GROUPS, hobbyWord } from './options'
 
 export type Matchable = {
   types: string[]
@@ -21,6 +21,7 @@ export type Matchable = {
 export const POINTS = {
   lookingFor: 3, // each, two at most
   hobby: 2, // each hobby or thing they love learning about, three at most together
+  related: 1, // each heading where they picked different things (surfing and paddleboarding), two at most
   longTogether: 3, // three months or more in Madrid at the same time
   shortTogether: 1,
   type: 2,
@@ -33,6 +34,13 @@ const LONG = 3
 const MAX_REASONS = 3
 
 const both = (a: string[], b: string[]) => a.filter((x) => b.includes(x))
+/** Headings of "What you like" where both picked something, but nothing the same. Never a reason: it only moves her up a little. */
+const related = (a: string[], b: string[]) =>
+  Object.values(HOBBY_GROUPS).filter((group: readonly string[]) => {
+    const mine = a.filter((x) => group.includes(x))
+    const hers = b.filter((x) => group.includes(x))
+    return mine.length > 0 && hers.length > 0 && !mine.some((x) => hers.includes(x))
+  }).length
 const plain = (s: string | null) => (s ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
 const monthNumber = (ym: string) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7))
 
@@ -59,6 +67,30 @@ const WANTS: Record<string, string> = {
   'Exploring Madrid': 'you both want to explore Madrid',
   'Language exchange': 'you both want a language exchange',
   'Study or work buddy': 'you both want a study or work buddy',
+  'Brunch friends': 'you both want brunch friends',
+  'Dinner friends': 'you both want friends to go to dinner with',
+  'Picnic friends': 'you both want friends for picnics',
+  'Shopping friends': 'you both want shopping friends',
+  'Dog walks': 'you’re both up for dog walks',
+  'Sports buddy': 'you both want a sports buddy',
+  'Running buddy': 'you both want a running buddy',
+  'Hiking buddy': 'you both want a hiking buddy',
+  'Surf buddy': 'you both want a surf buddy',
+  'Wellness friends': 'you both want wellness friends',
+  'Weekend trips': 'you’re both up for weekend trips with friends',
+  'Adventure buddy': 'you both want an adventure buddy',
+  'Beach + pool days': 'you’re both up for beach + pool days',
+  'Concerts + festivals': 'you both want friends for concerts + festivals',
+  'Movie nights': 'you’re both up for movie nights with friends',
+  'Museum + culture friends': 'you both want friends for museums + culture',
+  'Book club': 'you both want a book club',
+  'Creative friends': 'you both want creative friends',
+  'Founder friends': 'you both want founder friends',
+  Networking: 'you both want to network',
+  'A close friend': 'you both hope to find a close friend',
+  'A small friend group': 'you both want a small friend group',
+  'Friends who live nearby': 'you both want friends who live nearby',
+  'Friends who are new here too': 'you both want friends who are new here too',
 }
 const SAME_TYPE: Record<string, string> = {
   'Studying abroad': 'you’re both studying abroad',
@@ -68,9 +100,9 @@ const SAME_TYPE: Record<string, string> = {
   Local: 'you’re both locals',
   'Moving soon': 'you’re both moving soon',
 }
-const hobbyWord = (h: string) => (h === 'Pilates' ? h : h.toLowerCase())
 
-export type Match = { score: number; good: boolean; reasons: string[] }
+/** `shared`: the one or two reasons that may go in an email. Never where she lives, where she's from or her dates. */
+export type Match = { score: number; good: boolean; reasons: string[]; shared: string[] }
 
 /**
  * Compares two profiles. Null when they are never in Madrid at the same time.
@@ -90,6 +122,7 @@ export function match(me: Matchable, her: Matchable, now: string): Match | null 
   const score =
     Math.min(wants.length, 2) * POINTS.lookingFor +
     Math.min(hobbies.length + learning.length, 3) * POINTS.hobby +
+    Math.min(related(me.hobbies, her.hobbies), 2) * POINTS.related +
     (time.months >= LONG ? POINTS.longTogether : POINTS.shortTogether) +
     (types.length ? POINTS.type : 0) +
     (sameArea ? POINTS.neighbourhood : 0) +
@@ -97,11 +130,17 @@ export function match(me: Matchable, her: Matchable, now: string): Match | null 
 
   const reasons: string[] = []
   const loves = hobbies.slice(0, 2)
-  if (loves.length) reasons.push(`you both love ${loves.map(hobbyWord).join(' and ')}`)
+  const shared: string[] = []
+  if (loves.length) shared.push(`you both love ${loves.map(hobbyWord).join(' and ')}`)
+  reasons.push(...shared)
   if (learning.length) reasons.push(`you both love learning about ${learning[0].toLowerCase()}`)
-  // Not coffee twice, if they share something else as well.
-  const want = wants.find((w) => !loves.includes(w)) ?? (loves.length > 0 && wants[0] === 'Coffee' ? undefined : wants[0])
-  if (want) reasons.push(WANTS[want] ?? `you both picked “${want}”`)
+  // Not coffee (or weekend trips) twice.
+  const want = wants.find((w) => !loves.includes(w))
+  if (want) {
+    const text = WANTS[want] ?? `you both picked “${want}”`
+    reasons.push(text)
+    shared.push(text)
+  }
   if (sameArea) reasons.push(`you both picked ${me.neighbourhood}`)
   if (sameCountry) reasons.push(`also from ${countryWithThe(her.country)}`)
   if (types.length) reasons.push(SAME_TYPE[types[0]] ?? `you both picked “${types[0]}”`)
@@ -111,5 +150,5 @@ export function match(me: Matchable, her: Matchable, now: string): Match | null 
   } else reasons.push(time.until ? `both here until ${month(time.until, now)}` : 'you’re both in Madrid now')
 
   // Time in Madrid alone never makes a good fit: they need something to do together.
-  return { score, good: score >= GOOD_FIT && hobbies.length + learning.length + wants.length > 0, reasons: reasons.slice(0, MAX_REASONS) }
+  return { score, good: score >= GOOD_FIT && hobbies.length + learning.length + wants.length > 0, reasons: reasons.slice(0, MAX_REASONS), shared }
 }

@@ -18,6 +18,8 @@ export type SmallCard = { id: string; name: string; photo_id: string }
 export type Matches = Quota & {
   /** Waiting for her answer. */
   picks: Pick[]
+  /** For the "first match" email: the best one of them, without saying who. */
+  best: { good: boolean; shared: string[] } | null
   /** True when some of them are only the closest. */
   few: boolean
   /** Girls she said hi to lately, with the chat once both did. */
@@ -33,7 +35,7 @@ const SAID_HI = `exists (select 1 from friend_hellos i where i.from_id = m.id an
 
 export async function matches(me: string): Promise<Matches> {
   const my = await approved(me)
-  if (my.hidden) return { picks: [], few: false, sent: [], hellos: [], left: 0, next: null } // hidden works both ways
+  if (my.hidden) return { picks: [], best: null, few: false, sent: [], hellos: [], left: 0, next: null } // hidden works both ways
   const [{ now }] = await q<{ now: string }>(`select to_char(now() at time zone 'Europe/Madrid', 'YYYY-MM') as now`)
   const mine = { ...my, here_from: my.here_from!, country: my.country! }
   const compare = (card: Card) => match(mine, card, now)
@@ -86,7 +88,9 @@ export async function matches(me: string): Promise<Matches> {
       [me]
     ),
   ])
+  const top = [...kept].sort(byBest)[0]
   return {
+    best: top ? { good: top.good, shared: top.shared } : null,
     picks: kept.map(({ card, reasons }) => ({ card, reasons })),
     few: kept.some((p) => !p.good),
     sent, hellos: hellos.filter((h) => !kept.some((p) => p.card.id === h.id)), left, next,

@@ -1,20 +1,22 @@
 import Link from 'next/link'
-import { ChevronRight, Hourglass, PauseCircle, Sparkles } from 'lucide-react'
+import { ChevronRight, PauseCircle, PencilLine, Sparkles } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { LeaveButton } from '@/components/app/friends/account-buttons'
 import { ConsentForm } from '@/components/app/friends/consent-form'
 import { HiddenNote } from '@/components/app/friends/hidden-note'
+import { Join } from '@/components/app/friends/join'
 import { LimitReached } from '@/components/app/friends/limit-reached'
 import { MatchCard } from '@/components/app/friends/match-card'
 import { OpeningSoon } from '@/components/app/friends/opening-soon'
-import { ProfileForm } from '@/components/app/friends/profile-form'
 import { FriendPhoto, Notice, primary } from '@/components/app/friends/ui'
 import { Welcome } from '@/components/app/friends/welcome'
+import { YouAreIn } from '@/components/app/friends/you-are-in'
 import { LEGAL_CONTACT_EMAIL } from '@/data/legal'
 import { access, friendsMode, friendsOn, groupsOn } from '@/lib/friends/db'
 import { soon } from '@/lib/friends/dates'
 import { matches } from '@/lib/friends/matches'
 import type { Me } from '@/lib/friends/members'
+import { newHere } from '@/lib/friends/notify'
 import { allCountries } from '@/lib/friends/options'
 import { currentMe } from '@/lib/friends/session'
 import { NAME } from '@/lib/friends/words'
@@ -40,19 +42,13 @@ export default async function AppPage() {
     )
   }
   if (me.paused) return <Paused me={me} />
-  if (me.status === 'new') {
+  if (me.status !== 'approved') {
     return (
-      <>
-        <AppHeader title="About you" intro="Just what we need to find your girls. One minute, promise." />
-        <main className="mx-auto max-w-xl space-y-5 px-4 pt-6">
-          {me.team_note && <Notice title="A note from the Lync team">{me.team_note}</Notice>}
-          <ProfileForm me={me} countries={allCountries()} events={null} short />
-          <LeaveButton />
-        </main>
-      </>
+      <Join me={me} countries={allCountries()}>
+        {me.status === 'new' ? <LeaveButton /> : <Link href="/app/me" className="block py-2 text-center text-sm font-semibold text-lync-dark underline">My account</Link>}
+      </Join>
     )
   }
-  if (me.status === 'pending') return <Waiting me={me} />
   return <Matches me={me} />
 }
 
@@ -94,24 +90,6 @@ function Paused({ me }: { me: Me }) {
   )
 }
 
-function Waiting({ me }: { me: Me }) {
-  return (
-    <>
-      <AppHeader title={`Thanks, ${me.first_name}!`} intro="Your profile is with the Lync team." />
-      <main className={narrow}>
-        <div className={box}>
-          <Hourglass size={44} aria-hidden className="mx-auto mb-4 text-lync" />
-          <h2 className={big}>Almost there</h2>
-          <p className={small}>We check every new profile, so you only meet real girls here. We’ll email you when you’re in.</p>
-          <Link href="/app/me/profile" className={`${primary} mt-6 inline-block`}>Tell a bit more about you</Link>
-        </div>
-        <Link href="/app/install" className="block py-2 text-center text-sm font-semibold text-lync-dark underline">Add Lync to your home screen</Link>
-        <Link href="/app/me" className="block py-2 text-center text-sm font-semibold text-lync-dark underline">My account</Link>
-      </main>
-    </>
-  )
-}
-
 type RowLink = { id: string; photo_id: string; href: string; text: string; small?: string }
 function Rows({ label, rows, title }: { label: string; rows: RowLink[]; title?: boolean }) {
   return (
@@ -133,13 +111,22 @@ function Rows({ label, rows, title }: { label: string; rows: RowLink[]; title?: 
 }
 
 async function Matches({ me }: { me: Me }) {
-  const { picks, few, sent, hellos, next } = await matches(me.id)
+  const [{ picks, few, sent, hellos, next }, isNew] = await Promise.all([matches(me.id), newHere(me.id)])
+  const nobodyYet = picks.length === 0 && !next && sent.length === 0 && hellos.length === 0
   return (
     <>
       <AppHeader title="Your matches" intro="Picked for you, from what you share." />
       <main className="mx-auto max-w-xl px-4 pt-5">
         {me.hidden ? <HiddenNote /> : (
           <div className="space-y-4">
+            {me.team_note && (
+              <section className="rounded-3xl bg-white p-5 shadow-sm">
+                <h2 className="flex items-center gap-2 font-semibold"><PencilLine size={20} aria-hidden className="shrink-0 text-lync-dark" />One small change on your profile</h2>
+                <p className="mt-2 text-[15px] leading-relaxed break-words text-dark/75">{me.team_note}</p>
+                <Link href="/app/me/profile" className={`${primary} mt-4 block text-center`}>Fix my profile</Link>
+              </section>
+            )}
+            {isNew && <YouAreIn name={me.first_name} email={nobodyYet ? me.mail_fresh : null} />}
             {hellos.length > 0 && (
               <Rows label="Said hi to you" rows={hellos.map((h) => ({ ...h, href: `/app/people/${h.id}`, text: `${h.name} said hi to you 👋` }))} />
             )}
@@ -157,10 +144,10 @@ async function Matches({ me }: { me: Me }) {
             )}
             <div aria-live="polite" className="space-y-4">
               {picks.map((pick) => <MatchCard key={pick.card.id} pick={pick} />)}
-              {picks.length === 0 && (next ? <LimitReached next={next} /> : (
+              {picks.length === 0 && !(isNew && nobodyYet) && (next ? <LimitReached next={next} /> : (
                 <div className={box}>
-                  <h2 className={big}>That’s everyone for now</h2>
-                  <p className={small}>New girls join all the time, so look in again soon.</p>
+                  <h2 className={big}>{nobodyYet ? 'No match yet' : 'That’s everyone for now'}</h2>
+                  <p className={small}>New girls join all the time{me.mail_fresh ? ', and we’ll email you when there’s someone for you.' : ', so look in again soon.'}</p>
                   <Link href="/app/browse" className={`${primary} mt-6 inline-block`}>Browse the girls</Link>
                 </div>
               ))}

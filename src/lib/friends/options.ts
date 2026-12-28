@@ -1,15 +1,35 @@
 /** Choices and wording limits for the Friends area. Safe to use in the browser. */
 
-export const HOBBIES = [
-  'Brunch', 'Coffee', 'Cooking', 'Wine', 'Gym', 'Pilates', 'Yoga', 'Running', 'Hiking', 'Padel',
-  'Dancing', 'Live music', 'Museums', 'Books', 'Films', 'Photography', 'Crafts', 'Shopping',
-  'Languages', 'Board games', 'Dogs', 'Day trips',
-] as const
+/**
+ * "What you like", by heading. Add, move or reorder freely, but never rename or
+ * remove one: saved profiles hold these exact words. No politics, religion or health.
+ */
+export const HOBBY_GROUPS = {
+  Outdoors: ['Surfing', 'Hiking', 'Skiing + snowboarding', 'Climbing', 'Camping', 'Beach days', 'Paddleboarding', 'Sailing', 'Diving', 'Horse riding', 'Picnics', 'Cycling'],
+  'Sports + fitness': ['Gym', 'Pilates', 'Yoga', 'Running', 'Padel', 'Tennis', 'Football', 'Volleyball', 'Basketball', 'Swimming', 'Boxing', 'Barre', 'Martial arts', 'Watching sports'],
+  Travel: ['Weekend trips', 'Day trips', 'Backpacking', 'Solo travel', 'Road trips', 'City breaks', 'Group trips'],
+  'Music + going out': ['Live music', 'Concerts', 'Festivals', 'Playing an instrument', 'Singing', 'DJ sets', 'Dancing', 'Flamenco', 'Salsa + bachata', 'Karaoke', 'Rooftops'],
+  'Food + drink': ['Coffee', 'Brunch', 'Cooking', 'Baking', 'Wine', 'Tapas', 'Trying new restaurants', 'Matcha'],
+  'Creative + culture': ['Crafts', 'Photography', 'Painting', 'Pottery', 'Writing', 'Content creation', 'Museums', 'Theatre', 'Films', 'Series', 'Books', 'Fashion', 'Shopping', 'Thrifting', 'Interior design'],
+  'Career + ideas': ['Entrepreneurship', 'Marketing', 'Tech', 'Investing', 'Networking', 'Languages', 'Podcasts', 'Volunteering'],
+  'Easy days': ['Board games', 'Gaming', 'Dogs', 'Cats', 'Beauty + skincare', 'Wellness', 'Meditation', 'Journaling', 'Astrology', 'Gardening'],
+} as const
+export const HOBBIES = Object.values(HOBBY_GROUPS).flat()
+type Hobby = (typeof HOBBIES)[number]
 
-export const LOOKING_FOR = [
-  'Coffee', 'Gym buddy', 'Flatmate', 'Travel buddy', 'Nights out', 'Exploring Madrid',
-  'Language exchange', 'Study or work buddy',
-] as const
+/** "What kind of friend?", with the same rule. Each one has its own sentence in match.ts. */
+export const FRIEND_GROUPS = {
+  'Every day': ['Coffee', 'Brunch friends', 'Dinner friends', 'Exploring Madrid', 'Picnic friends', 'Shopping friends', 'Dog walks'],
+  Active: ['Gym buddy', 'Sports buddy', 'Running buddy', 'Hiking buddy', 'Surf buddy', 'Wellness friends'],
+  'Trips + adventure': ['Travel buddy', 'Weekend trips', 'Adventure buddy', 'Beach + pool days'],
+  'Going out + culture': ['Nights out', 'Concerts + festivals', 'Movie nights', 'Museum + culture friends', 'Book club', 'Creative friends'],
+  'Work + languages': ['Study or work buddy', 'Founder friends', 'Networking', 'Language exchange'],
+  'Your people': ['A close friend', 'A small friend group', 'Friends who live nearby', 'Friends who are new here too', 'Flatmate'],
+} as const
+export const LOOKING_FOR = Object.values(FRIEND_GROUPS).flat()
+
+/** A hobby inside a sentence: "the gym", "DJ sets", "surfing". */
+export const hobbyWord = (h: string) => (h === 'Gym' ? 'the gym' : h === 'Pilates' || h === 'DJ sets' ? h : h.toLowerCase())
 
 /** She picks one or two. */
 export const TYPES = ['Studying abroad', 'Working in Madrid', 'Digital nomad', 'Entrepreneur', 'Local', 'Moving soon'] as const
@@ -28,7 +48,7 @@ export type Group = {
   /** One short line, about 30 letters. */
   about: string
   /** Suggested to girls with this type, these hobbies, or who are new in town. */
-  fits: { type?: (typeof TYPES)[number]; hobbies?: (typeof HOBBIES)[number][]; newcomers?: boolean }
+  fits: { type?: (typeof TYPES)[number]; hobbies?: Hobby[]; newcomers?: boolean }
   /** Adds the "meet safely" line to the join screen. */
   meetSafely?: boolean
 }
@@ -38,14 +58,14 @@ export const GROUPS: Group[] = [
   { slug: 'study-abroad', section: 'Your life here', name: 'Study abroad', emoji: '📚', about: 'classes, flats and Erasmus life', fits: { type: 'Studying abroad' } },
   { slug: 'working-in-madrid', section: 'Your life here', name: 'Working in Madrid', emoji: '💼', about: 'office stories and after-work', fits: { type: 'Working in Madrid' } },
   { slug: 'digital-nomads', section: 'Your life here', name: 'Digital nomads', emoji: '💻', about: 'good wifi, better company', fits: { type: 'Digital nomad' } },
-  { slug: 'entrepreneurs', section: 'Your life here', name: 'Entrepreneurs', emoji: '💡', about: 'ideas, doubts and small wins', fits: { type: 'Entrepreneur' } },
+  { slug: 'entrepreneurs', section: 'Your life here', name: 'Entrepreneurs', emoji: '💡', about: 'ideas, doubts and small wins', fits: { type: 'Entrepreneur', hobbies: ['Entrepreneurship', 'Marketing', 'Investing', 'Networking'] } },
   { slug: 'locals', section: 'Your life here', name: 'Locals', emoji: '💛', about: 'girls who know the city', fits: { type: 'Local' } },
   { slug: 'moving-soon', section: 'Your life here', name: 'Moving soon', emoji: '🧳', about: 'questions before you land', fits: { type: 'Moving soon' } },
-  { slug: 'travel', section: 'Things to do', name: 'Travel + weekend trips', emoji: '🚆', about: 'who’s in for Saturday?', fits: { hobbies: ['Day trips', 'Photography'] }, meetSafely: true },
-  { slug: 'going-out', section: 'Things to do', name: 'Going out', emoji: '🪩', about: 'dancing, concerts, late dinners', fits: { hobbies: ['Dancing', 'Live music', 'Wine'] }, meetSafely: true },
-  { slug: 'coffee-brunch', section: 'Things to do', name: 'Coffee + brunch', emoji: '🥐', about: 'slow mornings, good tostadas', fits: { hobbies: ['Coffee', 'Brunch'] } },
-  { slug: 'fitness-hikes', section: 'Things to do', name: 'Fitness + hikes', emoji: '👟', about: 'gym, pilates, runs, the sierra', fits: { hobbies: ['Gym', 'Pilates', 'Yoga', 'Running', 'Hiking', 'Padel'] } },
-  { slug: 'creative-girls', section: 'Things to do', name: 'Creative girls', emoji: '🎨', about: 'crafts, photos, books, ideas', fits: { hobbies: ['Crafts', 'Photography', 'Books'] } },
+  { slug: 'travel', section: 'Things to do', name: 'Travel + weekend trips', emoji: '🚆', about: 'who’s in for Saturday?', fits: { hobbies: ['Day trips', 'Weekend trips', 'Backpacking', 'Solo travel', 'Road trips', 'City breaks', 'Group trips', 'Photography'] }, meetSafely: true },
+  { slug: 'going-out', section: 'Things to do', name: 'Going out', emoji: '🪩', about: 'dancing, concerts, late dinners', fits: { hobbies: ['Dancing', 'Live music', 'Concerts', 'Festivals', 'DJ sets', 'Flamenco', 'Salsa + bachata', 'Karaoke', 'Rooftops', 'Wine'] }, meetSafely: true },
+  { slug: 'coffee-brunch', section: 'Things to do', name: 'Coffee + brunch', emoji: '🥐', about: 'slow mornings, good tostadas', fits: { hobbies: ['Coffee', 'Brunch', 'Baking', 'Matcha', 'Trying new restaurants'] } },
+  { slug: 'fitness-hikes', section: 'Things to do', name: 'Fitness + hikes', emoji: '👟', about: 'gym, pilates, runs, the sierra', fits: { hobbies: ['Gym', 'Pilates', 'Yoga', 'Running', 'Hiking', 'Padel', 'Tennis', 'Swimming', 'Boxing', 'Barre', 'Climbing', 'Cycling', 'Skiing + snowboarding'] } },
+  { slug: 'creative-girls', section: 'Things to do', name: 'Creative girls', emoji: '🎨', about: 'crafts, photos, books, ideas', fits: { hobbies: ['Crafts', 'Photography', 'Books', 'Painting', 'Pottery', 'Writing', 'Content creation', 'Interior design'] } },
   { slug: 'new-here', section: 'Help', name: 'New here, ask anything', emoji: '👋', about: 'no question is too small', fits: { newcomers: true } },
 ]
 
@@ -55,7 +75,7 @@ export const REPORT_REASONS = [
   ...URGENT_REASONS, 'Unkind', 'Not who she says she is', 'Selling or spam', 'Inappropriate photo or text', 'Something else',
 ] as const
 
-export const MAX = { name: 20, neighbourhood: 40, about: 300, message: 1000, details: 500, types: 2, hobbies: 8, events: 10 }
+export const MAX = { name: 20, neighbourhood: 40, about: 300, message: 1000, details: 500, types: 2, hobbies: 12, looking_for: 8, events: 10 }
 
 /** The emails she can switch off. Codes and news about her own account always go out. */
 export const MAIL_KINDS = {

@@ -25,7 +25,7 @@ export function cleanEmail(input: unknown): string {
 type Purpose = 'member' | 'team'
 /** Runs work after the answer has gone out. Tests simply run it at once. */
 export type Later = (work: () => Promise<void>) => void | Promise<void>
-const atOnce: Later = (work) => work()
+export const atOnce: Later = (work) => work()
 
 /**
  * Emails a 6-digit code to addresses that may have one. The answer, and the time

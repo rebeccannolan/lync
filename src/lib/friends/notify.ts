@@ -1,7 +1,7 @@
 import { mayUse } from './auth'
 import { friendsOn, q } from './db'
-import { goodbyeLetter, hiLetter, matchLetter, freshLetter, reportLetter, waitingLetter } from './letters'
-import { sendEmail, sendOnce } from './mail'
+import { approvedLetter, firstMatchLetter, goodbyeLetter, hiLetter, matchLetter, freshLetter, reportLetter, waitingLetter } from './letters'
+import { roomToday, sendEmail, sendOnce } from './mail'
 import { matches } from './matches'
 import { consentVersion, NO_BLOCK, ON_SHOW } from './members'
 import { MAIL_KINDS, type MailKind } from './options'
@@ -37,6 +37,73 @@ export async function alertTeam(reportId: string) {
   await q('update friend_reports set alerted_at = now() where id = $1', [reportId])
 }
 
+// ── Her first match, once ever ──────────────────────────────
+
+/* Lines in friend_sent. "once:" ones stay as long as her account does (daily.ts).
+ * "first-due" says a match was found for her and the email still has to go out. */
+const FIRST = `'once:first:' || m.id`
+const DUE = `'first-due:' || m.id`
+const sentLine = (key: string, more = '') => `exists (select 1 from friend_sent s where s.key = ${key} ${more})`
+/** She has matches we never wrote about, or opened the app after we found one: she met it herself. */
+const MET = `exists (select 1 from friend_picks p where p.member_id = m.id) and not ${sentLine(DUE, 'and s.created_at > m.last_seen_at')}`
+const WAITS_FOR_FIRST = () => `${ON_SHOW} and ${mayUse()} and m.consent_version = $1 and m.mail_fresh and not ${sentLine(FIRST)} and not (${MET})
+  and not exists (select 1 from friend_hellos h where h.from_id = m.id)`
+
+/** Finds her first match and tells her. False when there is none yet, or she was told before. */
+async function firstMatch(id: string, justIn = false): Promise<boolean> {
+  const [reader] = await q<Reader>(`select ${READER} from friend_members m where m.id = $2 and ${WAITS_FOR_FIRST()}`, [consentVersion(), id])
+  if (!reader) return false
+  // Before looking: if the email fails, tomorrow's job still knows she has to hear about it.
+  await q(`insert into friend_sent (key) values ('first-due:' || $1::text) on conflict (key) do update set created_at = now()`, [id])
+  const { best } = await matches(id)
+  const sent = best !== null && (await sendOnce(`once:first:${id}`, reader.email, firstMatchLetter(reader, best, justIn)))
+  // Dates the email, so "new matches" stays quiet for some days after it.
+  if (sent) await q(`insert into friend_sent (key) values ('first-mail:' || $1::text) on conflict do nothing`, [id])
+  if (!best || sent) await q(`delete from friend_sent where key = 'first-due:' || $1::text`, [id])
+  return sent
+}
+
+/** Right after the team approved her: one email, with her first match in it when there is one. */
+export async function welcomeEmail(id: string, email: string, name: string, key: string) {
+  if (await firstMatch(id, true)) return
+  // The daily job may have told her in this very moment.
+  if (!(await q(`select 1 from friend_sent where key = 'once:first:' || $1::text`, [id])).length) await sendEmail(email, approvedLetter(name), key)
+}
+
+/** For everyone still waiting for a first match: after someone new is approved, and once a day. */
+export async function firstMatchEmails(): Promise<number> {
+  if (!friendsOn()) return 0
+  const waiting = await q<{ id: string }>(`select m.id from friend_members m where ${WAITS_FOR_FIRST()} order by m.approved_at, m.id`, [consentVersion()])
+  return each(waiting, (girl) => firstMatch(girl.id))
+}
+
+/** One by one, until today's emails are used up; the rest waits for tomorrow. Counts what was sent. */
+async function each<T>(list: T[], send: (one: T) => Promise<boolean>): Promise<number> {
+  let sent = 0
+  let failed = 0
+  for (const one of list) {
+    if (!(await roomToday())) break
+    try {
+      if (await send(one)) sent++
+      failed = 0
+    } catch (error) {
+      // One bad address shouldn't stop the rest; a service that is down should.
+      if (++failed === 5) throw error
+      console.error('[friends] match email failed:', error instanceof Error ? error.message : 'unknown')
+    }
+  }
+  return sent
+}
+
+/** Girls who met their first match in the app don't get an email about it later. */
+export const noteFirstMet = () =>
+  q(`insert into friend_sent (key) select ${FIRST} from friend_members m where m.status = 'approved' and ${MET} on conflict do nothing`)
+
+/** Whether the app still has to show her "You're in!". */
+export const newHere = async (me: string) =>
+  !(await q(`select 1 from friend_sent where key = 'once:in:' || $1::text union all select 1 from friend_hellos where from_id = $1::uuid limit 1`, [me])).length
+export const notNewHere = (me: string) => q(`insert into friend_sent (key) values ('once:in:' || $1::text) on conflict do nothing`, [me])
+
 /**
  * "New matches are here": for a girl whose limit has room again, or when new girls
  * joined, and who hasn't opened the app since. Once in six days at most, and not to
@@ -49,29 +116,20 @@ export async function freshEmails(): Promise<number> {
      where ${ON_SHOW} and ${mayUse()} and m.consent_version = $1 and m.mail_fresh
        and m.last_seen_at between now() - interval '60 days' and now() - interval '20 hours' and m.approved_at < now() - interval '2 days'
        and not exists (select 1 from friend_sent s where s.key like 'fresh:' || m.id || ':%' and s.created_at > now() - interval '6 days')
+       and not (${WAITS_FOR_FIRST()}) and not ${sentLine(`'first-mail:' || m.id`, "and s.created_at > now() - interval '6 days'")}
      order by m.id`,
     [consentVersion()]
   )
-  let sent = 0
-  let failed = 0
-  for (const reader of readers) {
-    try {
-      await matches(reader.id) // brings the ones she has room for
-      const [{ count }] = await q<{ count: number }>(
-        `select count(*)::int as count from friend_picks p join friend_members m on m.id = p.other_id join friend_members me on me.id = $1
-         where p.member_id = $1 and ${ON_SHOW} and ${NO_BLOCK} and p.created_at > me.last_seen_at + interval '2 hours'
-           and not exists (select 1 from friend_hellos h where h.from_id = $1 and h.to_id = m.id)`,
-        [reader.id]
-      )
-      if (count && (await sendOnce(`fresh:${reader.id}:${reader.day}`, reader.email, freshLetter(reader, count)))) sent++
-      failed = 0
-    } catch (error) {
-      // One bad address shouldn't stop the rest; a service that is down should.
-      if (++failed === 5) throw error
-      console.error('[friends] new matches email failed:', error instanceof Error ? error.message : 'unknown')
-    }
-  }
-  return sent
+  return each(readers, async (reader) => {
+    await matches(reader.id) // brings the ones she has room for
+    const [{ count }] = await q<{ count: number }>(
+      `select count(*)::int as count from friend_picks p join friend_members m on m.id = p.other_id join friend_members me on me.id = $1
+       where p.member_id = $1 and ${ON_SHOW} and ${NO_BLOCK} and p.created_at > me.last_seen_at + interval '2 hours'
+         and not exists (select 1 from friend_hellos h where h.from_id = $1 and h.to_id = m.id)`,
+      [reader.id]
+    )
+    return count > 0 && sendOnce(`fresh:${reader.id}:${reader.day}`, reader.email, freshLetter(reader, count))
+  })
 }
 
 /** A month before a quiet account is deleted. */

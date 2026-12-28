@@ -51,7 +51,8 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 - `src/lib/friends/matches.ts` and `quota.ts`: who may be picked, and the limit.
 - `src/lib/friends/groups.ts`: the same for group chats. **Switched off** unless `FRIENDS_GROUPS=on`: no tab, no page, no
   call, no mention in the rules. Switching it on asks every member to agree to the rules again, because they change.
-- `src/lib/friends/options.ts`: the list of groups, profile types and limits. Edit groups here; never change a `slug`.
+- `src/lib/friends/options.ts`: what she likes and what kind of friend she wants (by heading, up to 12 and 8), profile types, group chats and limits.
+  Add or move choices freely, never rename or remove one. A new kind of friend also needs its sentence in `match.ts`. Edit groups here; never change a `slug`.
   Groups are opened and closed with the switches at `/admin/friends`; a new one starts closed.
 - `src/lib/friends/known.ts`: the lookup in MailerLite and Acuity: found, not found, or could not check. `checks.ts`: reasons to look closer.
 - `src/lib/friends/admin.ts`: the team's actions. Never reads private chats, only the copy inside a report.
@@ -73,6 +74,8 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
   haven't agreed to the current rules. Reasons only come from fields both filled in. The score never leaves the server.
 - "Get to know me": 2 to 5 answers of at most 120 characters. The first is on her match card. Answers are never scored; only
   the quick picks under "What do you love learning about?" count, like a hobby.
+- Up to three shared hobbies count. Different ones under the same heading (surfing and paddleboarding) add a little, and are never
+  shown as a reason.
 - A changed answer shows at once and puts her back in the admin queue with "Answer changed" and the old words.
   "Ask for a change" puts back the answers as last approved (`checked_answers`). Changes to "A little about you" work the same way.
 - First message ideas repeat one or two answers exactly, between quote marks, and only fill the message box. A fear comes last.

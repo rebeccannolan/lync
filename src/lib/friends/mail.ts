@@ -6,6 +6,20 @@ import type { Letter } from './letters'
 const from = () => process.env.FRIENDS_EMAIL_FROM?.trim() || 'LYNC <hello@lyncevents.com>'
 
 /**
+ * Resend's free plan sends 100 emails a day, and without a sign-in code nobody
+ * gets in. So emails that can wait stop here, and go out the next day.
+ */
+export const CAN_WAIT_UNTIL = 60
+const hour = () => Math.floor(Date.now() / 3_600_000)
+const countOne = () =>
+  q(`insert into friend_limits (key, bucket) values ('mails/60', $1) on conflict (key, bucket) do update set count = friend_limits.count + 1`, [hour()])
+/** False once the last 24 hours had so many emails that the rest is kept for codes. */
+export async function roomToday(): Promise<boolean> {
+  const [{ sent }] = await q<{ sent: number }>(`select coalesce(sum(count), 0)::int as sent from friend_limits where key = 'mails/60' and bucket > $1::bigint - 24`, [hour()])
+  return sent < CAN_WAIT_UNTIL
+}
+
+/**
  * Sends one email through Resend, or throws. In test mode nothing is sent: it
  * is written to a table the team page shows. `key` stops Resend from sending
  * the same email twice when we try again.
@@ -13,6 +27,7 @@ const from = () => process.env.FRIENDS_EMAIL_FROM?.trim() || 'LYNC <hello@lyncev
 export async function sendEmail(to: string, letter: Letter, key?: string) {
   if (friendsMode() !== 'live') {
     await q('insert into friend_test_emails (email, subject, body, html) values ($1, $2, $3, $4)', [to, letter.subject, letter.text, letter.html])
+    await countOne()
     // How to sign in on your own computer: the code is in the terminal.
     if (!process.env.FRIENDS_TEST_DB) console.info(`[friends test] to ${to}: ${letter.subject}`)
     return
@@ -28,8 +43,11 @@ export async function sendEmail(to: string, letter: Letter, key?: string) {
     }),
     signal: AbortSignal.timeout(10_000),
   })
+  // 409: Resend already has an email with this key, from a try whose answer never reached us.
+  if (key && res.status === 409) return
   // The answer may repeat the address, so only the number is logged.
   if (!res.ok) throw new Error(`Resend responded ${res.status}`)
+  await countOne().catch(() => {}) // it is out: a failed count must not make us send it again
 }
 
 /** Sends an email that must never go out twice. True when it was sent now. */

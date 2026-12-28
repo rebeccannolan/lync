@@ -1,12 +1,13 @@
 import { ASSISTANT, assistantReady, assistantSwitch, setAssistantSwitch } from './assistant-switch'
-import { cleanEmail, hash } from './auth'
+import { atOnce, cleanEmail, hash, type Later } from './auth'
 import { reasonsToLook } from './checks'
 import { access, friendsMode, groupsOn, q } from './db'
 import { findGroup, openGroups } from './groups'
 import { checkKnown, NOT_FOUND as UNKNOWN } from './known'
-import { approvedLetter, changeLetter } from './letters'
+import { changeLetter } from './letters'
 import { sendEmail } from './mail'
 import { approve, CHANGED, dropOldPhotos, noteWaiting } from './members'
+import { firstMatchEmails, welcomeEmail } from './notify'
 import type { Plan } from './plans'
 import { type Answer, LEARN } from './questions'
 import { teamEmails } from './team'
@@ -133,12 +134,16 @@ export async function nameOf(id: unknown): Promise<string> {
 }
 
 /** `rev` is the version the person saw, so nothing she changed meanwhile slips through. */
-export async function adminApprove(id: string, rev: unknown) {
+export async function adminApprove(id: string, rev: unknown, later: Later = atOnce) {
   if (!Number.isSafeInteger(rev)) throw new FriendlyError(NOT_FOUND)
   const [before] = await q<{ status: string; first_name: string }>('select status, first_name from friend_members where id = $1', [id])
   const email = await approve(id, rev as number)
   if (!email) throw new FriendlyError(before ? 'She changed something while you were reading. Have another look.' : NOT_FOUND)
-  if (before.status === 'pending') return tell(() => sendEmail(email, approvedLetter(before.first_name), `approved:${id}:${rev}`))
+  if (before.status !== 'pending') return
+  const told = await tell(() => welcomeEmail(id, email, before.first_name, `approved:${id}:${rev}`))
+  // She may be the first match of someone who was already waiting.
+  await later(() => firstMatchEmails().then(() => {}, (error) => console.error('[friends] first match emails:', error instanceof Error ? error.message : 'unknown')))
+  return told
 }
 
 /** The decision is saved already, so a failed email is reported but undoes nothing. */

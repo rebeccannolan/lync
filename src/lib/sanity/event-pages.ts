@@ -24,11 +24,11 @@ const EVENT_PAGE_QUERY = groq`
 `
 
 const EVENT_RULES_QUERY = groq`
-  *[_type == "eventPage" && defined(slug.current)] { "slug": slug.current, title, "match": coalesce(match, []) }
+  *[_type == "eventPage" && defined(slug.current)] { "slug": slug.current, title, "match": coalesce(match, []), where }
 `
 
 const RETREAT_LINKS_QUERY = groq`
-  *[_type == "retreat" && defined(bookingUrl)] { "slug": slug.current, bookingUrl }
+  *[_type == "retreat" && defined(bookingUrl)] { "slug": slug.current, bookingUrl, location }
 `
 
 const cache = (tag: string) => ({ next: { tags: [tag], revalidate: 60 } })
@@ -93,6 +93,6 @@ export async function getSanityEventRules(): Promise<EventTypeRule[]> {
 }
 
 /** Acuity type number -> retreat page, for retreats that are booked through Acuity. */
-export async function getRetreatLinks(): Promise<{ slug: string; bookingUrl: string }[]> {
+export async function getRetreatLinks(): Promise<{ slug: string; bookingUrl: string; location?: string | null }[]> {
   return client.fetch(RETREAT_LINKS_QUERY, {}, cache('retreat'))
 }

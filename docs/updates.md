@@ -8,6 +8,10 @@
 - What is in the menus: `src/components/layout/nav-menu.tsx`. The number of events is counted from Acuity. Guide covers, names and prices come from `src/data/guides.ts`; replace a cover there and it changes on `/guides` and in the menu.
 - Membership left the tabs. It is in the footer, at the bottom of the phone menu, and as one line in both menus. Those lines only use perks from the membership page. There is no "15% off events" anywhere, because no such member discount was found on the membership page, in the welcome email or in Acuity.
 
+### Session — Neighbourhood next to the pin
+
+- Event names no longer show "(Malasaña)"; the neighbourhood is next to the pin on event pages and cards. See `docs/event-pages.md`.
+
 ### Session — Retreats link and Study Abroad
 
 - "Retreats" in the menu and footer opens https://www.lyncretreats.com/ in the same tab. The `/retreats` pages here still work.

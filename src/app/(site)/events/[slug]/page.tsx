@@ -51,10 +51,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const { content, dates } = page
   const next = dates[0]
-  const title = content.where ? `${content.title}, ${content.where}` : content.title
+  const title = content.title
   const description = [
     content.tagline,
-    `Next date: ${formatDate(next.date)}, ${formatTime(next.date)}, ${next.price}.`,
+    `Next date: ${formatDate(next.date)}, ${formatTime(next.date)}, ${next.where}. ${next.price}.`,
     'Women-only events by LYNC.',
   ]
     .filter(Boolean)
@@ -92,7 +92,7 @@ function eventJsonLd(page: Page, event: Event) {
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: {
       '@type': 'Place',
-      name: page.content.where || event.location,
+      name: event.where,
       address: event.location,
     },
     image: [new URL(shareImage(page), SITE_URL).href],
@@ -119,7 +119,7 @@ export default async function EventPage({ params }: Props) {
   const bookingUrl = next.schedulingUrl
   const groupFacts = await getWhosComing(next)
   const heroImage = content.heroImage || next.image || FALLBACK_IMAGE
-  const where = content.where || next.location
+  const where = next.where
   const videos = (content.videos ?? []).filter(isPlayable)
   const testimonials = content.testimonials ?? []
   const photos = content.photos ?? []

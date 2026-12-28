@@ -20,6 +20,8 @@ export type Event = {
   title: string
   date: Date
   location: string
+  /** For the pin: "Malasaña, Madrid". */
+  where?: string
   category: 'Wellness' | 'Social' | 'Adventure' | 'Creative' | 'Nightlife'
   spotsLeft: number
   image: string

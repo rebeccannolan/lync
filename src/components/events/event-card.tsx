@@ -66,7 +66,7 @@ export function EventCard({ event }: EventCardProps) {
         <div className="mb-4 flex flex-col gap-1.5 text-sm text-muted">
           <span>📅 {formatDate(event.date)}</span>
           <span>🕐 {formatTime(event.date)}</span>
-          <span>📍 {event.location}</span>
+          <span>📍 {event.where ?? event.location}</span>
           <span>🔥 {event.spotsLeft} spots left</span>
         </div>
 

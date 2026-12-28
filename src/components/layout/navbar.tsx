@@ -43,8 +43,10 @@ export function Navbar() {
   const dark = scrolled || !isHeroNav
   /** Retreat pages show the frosted bar from the start, so it reads over the photo hero */
   const isRetreatPage = pathname === '/retreats' || pathname.startsWith('/retreats/')
-  /** Show white container only after scrolling, except on retreat pages */
-  const showContainer = scrolled || isRetreatPage
+  /** Same for the page of a single event */
+  const isEventPage = pathname.startsWith('/events/')
+  /** Show white container only after scrolling, except on retreat and event pages */
+  const showContainer = scrolled || isRetreatPage || isEventPage
 
   const links = [
     { href: '/about', label: 'About' },

@@ -27,6 +27,8 @@ export type Event = {
   description: string
   highlights?: string[]
   schedulingUrl?: string
+  /** The event's own page on this site. */
+  pageHref?: string
 }
 
 export type Testimonial = {

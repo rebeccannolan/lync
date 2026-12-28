@@ -8,6 +8,7 @@ import { RetreatCardExtended } from '@/components/retreats/retreat-card-extended
 import { RetreatNewsletter } from '@/components/retreats/retreat-newsletter'
 import { RetreatNewsletterPopup } from '@/components/retreats/retreat-newsletter-popup'
 import { getUpcomingRetreats } from '@/lib/acuity'
+import { withPageLinks } from '@/lib/event-pages'
 import { getAllRetreats } from '@/lib/sanity/fetchers'
 
 // Re-check Sanity at most once a minute, so edits show up even if the
@@ -40,7 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RetreatsPage() {
   const [retreats, retreatEvents] = await Promise.all([
     getAllRetreats(),
-    getUpcomingRetreats(),
+    getUpcomingRetreats().then(withPageLinks),
   ])
 
   const heroImage = retreats[0]?.images.hero || FALLBACK_HERO

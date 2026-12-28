@@ -196,8 +196,8 @@ export function EventPopup() {
               {items.map((e) => (
                 <li key={e.id}>
                   <a
-                    href={e.bookingUrl}
-                    target="_blank"
+                    href={e.pageUrl ?? e.bookingUrl}
+                    target={e.pageUrl ? undefined : '_blank'}
                     rel="noopener noreferrer"
                     onClick={rememberBooking}
                     className="group flex gap-3 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-border transition hover:ring-lync"
@@ -233,7 +233,7 @@ export function EventPopup() {
                           <span />
                         )}
                         <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-lync px-3 py-1 text-xs font-semibold text-white transition group-hover:bg-lync-dark">
-                          Book now
+                          {e.pageUrl ? 'See the event' : 'Book now'}
                           <ArrowUpRight className="h-3.5 w-3.5" />
                         </span>
                       </div>

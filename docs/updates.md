@@ -2,6 +2,10 @@
 
 ## December 28, 2026
 
+### Session — Homepage menu colour
+
+- The homepage logo and menu text turned dark over the photo once Vercel refreshed the cached page: there `usePathname()` returns `/index` on the server, not `/`. `navbar.tsx` now treats both as the homepage. A fresh build and a plain `next start` never show this, so do the same in any other server-rendered check for `/`.
+
 ### Session — Meta Pixel and cookie banner
 
 - Pixel "Lync Events" (`META_PIXEL_ID` in `src/lib/constants.ts`, public). It loads only on lyncevents.com and only after Accept, so previews and `npm run dev` show the banner but never contact Meta. Empty ID = pixel, banner and the Meta parts of `/privacy` and `/cookies` all off.

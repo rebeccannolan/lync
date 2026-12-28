@@ -26,7 +26,10 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
   const barRef = useRef<HTMLDivElement>(null)
   const menu = useNavMenu(barRef)
   const [scrolled, setScrolled] = useState(false)
-  const pathname = usePathname()
+  /* When Vercel refreshes the cached homepage, the server sees its path as "/index".
+     Without this the refreshed page gets the dark menu, and the browser keeps it. */
+  const path = usePathname()
+  const pathname = path === '/index' ? '/' : path
 
   /* Check scroll position before paint to avoid hero flash */
   const useBrowserLayoutEffect =

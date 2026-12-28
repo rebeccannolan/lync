@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { AutoRefresh } from '@/components/app/friends/auto-refresh'
 import { FriendsTabs } from '@/components/app/friends/friends-tabs'
 import { HiddenNote } from '@/components/app/friends/hidden-note'
+import { groupsOn } from '@/lib/friends/db'
 import { listGroups, type GroupRow } from '@/lib/friends/groups'
 import { SECTIONS } from '@/lib/friends/options'
 import { requireApproved } from '@/lib/friends/session'
@@ -33,6 +35,7 @@ function Row({ group }: { group: GroupRow }) {
 }
 
 export default async function GroupsPage() {
+  if (!groupsOn()) notFound()
   const me = await requireApproved()
   const groups = me.hidden ? [] : await listGroups(me.id)
   // Once she joins, a group moves up to "Your groups".

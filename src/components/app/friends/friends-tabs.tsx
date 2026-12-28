@@ -1,10 +1,12 @@
 import Link from 'next/link'
+import { groupsOn } from '@/lib/friends/db'
 import { myChats } from '@/lib/friends/members'
 import { NAME } from '@/lib/friends/words'
 import { cn } from '@/lib/utils'
 
 const tabs = [
-  { key: 'browse', href: '/app/friends', label: 'Browse' },
+  { key: 'matches', href: '/app/friends', label: 'Matches' },
+  { key: 'browse', href: '/app/friends/browse', label: 'Browse' },
   { key: 'groups', href: '/app/friends/groups', label: 'Groups' },
   { key: 'chats', href: '/app/friends/chats', label: 'Chats' },
   { key: 'me', href: '/app/friends/me', label: 'Me' },
@@ -13,8 +15,8 @@ const tabs = [
 export async function FriendsTabs({ current, me }: { current: string; me: string }) {
   const unread = (await myChats(me)).filter((c) => c.unread > 0).length
   return (
-    <nav aria-label={NAME} className="mx-auto mb-4 grid max-w-xl grid-cols-4 gap-1 rounded-full bg-white p-1 shadow-sm">
-      {tabs.map((tab) => (
+    <nav aria-label={NAME} className="mx-auto mb-4 grid max-w-xl auto-cols-fr grid-flow-col gap-1 rounded-full bg-white p-1 shadow-sm">
+      {tabs.filter((tab) => tab.key !== 'groups' || groupsOn()).map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Profile' }
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireApproved()
   const profile = await getProfile(me.id, (await params).id)
-  if (!profile) redirect('/app/friends/groups')
+  if (!profile) redirect('/app/friends')
   const titles = new Map(((await eventChoices()) ?? []).map((e) => [e.id, e.title]))
   const { card, sent } = profile
   return (

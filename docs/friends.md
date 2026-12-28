@@ -2,7 +2,7 @@
 
 Shown to members as "Find your girls". The name, subtitle and tab are in `src/lib/friends/words.ts`.
 
-Three rounds so far, **test mode only**. Off everywhere unless `FRIENDS_MODE=test`; when off the tab is hidden and the pages
+Four rounds so far, **test mode only**. Off everywhere unless `FRIENDS_MODE=test`; when off the tab is hidden and the pages
 answer "not found". Test mode refuses to run on Vercel and never reads `DATABASE_URL`: it uses a local file database
 (`.friends-test/`, not in git).
 
@@ -14,12 +14,15 @@ FRIENDS_MODE=test ADMIN_PASSWORD=anything npm run dev
 npm test                # who may see and do what
 ```
 
-Sign in as `emma@example.com`. Emails are recorded, not sent: read the code at `/admin/friends`, "Test emails".
+Sign in as `emma@example.com`, or `hannah@example.com` for the "few matches" screen. Emails are recorded, not sent: read the code at `/admin/friends`, "Test emails".
 
 ## Where things are
 
 - `src/lib/friends/members.ts`: every permission rule, checked on the server on each call. Start here.
-- `src/lib/friends/groups.ts`: the same for group chats.
+- `src/lib/friends/match.ts`: how two profiles are compared: points and reasons. Change the balance in `POINTS`.
+- `src/lib/friends/matches.ts`: the three weekly picks and who may be picked.
+- `src/lib/friends/groups.ts`: the same for group chats. **Switched off** unless `FRIENDS_GROUPS=on`: no tab, no page, no
+  call, no mention in the rules. Switching it on asks every member to agree to the rules again, because they change.
 - `src/lib/friends/options.ts`: the list of groups, profile types and limits. Edit groups here; never change a `slug`.
   Groups are opened and closed with the switches at `/admin/friends`; a new one starts closed.
 - `src/lib/friends/known.ts`: who is "on our list" (made-up list in test mode). `checks.ts`: reasons to look closer.
@@ -31,7 +34,16 @@ Sign in as `emma@example.com`. Emails are recorded, not sent: read the code at `
 
 ## Decisions
 
-- Each woman sees who said hi to her. "Maybe later" is private and brings the person back after 14 days.
+- Matches: three picks a week, new on Monday (Madrid time), saved in `friend_picks`. Good fits first, then faces not shown
+  in the last 12 weeks, then who shares most. "Not now" frees the place at once; after a hi she keeps it until Monday.
+- A girl who was passed on never comes back in matches. Browse shows her again after 14 days.
+- Never picked: blocked, hidden, removed or unapproved girls, girls never in Madrid at the same time, and girls who
+  haven't agreed to the current rules. Reasons only come from fields both filled in. The score never leaves the server.
+- Group chat stays on WhatsApp. The line under matches and chats opens the website's own join step
+  (`whatsapp-join-sheet.tsx` and `open-join.ts`, copied unchanged from `main`). It hands out the invite only once this
+  branch is joined with `main`, because `/api/leads` there does that part.
+
+- Each woman sees who said hi to her. "Not now" is private and brings the person back after 14 days.
 - Hidden works both ways: not seen, can't browse. Existing chats go on.
 - A new photo waits for approval while the old one stays. Text changes show at once.
 - Reporting also blocks, and copies up to 200 latest messages for the team.
@@ -50,6 +62,7 @@ Sign in as `emma@example.com`. Emails are recorded, not sent: read the code at `
 | Data | Kept |
 | --- | --- |
 | Email, consent date, profile, photo (640 px, no hidden data) | Until she deletes it, or 12 months without signing in |
+| Weekly picks | 12 weeks, or until either girl deletes her account |
 | Hellos, blocks | Same as the account |
 | Private messages | 12 months, or until either girl deletes her account |
 | Group messages | 12 months, or until the writer deletes her account or the team removes them |
@@ -62,6 +75,11 @@ Sign in as `emma@example.com`. Emails are recorded, not sent: read the code at `
 
 Old data is cleared when someone asks for a sign-in code. Going live needs a daily job as well.
 
+## When joining with `main`
+
+`WHATSAPP_URL` is no longer in `constants.ts` there. The app's bottom bar and event list still use it directly: make them call
+`openJoinSheet()` and move `<WhatsAppJoinSheet />` from the Friends layout up to `src/app/app/layout.tsx`.
+
 ## Before going live
 
 1. **Live mode**: code for the hosted database and the email service (`db.ts`, `mail.ts`), then run `db/friends.sql`.
@@ -71,7 +89,7 @@ Old data is cleared when someone asks for a sign-in code. Going live needs a dai
 4. **Admin**: today one shared password with no limit on guesses. Add a limit, ideally personal logins, first.
 5. **Privacy**: the text on `/app/friends/rules` is a draft. A professional must check it (company details, rights,
    suppliers, legal basis) and say whether an impact assessment is needed.
-   It must also cover the assistant below.
+   It must also cover the assistant below and the matching (is it profiling, and is hiding enough as a way out?).
 6. **Lookups**: connect `known.ts` to the email list and event bookings.
 7. **Assistant**: give it its own access that can read the queue and approve, and nothing else. Not the admin password.
 8. **Cookie and tracking tools** must stay off `/app/friends`. Vercel Analytics already skips it; the `meta-pixel`

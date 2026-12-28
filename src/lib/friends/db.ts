@@ -14,6 +14,10 @@ export function friendsOn(): boolean {
 /** The one approval setting: new profiles wait for the team unless it says "off". */
 export const approvalNeeded = () => process.env.FRIENDS_APPROVAL?.trim() !== 'off'
 
+/** The one switch for group chats inside the app. Off by default: group chat stays on
+ *  WhatsApp. While off, nothing of it can be seen or reached, and nothing is lost. */
+export const groupsOn = () => process.env.FRIENDS_GROUPS?.trim() === 'on'
+
 // Kept on globalThis: the file database allows one open connection, and Next
 // loads this module more than once.
 const store = globalThis as typeof globalThis & { __friendsDb?: Promise<PGlite> }

@@ -36,7 +36,7 @@ export function BrowseFilters({ countries, type, hobby, country, overlap }: Prop
     if (next.hobby) params.set('hobby', next.hobby)
     if (next.country) params.set('country', next.country)
     if (next.overlap) params.set('overlap', '1')
-    start(() => router.replace(`/app/friends${params.size ? `?${params}` : ''}`, { scroll: false }))
+    start(() => router.replace(`/app/friends/browse${params.size ? `?${params}` : ''}`, { scroll: false }))
   }
 
   return (

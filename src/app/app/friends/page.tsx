@@ -1,25 +1,23 @@
 import Link from 'next/link'
-import { Hourglass } from 'lucide-react'
+import { ChevronRight, Hourglass } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
-import { BrowseFilters } from '@/components/app/friends/browse-filters'
 import { ConsentForm } from '@/components/app/friends/consent-form'
-import { FriendCard } from '@/components/app/friends/friend-card'
 import { FriendsTabs } from '@/components/app/friends/friends-tabs'
 import { HiddenNote } from '@/components/app/friends/hidden-note'
 import { LeaveButton } from '@/components/app/friends/account-buttons'
+import { MatchCard } from '@/components/app/friends/match-card'
 import { ProfileForm } from '@/components/app/friends/profile-form'
 import { SignInForm } from '@/components/app/friends/sign-in-form'
-import { Notice } from '@/components/app/friends/ui'
+import { FriendPhoto, Notice, primary } from '@/components/app/friends/ui'
+import { WhatsAppLine } from '@/components/app/friends/whatsapp-line'
+import { groupsOn } from '@/lib/friends/db'
 import { eventChoices } from '@/lib/friends/events'
-import { browse, browseCountries, PAGE_SIZE } from '@/lib/friends/members'
-import { allCountries, countryName, HOBBIES, TYPES } from '@/lib/friends/options'
+import { matches } from '@/lib/friends/matches'
+import { allCountries } from '@/lib/friends/options'
 import { currentMe } from '@/lib/friends/session'
 import { NAME, SUBTITLE } from '@/lib/friends/words'
 
-type Search = Promise<Record<string, string | string[] | undefined>>
-const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '')
-
-export default async function FriendsPage({ searchParams }: { searchParams: Search }) {
+export default async function FriendsPage() {
   const me = await currentMe()
 
   if (!me) {
@@ -38,7 +36,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Sear
       <>
         <AppHeader title="Before we start" intro="Three quick things that keep this a kind place." />
         <main className="mx-auto max-w-md space-y-5 px-4 pt-6">
-          <ConsentForm />
+          <ConsentForm groups={groupsOn()} />
           <LeaveButton />
         </main>
       </>
@@ -81,60 +79,58 @@ export default async function FriendsPage({ searchParams }: { searchParams: Sear
     )
   }
 
-  const search = await searchParams
-  const filters = {
-    type: (TYPES as readonly string[]).includes(one(search.type)) ? one(search.type) : '',
-    hobby: (HOBBIES as readonly string[]).includes(one(search.hobby)) ? one(search.hobby) : '',
-    country: /^[A-Z]{2}$/.test(one(search.country)) ? one(search.country) : '',
-    overlap: search.overlap === '1',
-  }
-  const [cards, codes, events] = await Promise.all([browse(me.id, filters), browseCountries(me.id), eventChoices()])
-  const countries = codes.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, 'en'))
-  const eventTitle = new Map((events ?? []).map((e) => [e.id, e.title]))
-  const filtered = Boolean(filters.type || filters.hobby || filters.country || filters.overlap)
-
+  const { picks, few, hellos } = await matches(me.id)
   return (
     <>
-      <AppHeader title={NAME} intro={SUBTITLE} />
-      <main className="mx-auto max-w-5xl px-4 pt-4">
-        <FriendsTabs current="browse" me={me.id} />
+      <AppHeader title="Your matches" intro="Three girls picked for you. New ones every Monday." />
+      <main className="mx-auto max-w-xl px-4 pt-4">
+        <FriendsTabs current="matches" me={me.id} />
         {me.hidden ? (
           <HiddenNote />
         ) : (
-          <>
-            <BrowseFilters countries={countries} {...filters} />
-            {cards.length === 0 ? (
-              <div className="mx-auto max-w-md rounded-3xl bg-white px-6 py-10 text-center shadow-sm">
-                <h2 className="font-display text-2xl font-semibold uppercase">
-                  {filtered ? 'Nobody matches that yet' : 'You’ve seen everyone!'}
-                </h2>
+          <div className="space-y-4">
+            {hellos.length > 0 && (
+              <section aria-label="Said hi to you" className="rounded-3xl bg-white p-2 shadow-sm">
+                <ul>
+                  {hellos.map((h) => (
+                    <li key={h.id}>
+                      <Link href={`/app/friends/people/${h.id}`} className="flex min-h-14 items-center gap-3 px-2 py-1.5">
+                        <FriendPhoto id={h.photo_id} className="size-11" />
+                        <span className="min-w-0 flex-1 font-semibold">{h.name} said hi to you 👋</span>
+                        <ChevronRight size={18} aria-hidden className="shrink-0 text-lync" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {picks.length === 0 ? (
+              <div className="rounded-3xl bg-white px-6 py-10 text-center shadow-sm">
+                <h2 className="font-display text-2xl font-semibold uppercase">That’s everyone for now</h2>
                 <p className="mt-2 text-[15px] leading-relaxed text-dark/75">
-                  {filtered ? 'Try fewer filters.' : 'New girls join all the time. Come back soon, or say hi in person at an event.'}
+                  New girls join all the time, so look in again soon. Or come and say hi in person at an event.
                 </p>
-                <Link
-                  href={filtered ? '/app/friends' : '/app'}
-                  className="mt-6 inline-block rounded-full bg-lync-dark px-6 py-3 font-semibold text-white"
-                >
-                  {filtered ? 'Show everyone' : 'See events'}
-                </Link>
+                <Link href="/app" className={`${primary} mt-6 inline-block`}>See events</Link>
               </div>
             ) : (
-              <ul className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
-                {cards.map((card) => (
-                  <li key={card.id}>
-                    <FriendCard
-                      card={{ ...card, events: card.events.flatMap((id) => eventTitle.get(id) ?? []) }}
-                      myHobbies={me.hobbies}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <>
+                {few && (
+                  <Notice title="We’re still growing">
+                    Not many girls fit you closely this week. These are the closest, with what you really share. More girls join all the time.
+                  </Notice>
+                )}
+                <div aria-live="polite" className="space-y-4">
+                  {picks.map((pick) => <MatchCard key={pick.card.id} pick={pick} />)}
+                </div>
+                <p className="px-4 pt-1 text-center text-sm text-dark/75">
+                  Picked from what you both wrote in your profiles, never from photos.{' '}
+                  <Link href="/app/friends/me" className="font-semibold text-lync-dark underline">Update mine</Link>
+                </p>
+              </>
             )}
-            {cards.length === PAGE_SIZE && (
-              <p className="pt-6 text-center text-sm text-dark/75">Say hi or maybe later to see more people.</p>
-            )}
-          </>
+          </div>
         )}
+        {!groupsOn() && <WhatsAppLine />}
       </main>
     </>
   )

@@ -82,7 +82,7 @@ export async function deleteAccount() {
   })
 }
 
-// No refresh here: the card stays put to show what happened.
+// No refresh here: the Browse card stays put to show what happened.
 export async function answer(other: string, kind: 'hi' | 'later') {
   return asMember((me) => members.answer(me, other, kind))
 }

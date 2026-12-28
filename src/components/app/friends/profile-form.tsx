@@ -191,7 +191,8 @@ export function ProfileForm({ me, countries, events }: {
       </section>
 
       <section className={`${card} space-y-4`}>
-        <h2 className={heading}>You’re looking for</h2>
+        <h2 className={heading}>What kind of friend?</h2>
+        <p className="text-sm text-dark/75">Pick all you like. This helps us find your girls.</p>
         <Chips name="Looking for" options={LOOKING_FOR} value={form.looking_for} max={LOOKING_FOR.length} onChange={(looking_for) => set({ looking_for })} />
       </section>
 

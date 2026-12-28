@@ -60,6 +60,7 @@ const people = [
   { name: 'Maya', country: 'US', area: 'La Latina', from: '2026-08', until: '2027-05', types: ['Studying abroad'], hobbies: ['Dancing', 'Live music', 'Brunch', 'Day trips'], want: ['Nights out', 'Travel buddy'], about: 'Study abroad, very bad salsa, great enthusiasm. Who’s in for a night out and a slow brunch?', events: ['test-brunch', 'test-craft'], look: { bg: '#F2A7A0', blob: '#FAD5D1', skin: '#8D5636', hair: '#2A1A14', top: '#F7D774', style: 'curly' } },
   { name: 'Lucía', country: 'ES', area: 'Retiro', from: '2024-03', until: '', types: ['Local'], hobbies: ['Books', 'Dogs', 'Wine', 'Padel'], want: ['Coffee', 'Study or work buddy'], about: 'Madrileña and illustrator, with a small, dramatic dog. Happy to share my favourite spots for working from a café.', events: [], look: { bg: '#A9CDF5', blob: '#D8E9FC', skin: '#E9B48C', hair: '#3B2418', top: '#EF7F5E', style: 'bun', glasses: true } },
   { name: 'Mei', country: 'TW', area: 'Moncloa', from: '2026-09', until: '2027-06', types: ['Studying abroad'], hobbies: ['Board games', 'Cooking', 'Museums'], want: ['Language exchange', 'Exploring Madrid'], about: 'I’ll teach you Mandarin if you correct my Spanish. Dumplings included.', events: [], look: { bg: '#F6C6B4', blob: '#FFEDE5', skin: '#F0C9A0', hair: '#17120F', top: '#4E9E77', style: 'bob', glasses: true } },
+  { name: 'Aoife', country: 'IE', area: 'Chamberí', from: '2026-09', until: '2027-06', types: ['Working in Madrid'], hobbies: ['Brunch', 'Hiking', 'Pilates'], want: ['Nights out', 'Coffee'], about: 'Teaching English and eating my way through every brunch menu. Always up for a walk in the sierra first.', events: ['test-pilates'], look: { bg: '#BFE0C8', blob: '#E2F2E6', skin: '#F6D3B8', hair: '#4A2C1C', top: '#8C6BC9', style: 'pony' } },
 ] as const
 
 const waiting = [
@@ -73,7 +74,7 @@ const waiting = [
 const tester = { name: 'Emma', country: 'IE', area: 'Malasaña', from: '2026-11', until: '2027-06', types: ['Working in Madrid', 'Digital nomad'], hobbies: ['Coffee', 'Brunch', 'Museums', 'Hiking', 'Books'], want: ['Coffee', 'Exploring Madrid', 'Nights out'], about: 'New in town and learning Spanish one tortilla at a time. Perfect Sunday: a long walk, a longer brunch.', events: ['test-brunch'], look: { bg: '#A9CDF5', blob: '#DCEBFD', skin: '#F7D8C2', hair: '#B5522B', top: '#F2F2F2', style: 'long' } } as const
 
 async function main() {
-  const { q } = await import('../src/lib/friends/db')
+  const { groupsOn, q } = await import('../src/lib/friends/db')
   const m = await import('../src/lib/friends/members')
   const g = await import('../src/lib/friends/groups')
 
@@ -112,6 +113,10 @@ async function main() {
   await m.sendMessage(ids.Mei, bad, 'No thanks, I’m just here to make friends')
   await m.sendMessage(ids['Lucía'], bad, 'You only need 50 euros to start, trust me')
   await m.report(ids.Mei, ids['Lucía'], 'Selling or spam', 'She keeps asking me to pay for something.')
+  console.log('Ready. Sign in as emma@example.com (or hannah@example.com for "few matches"); the code is under "Test emails" at /admin/friends.')
+  if (!groupsOn()) return
+
+  // Only with FRIENDS_GROUPS=on.
   const { GROUPS } = await import('../src/lib/friends/options')
   const { adminOpenGroup } = await import('../src/lib/friends/admin')
   for (const group of GROUPS) await adminOpenGroup(group.slug, true)
@@ -143,8 +148,6 @@ async function main() {
   for (const name of ['Zainab', 'Priya']) await g.joinGroup(ids[name], 'entrepreneurs')
   await g.joinGroup(ids.Zainab, 'digital-nomads')
   await g.joinGroup(ids.Hannah, 'new-here')
-
-  console.log('Ready. Sign in as emma@example.com; the code is under "Test emails" at /admin/friends.')
 }
 
 main().then(() => process.exit(0), (e) => { console.error(e); process.exit(1) })

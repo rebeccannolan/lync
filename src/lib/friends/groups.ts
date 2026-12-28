@@ -1,4 +1,4 @@
-import { q } from './db'
+import { groupsOn, q } from './db'
 import { limit } from './limits'
 import { approved, fileReport, NO_BLOCK, ON_SHOW, type Me } from './members'
 import { type Group, GROUPS, MAX } from './options'
@@ -7,7 +7,8 @@ import { clean, FriendlyError, hasContactDetails } from './text'
 /*
  * Group chats. The same idea as members.ts: every rule is checked here on each
  * call. To read or write, a girl must be approved, not hidden, and have joined,
- * and the group must be open.
+ * and the group must be open. With the one switch off (FRIENDS_GROUPS) every
+ * call here is refused.
  */
 
 export type GroupRow = Group & { members: number; joined: boolean; unread: number; suggested: boolean }
@@ -36,6 +37,7 @@ const VISIBLE = `from friend_group_members g
   where g.member_id = $1 and not g.removed and ${ON_SHOW} and ${NO_BLOCK}`
 
 async function active(me: string): Promise<Me> {
+  if (!groupsOn()) throw new FriendlyError('This page isn’t here.')
   const my = await approved(me)
   if (my.hidden) throw new FriendlyError('Your profile is hidden. Show it again to use the groups.')
   return my

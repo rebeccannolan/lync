@@ -54,7 +54,7 @@ export function SafetyMenu({ id, name, onBlue, message }: {
         {view === 'menu' && (
           <div className="space-y-3">
             <h2 className="font-display text-2xl font-semibold uppercase">Not feeling right?</h2>
-            <p className="text-[15px] text-dark/75">If you block {name}, you won’t see each other here again, in groups either. She won’t be told.</p>
+            <p className="text-[15px] text-dark/75">If you block {name}, you won’t see each other here again. She won’t be told.</p>
             <ErrorText>{error}</ErrorText>
             <button type="button" disabled={busy} onClick={() => act(() => block(id), true)} className={`${secondary} w-full`}>Block {name}</button>
             <button type="button" onClick={() => setView('report')} className={`${secondary} w-full`}>Report {what}</button>

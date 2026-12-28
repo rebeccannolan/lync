@@ -48,6 +48,8 @@ interface Restricted { id: string; name: string; group_slug: string | null; unti
 const groupName = (slug: string) => GROUPS.find((g) => g.slug === slug)?.name ?? slug
 
 interface Overview {
+  /** The one switch for group chats. */
+  groups: boolean
   messages: GroupMessage[]
   restricted: Restricted[]
   open: string[]
@@ -163,7 +165,7 @@ export function FriendsDashboard() {
                         <p className="text-muted">They had no messages.</p>
                       )}
                       <div className="flex flex-wrap gap-2">
-                        {r.group_slug && groupButtons(r.group_slug, r.message_id, r.reported_id, r.reported_name)}
+                        {data.groups && r.group_slug && groupButtons(r.group_slug, r.message_id, r.reported_id, r.reported_name)}
                         <button type="button" className={plain} onClick={() => act('close-report', r.id)}>Close report</button>
                         <button type="button" className={danger} onClick={() => act('close-report-remove', r.id, { confirm: removeText(r.reported_name) })}>Remove {r.reported_name}</button>
                       </div>
@@ -213,7 +215,7 @@ export function FriendsDashboard() {
                 </ul>
               </section>
 
-              <section className={panel}>
+              {data.groups && <section className={panel}>
                 <h2 className={title}>Groups <span className="text-muted">({data.open.length} of {GROUPS.length} open)</span></h2>
                 <p className="px-5 pt-4 text-sm text-muted">Nobody can see or reach a closed group. Its messages come back if you open it again. Each group shows its latest 30.</p>
                 <ul className="divide-y divide-border">
@@ -244,7 +246,7 @@ export function FriendsDashboard() {
                     )
                   })}
                 </ul>
-              </section>
+              </section>}
             </div>
 
             <div className="space-y-8">

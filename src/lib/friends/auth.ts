@@ -3,6 +3,7 @@ import { q } from './db'
 import { NAME } from './words'
 import { limit } from './limits'
 import { sendEmail } from './mail'
+import { KEEP_PICKS_WEEKS } from './matches'
 import { clean, FriendlyError } from './text'
 
 export const SESSION_DAYS = 30
@@ -97,6 +98,7 @@ export async function tidyUp() {
   await q(`delete from friend_test_emails where created_at < now() - interval '7 days'`)
   await q(`delete from friend_messages where created_at < now() - interval '12 months'`)
   await q(`delete from friend_group_messages where created_at < now() - interval '12 months'`)
+  await q(`delete from friend_picks where week < current_date - ${KEEP_PICKS_WEEKS * 7}`)
   await q(`delete from friend_reports where closed_at < now() - interval '30 days'`)
   await q(`delete from friend_members where status = 'new' and last_seen_at < now() - interval '30 days'`)
   await q(`delete from friend_members where last_seen_at < now() - interval '12 months'`)

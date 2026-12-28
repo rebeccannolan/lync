@@ -64,6 +64,15 @@ create table if not exists friend_hellos (
 );
 create index if not exists friend_hellos_to_idx on friend_hellos (to_id);
 
+-- The girls picked for her each week. week is that week's Monday.
+create table if not exists friend_picks (
+  id bigserial primary key,
+  member_id uuid not null references friend_members(id) on delete cascade,
+  other_id uuid not null references friend_members(id) on delete cascade,
+  week date not null,
+  unique (member_id, other_id, week)
+);
+
 create table if not exists friend_chats (
   id uuid primary key default gen_random_uuid(),
   a_id uuid not null references friend_members(id) on delete cascade,
@@ -93,7 +102,7 @@ create table if not exists friend_blocks (
 );
 create index if not exists friend_blocks_blocked_idx on friend_blocks (blocked_id);
 
--- Group chats. The list of groups itself is in src/lib/friends/options.ts.
+-- Group chats (switched off unless FRIENDS_GROUPS=on). The list of groups itself is in src/lib/friends/options.ts.
 -- Which of them are open; no row means closed. The team's switches at /admin/friends.
 create table if not exists friend_open_groups (
   group_slug text primary key,

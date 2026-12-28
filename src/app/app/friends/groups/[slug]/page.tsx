@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { ArrowLeft, Clock, Eye, MapPin, ShieldCheck } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { AutoRefresh } from '@/components/app/friends/auto-refresh'
@@ -8,6 +8,7 @@ import { ChatRoom } from '@/components/app/friends/chat-room'
 import { JoinButton, LeaveGroup } from '@/components/app/friends/group-buttons'
 import { postToGroup } from '@/lib/friends/actions'
 import { chatTime } from '@/lib/friends/dates'
+import { groupsOn } from '@/lib/friends/db'
 import { listGroups, readGroup } from '@/lib/friends/groups'
 import { MEET_SAFELY } from '@/lib/friends/options'
 import { requireApproved } from '@/lib/friends/session'
@@ -21,6 +22,7 @@ const facts = [
 ]
 
 export default async function GroupPage({ params }: { params: Promise<{ slug: string }> }) {
+  if (!groupsOn()) notFound()
   const me = await requireApproved()
   if (me.hidden) redirect('/app/friends/groups')
   const { slug } = await params

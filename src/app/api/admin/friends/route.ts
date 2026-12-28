@@ -3,10 +3,12 @@ import { isAdminRequest } from '@/lib/admin-auth'
 import {
   adminApprove, adminCloseReport, adminGroupMember, adminMute, adminOpenGroup, adminRemove, adminRemoveMessage, adminSendBack, overview,
 } from '@/lib/friends/admin'
-import { friendsOn } from '@/lib/friends/db'
+import { friendsOn, groupsOn } from '@/lib/friends/db'
 import { FriendlyError } from '@/lib/friends/text'
 
 export const dynamic = 'force-dynamic'
+
+const GROUP_ACTIONS = ['open-group', 'close-group', 'remove-message', 'mute', 'unmute', 'group-remove', 'group-allow']
 
 const refuse = (req: Request) => {
   if (!isAdminRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -22,6 +24,7 @@ export async function POST(req: Request) {
   const no = refuse(req)
   if (no) return no
   const { action, id, note, group } = (await req.json().catch(() => ({}))) as Record<string, unknown>
+  if (!groupsOn() && GROUP_ACTIONS.includes(String(action))) return NextResponse.json({ error: 'Groups are switched off.' }, { status: 404 })
   if (action === 'open-group' || action === 'close-group' ? typeof id !== 'string' : action === 'remove-message' ? !Number.isSafeInteger(id) : typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
   try {
     if (action === 'open-group' || action === 'close-group') await adminOpenGroup(String(id), action === 'open-group')

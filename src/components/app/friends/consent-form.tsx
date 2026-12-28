@@ -8,7 +8,7 @@ import { card, ErrorText, primary } from './ui'
 
 const link = 'font-semibold text-lync-dark underline'
 
-export function ConsentForm() {
+export function ConsentForm({ groups }: { groups: boolean }) {
   const router = useRouter()
   const [ticks, setTicks] = useState({ adult: false, rules: false, privacy: false })
   const [error, setError] = useState<string | null>(null)
@@ -16,8 +16,8 @@ export function ConsentForm() {
 
   const boxes = [
     { key: 'adult', text: <>I’m a woman and I’m 18 or older.</> },
-    { key: 'rules', text: <>I’ll follow the <Link href="/app/friends/rules" className={link}>community rules</Link>: be kind, no selling, not for dating, no links or numbers in groups.</> },
-    { key: 'privacy', text: <>I agree that Lync keeps my profile and shows it to approved members, and checks my email against its own lists, as the <Link href="/app/friends/rules" className={link}>privacy text</Link> explains. I can delete it any time.</> },
+    { key: 'rules', text: <>I’ll follow the <Link href="/app/friends/rules" className={link}>community rules</Link>: be kind, no selling, not for dating{groups && ', no links or numbers in groups'}.</> },
+    { key: 'privacy', text: <>I agree that Lync keeps my profile shows it to approved members, uses it to pick matches, and checks my email against its own lists, as the <Link href="/app/friends/rules" className={link}>privacy text</Link> explains. I can delete it any time.</> },
   ] as const
 
   async function submit(e: React.FormEvent) {

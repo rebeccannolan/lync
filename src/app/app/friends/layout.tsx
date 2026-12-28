@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { WhatsAppJoinSheet } from '@/components/layout/whatsapp-join-sheet'
 import { friendsOn } from '@/lib/friends/db'
 import { NAME, SUBTITLE } from '@/lib/friends/words'
 
@@ -13,5 +14,11 @@ export const metadata: Metadata = {
 
 export default function FriendsLayout({ children }: { children: React.ReactNode }) {
   if (!friendsOn()) notFound()
-  return children
+  return (
+    <>
+      {children}
+      {/* The same join step as on the website: email first, then the invite. */}
+      <WhatsAppJoinSheet />
+    </>
+  )
 }

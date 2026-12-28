@@ -1,5 +1,5 @@
 import { reasonsToLook } from './checks'
-import { q } from './db'
+import { groupsOn, q } from './db'
 import { onOurList } from './known'
 import { NAME } from './words'
 import { hash } from './auth'
@@ -41,7 +41,8 @@ export async function overview() {
     }))
     // Clear cases first, the check pile after.
     .sort((a, b) => Number(!a.on_list || a.reasons.length > 0) - Number(!b.on_list || b.reasons.length > 0))
-  return { waiting: queue, reports, members, emails, messages, restricted, open }
+  const groups = groupsOn()
+  return { waiting: queue, reports, members, emails, groups, ...(groups ? { messages, restricted, open } : { messages: [], restricted: [], open: [] }) }
 }
 
 type Waiting = { id: string; email: string; about: string; photo: string | null; status: string; says_whatsapp: boolean }

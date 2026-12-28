@@ -8,8 +8,8 @@ import { askForCode, signIn } from '@/lib/friends/actions'
 import { card, ErrorText, field, primary } from './ui'
 
 const points = [
-  { icon: Heart, text: 'Find girls who like what you like' },
-  { icon: Coffee, text: 'Join a group, or say hi one to one' },
+  { icon: Heart, text: 'Three girls picked for you, every week' },
+  { icon: Coffee, text: 'You both say hi? Your chat opens' },
   { icon: ShieldCheck, text: 'For girls from the Lync community, each profile checked' },
 ]
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { BriefcaseBusiness, CalendarHeart, MapPin, Plane } from 'lucide-react'
 import { answer } from '@/lib/friends/actions'
 import { stay } from '@/lib/friends/dates'
@@ -14,8 +15,9 @@ const list = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 const chip = 'rounded-full px-3 py-1.5 text-sm font-semibold'
 
 export function FriendCard({ card, myHobbies, sent }: {
-  card: Card; myHobbies: string[]; /** Set when she already said hi, with the chat if it is open. */ sent?: { chat: string | null } | null
+  card: Card; myHobbies: string[]; /** Only on a profile page: null, or her chat if she already said hi. */ sent?: { chat: string | null } | null
 }) {
+  const router = useRouter()
   const [done, setDone] = useState<{ kind: 'hi' | 'later'; chat: string | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,6 +30,7 @@ export function FriendCard({ card, myHobbies, sent }: {
     setBusy(false)
     if (result.error !== undefined) return setError(result.error)
     setDone({ kind, chat: result.data })
+    if (sent !== undefined) router.refresh() // so going back to her matches shows the news
   }
 
   if (done) {
@@ -42,7 +45,7 @@ export function FriendCard({ card, myHobbies, sent }: {
             <Link href={`/app/friends/chats/${done.chat}`} className="font-semibold underline">Open your chat</Link>
           ) : (
             <p className="text-sm">
-              {done.kind === 'hi' ? 'If she says hi back, your chat opens.' : `You’ll see ${card.first_name} again in a couple of weeks.`}
+              {done.kind === 'hi' ? 'If she says hi back, your chat opens.' : `You may see ${card.first_name} here again in a couple of weeks.`}
             </p>
           )}
         </div>
@@ -102,8 +105,8 @@ export function FriendCard({ card, myHobbies, sent }: {
         )
       ) : (
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <button type="button" disabled={busy} onClick={() => say('later')} className={`${secondary} px-3`}>Maybe later</button>
-        <button type="button" disabled={busy} onClick={() => say('hi')} aria-label={`Say hi to ${card.first_name}`} className={`${primary} px-3`}>
+        <button type="button" disabled={busy} onClick={() => say('later')} className={`${secondary} px-3`}>Not now</button>
+        <button type="button" disabled={busy} onClick={() => say('hi')} aria-label={`Say hi to ${card.first_name}`} className={`${primary} px-2 whitespace-nowrap`}>
           {card.said_hi ? 'Say hi back' : 'Say hi'} <span aria-hidden>👋</span>
         </button>
       </div>

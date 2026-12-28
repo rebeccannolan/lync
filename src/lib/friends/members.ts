@@ -1,5 +1,5 @@
 import { reasonsToLook } from './checks'
-import { approvalNeeded, q } from './db'
+import { approvalNeeded, groupsOn, q } from './db'
 import { onOurList } from './known'
 import { limit } from './limits'
 import { cleanPhoto } from './photos'
@@ -58,8 +58,11 @@ export type Message = { id: number; mine: boolean; body: string; at: Date }
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const isId = (id: unknown): id is string => typeof id === 'string' && UUID.test(id)
 
-/** "Maybe later" really means later: she comes back after this many days. */
+/** After "Not now" she comes back in Browse after this many days. In matches, never. */
 const LATER_DAYS = 14
+
+/** The text she agreed to. Groups change it, so switching them on asks everyone again. */
+export const consentVersion = () => CONSENT_VERSION + (groupsOn() ? '-groups' : '')
 
 export const NO_BLOCK = `not exists (select 1 from friend_blocks b
   where (b.blocker_id = $1 and b.blocked_id = m.id) or (b.blocker_id = m.id and b.blocked_id = $1))`
@@ -73,7 +76,7 @@ export async function getMe(me: string): Promise<Me | null> {
        says_whatsapp, team_note, first_name, country, neighbourhood, to_char(here_from, 'YYYY-MM') as here_from,
        to_char(here_until, 'YYYY-MM') as here_until, types, hobbies, looking_for, about, events, photo_id, new_photo_id
      from friend_members where id = $1`,
-    [me, CONSENT_VERSION]
+    [me, consentVersion()]
   )
   return row ?? null
 }
@@ -90,7 +93,7 @@ export async function giveConsent(me: string, ticks: { adult: unknown; rules: un
   if (ticks.adult !== true || ticks.rules !== true || ticks.privacy !== true) {
     throw new FriendlyError('Please tick all three boxes to join.')
   }
-  await q('update friend_members set consented_at = now(), consent_version = $2 where id = $1', [me, CONSENT_VERSION])
+  await q('update friend_members set consented_at = now(), consent_version = $2 where id = $1', [me, consentVersion()])
 }
 
 const pick = (value: unknown, allowed: readonly string[], max: number) =>
@@ -213,11 +216,11 @@ export async function deleteAccount(me: string) {
 export type Filters = { type?: string; hobby?: string; country?: string; overlap?: boolean }
 export const PAGE_SIZE = 30
 
-const CARD = `m.id, m.first_name, m.photo_id, m.country, m.neighbourhood, to_char(m.here_from, 'YYYY-MM') as here_from,
+export const CARD = `m.id, m.first_name, m.photo_id, m.country, m.neighbourhood, to_char(m.here_from, 'YYYY-MM') as here_from,
   to_char(m.here_until, 'YYYY-MM') as here_until, m.types, m.hobbies, m.looking_for, m.about, m.events,
   exists (select 1 from friend_hellos h where h.from_id = m.id and h.to_id = $1 and h.kind = 'hi') as said_hi`
 
-/** One profile, opened from a group. The same people as in Browse, plus those
+/** One profile, opened from her matches (or a group). The same people as in Browse, plus those
  *  she already said hi to: `sent` says so, with their chat if it is open. */
 export async function getProfile(me: string, other: string): Promise<{ card: Card; sent: { chat: string | null } | null } | null> {
   const my = await approved(me)

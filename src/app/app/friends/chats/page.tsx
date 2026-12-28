@@ -5,6 +5,8 @@ import { AppHeader } from '@/components/app/app-header'
 import { AutoRefresh } from '@/components/app/friends/auto-refresh'
 import { FriendsTabs } from '@/components/app/friends/friends-tabs'
 import { FriendPhoto } from '@/components/app/friends/ui'
+import { WhatsAppLine } from '@/components/app/friends/whatsapp-line'
+import { groupsOn } from '@/lib/friends/db'
 import { myChats } from '@/lib/friends/members'
 import { requireApproved } from '@/lib/friends/session'
 
@@ -45,6 +47,7 @@ export default async function ChatsPage() {
             ))}
           </ul>
         )}
+        {!groupsOn() && <WhatsAppLine />}
       </main>
     </>
   )

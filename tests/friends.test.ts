@@ -9,12 +9,15 @@ process.env.ADMIN_PASSWORD = 'secret-for-tests'
 // If anything ever tried the shared database, this address would make it fail loudly.
 process.env.DATABASE_URL = 'postgres://nobody@127.0.0.1:1/never'
 delete process.env.FRIENDS_APPROVAL
+delete process.env.FRIENDS_GROUPS
 delete process.env.VERCEL
 
 import * as admin from '../src/lib/friends/admin'
 import { reasonsToLook } from '../src/lib/friends/checks'
 import * as g from '../src/lib/friends/groups'
-import { GROUPS } from '../src/lib/friends/options'
+import { GOOD_FIT, match, POINTS, type Matchable } from '../src/lib/friends/match'
+import { matches } from '../src/lib/friends/matches'
+import { GROUPS, HOBBIES, LOOKING_FOR, TYPES } from '../src/lib/friends/options'
 import * as auth from '../src/lib/friends/auth'
 import { friendsOn, q } from '../src/lib/friends/db'
 import * as m from '../src/lib/friends/members'
@@ -34,6 +37,13 @@ beforeEach(async () => {
   for (const t of ['members', 'codes', 'reports', 'banned', 'limits', 'test_emails', 'group_messages']) await q(`delete from friend_${t}`)
   for (const { slug } of GROUPS) await admin.adminOpenGroup(slug, true)
 })
+
+/** Group chats are switched off by default, so their tests switch them on. */
+const groupTest = (name: string, work: () => Promise<void>) =>
+  test(name, async () => {
+    process.env.FRIENDS_GROUPS = 'on'
+    try { await work() } finally { delete process.env.FRIENDS_GROUPS }
+  })
 
 async function joined(name: string, extra: Partial<typeof profile> = {}) {
   const [{ id }] = await q<{ id: string }>('insert into friend_members (email) values ($1) returning id', [`${name.toLowerCase()}@example.com`])
@@ -175,7 +185,7 @@ test('a chat opens only when both said hi', async () => {
   assert.equal((await m.myChats(ana))[0].id, chat)
 })
 
-test('"maybe later" stays private and brings her back after two weeks', async () => {
+test('"not now" stays private and brings her back after two weeks', async () => {
   const [ana, eva] = [await member('Ana'), await member('Eva')]
   await m.answer(ana, eva, 'later')
   assert.deepEqual(await names(ana), [])
@@ -449,7 +459,7 @@ type View = {
 }
 const view = async () => (await admin.overview()) as unknown as View
 
-test('groups: only a member of the group reads or writes in it', async () => {
+groupTest('groups: only a member of the group reads or writes in it', async () => {
   const [ana, eva] = [await inGroup('Ana'), await inGroup('Eva', B)]
   await g.postToGroup(ana, A, 'hello A')
   assert.deepEqual(await bodies(ana), ['hello A'])
@@ -466,7 +476,7 @@ test('groups: only a member of the group reads or writes in it', async () => {
   await assert.rejects(g.postToGroup(ana, A, 'one more thing'), notIn)
 })
 
-test('groups: unapproved, hidden and removed girls are locked out, and hidden ones disappear', async () => {
+groupTest('groups: unapproved, hidden and removed girls are locked out, and hidden ones disappear', async () => {
   const [ana, eva, zoe] = [await inGroup('Ana'), await inGroup('Eva'), await joined('Zoe')]
   await g.postToGroup(eva, A, 'from Eva')
   await m.setHidden(eva, true)
@@ -486,7 +496,7 @@ test('groups: unapproved, hidden and removed girls are locked out, and hidden on
   await assert.rejects(g.readGroup(eva, A), membersOnly)
 })
 
-test('groups: a girl sees only what was written after she joined, also when she comes back', async () => {
+groupTest('groups: a girl sees only what was written after she joined, also when she comes back', async () => {
   const [ana, eva] = [await inGroup('Ana'), await member('Eva')]
   await g.postToGroup(ana, A, 'before')
   await g.joinGroup(eva, A)
@@ -503,7 +513,7 @@ test('groups: a girl sees only what was written after she joined, also when she 
   assert.deepEqual(await bodies(ana), ['before', 'after'])
 })
 
-test('groups: blocked girls don’t see each other’s messages; everyone else does', async () => {
+groupTest('groups: blocked girls don’t see each other’s messages; everyone else does', async () => {
   const [ana, eva, zoe] = [await inGroup('Ana'), await inGroup('Eva'), await inGroup('Zoe')]
   await g.postToGroup(ana, A, 'from Ana')
   await g.postToGroup(eva, A, 'from Eva')
@@ -514,7 +524,7 @@ test('groups: blocked girls don’t see each other’s messages; everyone else d
   await assert.rejects(g.reportGroupMessage(eva, (await latest()) - 1, 'Something else', ''), /isn’t here/)
 })
 
-test('groups: no list of members, no emails, only a number', async () => {
+groupTest('groups: no list of members, no emails, only a number', async () => {
   const ana = await inGroup('Ana')
   await inGroup('Eva')
   await g.postToGroup(ana, A, 'hi')
@@ -526,7 +536,7 @@ test('groups: no list of members, no emails, only a number', async () => {
   assert.ok(!JSON.stringify([list, message]).includes('@example'))
 })
 
-test('groups: no links, phone numbers, emails or usernames', async () => {
+groupTest('groups: no links, phone numbers, emails or usernames', async () => {
   const ana = await inGroup('Ana')
   for (const text of ['https://x.y', 'wa.me/34612', 'call 612 34 56 78', '+34-612-345-678', '６１２３４５６７８', 'me@mail.com', 'me (at) mail dot com', 'find me @ana_madrid']) {
     await assert.rejects(g.postToGroup(ana, A, text), /No links/, text)
@@ -539,7 +549,7 @@ test('groups: no links, phone numbers, emails or usernames', async () => {
   assert.equal((await bodies(ana))!.length, 3)
 })
 
-test('groups: five messages a minute at most, counted over all groups', async () => {
+groupTest('groups: five messages a minute at most, counted over all groups', async () => {
   const ana = await inGroup('Ana', A, B)
   // Starts early in a minute so the clock can't tick over in the middle.
   if (Date.now() % 60_000 > 55_000) await new Promise((r) => setTimeout(r, 60_100 - (Date.now() % 60_000)))
@@ -547,7 +557,7 @@ test('groups: five messages a minute at most, counted over all groups', async ()
   await assert.rejects(g.postToGroup(ana, A, 'too much'), /a lot/)
 })
 
-test('groups: a report sends just that message, and blocks its writer', async () => {
+groupTest('groups: a report sends just that message, and blocks its writer', async () => {
   const [ana, eva] = [await inGroup('Ana'), await inGroup('Eva')]
   const chat = await chatting(ana, eva)
   await m.sendMessage(eva, chat, 'private words')
@@ -562,7 +572,7 @@ test('groups: a report sends just that message, and blocks its writer', async ()
   assert.deepEqual(await bodies(ana), ['my own message'])
 })
 
-test('groups: the team can remove a message, pause someone and take her out', async () => {
+groupTest('groups: the team can remove a message, pause someone and take her out', async () => {
   const [ana, eva] = [await inGroup('Ana', A, B), await inGroup('Eva')]
   await g.postToGroup(ana, A, 'oops')
   await admin.adminRemoveMessage(await latest())
@@ -589,7 +599,7 @@ test('groups: the team can remove a message, pause someone and take her out', as
   await g.joinGroup(ana, A)
 })
 
-test('groups: the team’s buttons need the admin password', async () => {
+groupTest('groups: the team’s buttons need the admin password', async () => {
   const ana = await inGroup('Ana')
   await g.postToGroup(ana, A, 'hello')
   const id = await latest()
@@ -604,7 +614,7 @@ test('groups: the team’s buttons need the admin password', async () => {
   assert.equal(await bodies(ana), null)
 })
 
-test('a profile opened from a group follows the rules of Browse', async () => {
+groupTest('a profile opened from a group follows the rules of Browse', async () => {
   const [ana, eva, zoe] = [await member('Ana'), await member('Eva'), await joined('Zoe')]
   const open = await m.getProfile(ana, eva)
   assert.deepEqual(open!.card, (await m.browse(ana))[0])
@@ -625,7 +635,7 @@ test('a profile opened from a group follows the rules of Browse', async () => {
   assert.equal(await m.getProfile(ana, eva), null)
 })
 
-test('group messages go after 12 months, and with the account', async () => {
+groupTest('group messages go after 12 months, and with the account', async () => {
   const [ana, eva] = [await inGroup('Ana'), await inGroup('Eva')]
   await g.postToGroup(ana, A, 'old')
   await q(`update friend_group_messages set created_at = now() - interval '13 months'`)
@@ -637,7 +647,7 @@ test('group messages go after 12 months, and with the account', async () => {
   assert.equal((await q('select 1 from friend_group_members where member_id = $1', [ana])).length, 0)
 })
 
-test('groups: a closed group can’t be seen or reached, and comes back as it was', async () => {
+groupTest('groups: a closed group can’t be seen or reached, and comes back as it was', async () => {
   const [ana, eva] = [await inGroup('Ana', A, B), await inGroup('Eva', B)]
   await g.postToGroup(ana, A, 'before closing')
   const id = await latest()
@@ -653,7 +663,7 @@ test('groups: a closed group can’t be seen or reached, and comes back as it wa
   assert.deepEqual(await bodies(ana), ['before closing'])
 })
 
-test('groups: they start closed, and only the team can open them', async () => {
+groupTest('groups: they start closed, and only the team can open them', async () => {
   const ana = await member('Ana')
   await q('delete from friend_open_groups')
   assert.deepEqual(await g.listGroups(ana), [])
@@ -667,7 +677,7 @@ test('groups: they start closed, and only the team can open them', async () => {
   assert.deepEqual((await g.listGroups(ana)).map((x) => x.slug), [A])
 })
 
-test('groups: every one of the twelve follows the same safety rules', async () => {
+groupTest('groups: every one of the twelve follows the same safety rules', async () => {
   const [ana, eva, zoe] = [await member('Ana'), await member('Eva'), await member('Zoe')]
   assert.equal(GROUPS.length, 12)
   assert.equal(new Set(GROUPS.map((x) => x.slug)).size, 12)
@@ -686,7 +696,7 @@ test('groups: every one of the twelve follows the same safety rules', async () =
   for (const { slug } of GROUPS) assert.deepEqual(await bodies(eva, slug), [], slug)
 })
 
-test('groups: at most three are suggested, from her types, being new and her hobbies', async () => {
+groupTest('groups: at most three are suggested, from her types, being new and her hobbies', async () => {
   const now = new Date().toISOString().slice(0, 7)
   const picks = async (id: string) => (await g.listGroups(id)).filter((x) => x.suggested).map((x) => x.slug)
   const ana = await member('Ana', { types: ['Digital nomad', 'Entrepreneur'], here_from: now, hobbies: ['Coffee', 'Hiking', 'Dancing'] })
@@ -745,4 +755,186 @@ test('dates read naturally', () => {
   assert.equal(stay('2027-03', null, now), 'Moving in March 2027')
   assert.equal(stay('2026-09', '2027-06', now), 'In Madrid until Jun 2027')
   assert.equal(stay('2020-01', null, now), 'Living in Madrid')
+})
+
+// ── Matches ─────────────────────────────────────────────────
+
+const NOW = '2026-12'
+const girl = (extra: Partial<Matchable> = {}): Matchable => ({
+  types: ['Local'], hobbies: ['Dogs'], looking_for: ['Flatmate'], here_from: '2026-01', here_until: null, neighbourhood: null, country: 'ES', ...extra,
+})
+const other = (extra: Partial<Matchable> = {}) =>
+  girl({ types: ['Entrepreneur'], hobbies: ['Wine'], looking_for: ['Coffee'], country: 'FR', ...extra })
+const picked = async (me: string) => (await matches(me)).picks.map((p) => p.card.first_name).sort()
+const nextWeek = () => q(`update friend_picks set week = week - 7`)
+
+test('matching: each reason is something both wrote, in plain words', () => {
+  const me = girl({ types: ['Studying abroad'], hobbies: ['Pilates', 'Books'], looking_for: ['Nights out'], country: 'IE', neighbourhood: 'Malasaña', here_until: '2027-06' })
+  const why = (her: Partial<Matchable>) => match(me, other(her), NOW)!.reasons
+  assert.deepEqual(why({ hobbies: ['Pilates'] }), ['you both love Pilates', 'both here until June'])
+  assert.deepEqual(why({ country: 'IE' }), ['also from Ireland', 'both here until June'])
+  assert.deepEqual(why({ looking_for: ['Nights out'] }), ['you’re both up for nights out', 'both here until June'])
+  assert.deepEqual(why({ types: ['Studying abroad', 'Digital nomad'] }), ['you’re both studying abroad', 'both here until June'])
+  assert.deepEqual(why({ neighbourhood: 'malasana' }), ['you both picked Malasaña', 'both here until June'])
+  assert.deepEqual(why({ here_from: '2027-02', here_until: '2027-04' }), ['both here from February to April'])
+  assert.deepEqual(why({ here_from: '2027-06' }), ['both here in June'])
+  assert.deepEqual(match(girl(), other(), NOW)!.reasons, ['you’re both in Madrid now'], 'nothing shared, nothing invented')
+  assert.deepEqual(match(girl({ here_until: '2028-01' }), other(), NOW)!.reasons, ['both here until January 2028'])
+  assert.deepEqual(match(girl({ country: 'US' }), other({ country: 'US' }), NOW)!.reasons[0], 'also from the United States')
+  assert.ok(match(me, me, NOW)!.reasons.length <= 3)
+})
+
+test('matching: every choice in the profile has its own words', () => {
+  for (const want of LOOKING_FOR) assert.doesNotMatch(match(girl({ looking_for: [want] }), other({ looking_for: [want] }), NOW)!.reasons[0], /“/)
+  for (const type of TYPES) assert.doesNotMatch(match(girl({ types: [type] }), other({ types: [type] }), NOW)!.reasons[0], /“/)
+  for (const h of HOBBIES) assert.match(match(girl({ hobbies: [h] }), other({ hobbies: [h] }), NOW)!.reasons[0], /^you both love /)
+})
+
+test('matching: girls who are never in Madrid together are not matched', () => {
+  assert.equal(match(girl({ here_until: '2027-01' }), other({ here_from: '2027-02' }), NOW), null)
+  assert.equal(match(girl(), other({ here_until: '2026-11' }), NOW), null, 'she already left')
+  assert.ok(match(girl({ here_until: '2027-02' }), other({ here_from: '2027-02' }), NOW))
+})
+
+test('matching: more in common counts more, and home country is only a small plus', () => {
+  const score = (her: Partial<Matchable>) => match(girl({ neighbourhood: 'Retiro' }), other(her), NOW)!.score
+  const none = score({})
+  assert.equal(score({ country: 'ES' }) - none, POINTS.country)
+  for (const one of [{ hobbies: ['Dogs'] }, { looking_for: ['Flatmate'] }, { types: ['Local'] }, { neighbourhood: 'Retiro' }]) {
+    assert.ok(score(one) > score({ country: 'ES' }))
+  }
+  assert.ok(score({ here_until: '2027-01' }) < none, 'less time together')
+  // Same country, type and dates without anything to do together is not a good fit.
+  const thin = match(girl(), other({ country: 'ES', types: ['Local'], neighbourhood: 'Retiro' }), NOW)!
+  assert.equal(thin.good, false)
+  assert.ok(match(girl(), other({ hobbies: ['Dogs'], types: ['Local'] }), NOW)!.score >= GOOD_FIT)
+})
+
+test('matches: the three who share most, the same all week, and no score ever leaves the server', async () => {
+  const ana = await member('Ana')
+  await member('Eva')
+  await member('Zoe')
+  await member('Mia')
+  await member('Lea', { hobbies: ['Wine'], looking_for: ['Flatmate'], types: ['Local'], neighbourhood: '' })
+  const first = await matches(ana)
+  assert.deepEqual(first.picks.map((p) => p.card.first_name).sort(), ['Eva', 'Mia', 'Zoe'])
+  assert.equal(first.few, false)
+  assert.deepEqual(Object.keys(first.picks[0]).sort(), ['card', 'reasons', 'sent'])
+  assert.doesNotMatch(JSON.stringify(first), /score|good|example\.com|%/)
+  await member('Ada', { hobbies: ['Coffee', 'Books'] })
+  assert.deepEqual(await matches(ana), first)
+})
+
+test('matches: "not now" brings another girl and never the same one again', async () => {
+  const ana = await member('Ana')
+  const ids = new Map<string, string>()
+  for (const n of ['Eva', 'Zoe', 'Mia', 'Lea']) ids.set(n, await member(n))
+  const before = await picked(ana)
+  const spare = [...ids.keys()].find((n) => !before.includes(n))!
+  await m.answer(ana, ids.get(before[0])!, 'later')
+  assert.deepEqual(await picked(ana), [before[1], before[2], spare].sort())
+  await nextWeek()
+  await q(`update friend_hellos set created_at = now() - interval '60 days'`)
+  assert.ok(!(await picked(ana)).includes(before[0]), 'not even weeks later')
+  assert.ok((await names(ana)).includes(before[0]), 'Browse still shows her')
+})
+
+test('matches: after a hi she keeps her place this week, the chat opens when both did, and next week is new', async () => {
+  const ana = await member('Ana')
+  const ids = new Map<string, string>()
+  for (const n of ['Eva', 'Zoe', 'Mia', 'Lea']) ids.set(n, await member(n))
+  const [eva] = await picked(ana)
+  assert.equal(await m.answer(ana, ids.get(eva)!, 'hi'), null)
+  const find = async () => (await matches(ana)).picks.find((p) => p.card.first_name === eva)
+  assert.deepEqual((await find())!.sent, { chat: null })
+  assert.equal((await matches(ana)).picks.length, 3)
+  const chat = await m.answer(ids.get(eva)!, ana, 'hi')
+  assert.ok(chat)
+  assert.deepEqual((await find())!.sent, { chat })
+  await nextWeek()
+  assert.equal(await find(), undefined)
+  assert.equal((await matches(ana)).picks.length, 3)
+})
+
+test('matches: a new week shows new faces first', async () => {
+  const ana = await member('Ana')
+  for (const n of ['Eva', 'Zoe', 'Mia', 'Lea', 'Ada', 'Ida']) await member(n)
+  const week1 = await picked(ana)
+  await nextWeek()
+  const week2 = await picked(ana)
+  assert.equal(week2.filter((n) => week1.includes(n)).length, 0)
+})
+
+test('matches: never blocked, hidden, removed, unapproved or not agreed to the current text', async () => {
+  const [ana, eva, zoe, mia, lea] = [await member('Ana'), await member('Eva'), await member('Zoe'), await member('Mia'), await member('Lea')]
+  await joined('Ida') // waits for the team
+  await q(`update friend_members set consent_version = 'old' where id = $1`, [lea])
+  assert.deepEqual(await picked(ana), ['Eva', 'Mia', 'Zoe'])
+  // Also when it happens after she was picked.
+  await m.block(eva, ana)
+  assert.deepEqual(await picked(ana), ['Mia', 'Zoe'])
+  assert.deepEqual(await picked(eva), ['Mia', 'Zoe'])
+  await m.setHidden(zoe, true)
+  assert.deepEqual(await picked(ana), ['Mia'])
+  assert.deepEqual(await matches(zoe), { picks: [], few: false, hellos: [] }, 'hidden works both ways')
+  await admin.adminRemove(mia)
+  assert.deepEqual(await picked(ana), [])
+  const waiting = await joined('Uma')
+  await assert.rejects(matches(waiting), membersOnly)
+  await assert.rejects(matches(NOBODY), membersOnly)
+})
+
+test('matches: when few girls fit, it says so and shows the closest with honest reasons', async () => {
+  const ana = await member('Ana')
+  assert.deepEqual(await matches(ana), { picks: [], few: true, hellos: [] })
+  await member('Eva', { hobbies: ['Wine'], looking_for: ['Flatmate'], types: ['Local'], neighbourhood: '', country: 'FR' })
+  const { few, picks } = await matches(ana)
+  assert.equal(few, true)
+  assert.deepEqual(picks[0].reasons, ['you’re both in Madrid now'])
+})
+
+test('matches: a girl who said hi is never missed, and leaves the list once answered', async () => {
+  const ana = await member('Ana')
+  for (const n of ['Eva', 'Zoe', 'Mia']) await member(n)
+  await matches(ana)
+  const lea = await member('Lea')
+  await m.answer(lea, ana, 'hi')
+  assert.deepEqual((await matches(ana)).hellos.map((h) => h.name), ['Lea'])
+  await m.answer(ana, lea, 'later')
+  assert.deepEqual((await matches(ana)).hellos, [])
+})
+
+test('matches: old picks are cleared, and all of hers go with the account', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  await matches(ana)
+  await matches(eva)
+  await q(`update friend_picks set week = week - 100 where member_id = $1`, [ana])
+  await auth.tidyUp()
+  assert.deepEqual(await q('select member_id from friend_picks'), [{ member_id: eva }])
+  await m.deleteAccount(ana)
+  assert.equal((await q('select 1 from friend_picks')).length, 0)
+})
+
+test('groups are off by default: no call and no team button reaches them, and nothing is lost', async () => {
+  process.env.FRIENDS_GROUPS = 'on'
+  const ana = await inGroup('Ana')
+  await g.postToGroup(ana, A, 'hello')
+  const id = await latest()
+  delete process.env.FRIENDS_GROUPS
+  await m.giveConsent(ana, { adult: true, rules: true, privacy: true })
+  const off = /isn’t here/
+  await assert.rejects(g.listGroups(ana), off)
+  await assert.rejects(g.readGroup(ana, A), off)
+  await assert.rejects(g.joinGroup(ana, B), off)
+  await assert.rejects(g.postToGroup(ana, A, 'x'), off)
+  await assert.rejects(g.reportGroupMessage(ana, id, 'Selling or spam', ''), off)
+  const seen = await admin.overview()
+  assert.deepEqual([seen.groups, seen.messages, seen.open, seen.restricted], [false, [], [], []])
+  const res = await adminRoute.POST(new Request('http://x', { method: 'POST', headers: { 'x-admin-password': 'secret-for-tests' }, body: JSON.stringify({ action: 'open-group', id: A }) }))
+  assert.equal(res.status, 404)
+  process.env.FRIENDS_GROUPS = 'on'
+  assert.equal((await m.getMe(ana))!.consented, false, 'switching on asks for the group rules again')
+  await m.giveConsent(ana, { adult: true, rules: true, privacy: true })
+  assert.deepEqual(await bodies(ana), ['hello'])
+  delete process.env.FRIENDS_GROUPS
 })

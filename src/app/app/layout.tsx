@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { AppNav } from '@/components/app/app-nav'
 import { AppRuntime } from '@/components/app/app-runtime'
 import { OfflineNote } from '@/components/app/offline-note'
+import { friendsOn } from '@/lib/friends/db'
 
 export const metadata: Metadata = {
   title: { default: 'Lync', template: '%s | Lync' },
@@ -31,7 +32,7 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
       <script dangerouslySetInnerHTML={{ __html: KEEP_INSTALL_OFFER }} />
       <OfflineNote />
       {children}
-      <AppNav />
+      <AppNav friends={friendsOn()} />
       <AppRuntime />
     </div>
   )

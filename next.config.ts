@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
     ],
   },
   headers: async () => [
+    // Member profiles and chats must never show up in a search engine.
+    ...['/app/friends/:path*', '/api/friends/:path*', '/admin/friends'].map((source) => ({
+      source,
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, noimageindex' }],
+    })),
     {
       source: '/(.*)',
       headers: [

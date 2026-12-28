@@ -1,0 +1,10 @@
+const month = (ym: string, options: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' }) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...options }).format(new Date(`${ym}-01T00:00:00Z`))
+
+/** "Moving in March 2027", "In Madrid until Jun 2027" or "Living in Madrid". */
+export function stay(from: string, until: string | null, now = new Date()): string {
+  if (from > now.toISOString().slice(0, 7)) {
+    return until ? `Moving in ${month(from)}, until ${month(until)}` : `Moving in ${month(from, { month: 'long', year: 'numeric' })}`
+  }
+  return until ? `In Madrid until ${month(until)}` : 'Living in Madrid'
+}

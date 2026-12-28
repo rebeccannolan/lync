@@ -6,7 +6,9 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src/"
+    "lint": "eslint src/",
+    "test": "tsx --test tests/*.test.ts",
+    "friends:seed": "tsx scripts/friends-seed.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",
@@ -22,9 +24,11 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "sanity": "^5.21.0",
+    "sharp": "^0.34.5",
     "styled-components": "^6.4.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/eslintrc": "^3.3.5",
     "@sanity/client": "^7.21.0",
     "@tailwindcss/postcss": "^4.2.4",
@@ -36,6 +40,7 @@
     "eslint": "^9.39.4",
     "eslint-config-next": "^16.2.4",
     "tailwindcss": "^4.2.4",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }
 }

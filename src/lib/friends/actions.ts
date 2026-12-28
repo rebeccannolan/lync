@@ -1,0 +1,109 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { requestCode, signOut, verifyCode } from './auth'
+import { eventChoices } from './events'
+import * as members from './members'
+import { clearSession, clientIp, currentMe, sessionToken, setSession } from './session'
+import { FriendlyError } from './text'
+
+/* What the browser can ask for. Each one finds out who is asking from the
+ * session cookie; the rules themselves are checked in members.ts. */
+
+export type Result<T = unknown> = { error: string } | { error?: undefined; data: T }
+
+async function run<T>(work: () => Promise<T>): Promise<Result<T>> {
+  try {
+    return { data: await work() }
+  } catch (error) {
+    if (error instanceof FriendlyError) return { error: error.message }
+    console.error('[friends]', error)
+    return { error: 'Something went wrong. Please try again.' }
+  }
+}
+
+const asMember = <T>(work: (me: string) => Promise<T>) =>
+  run(async () => {
+    const me = await currentMe()
+    if (!me) throw new FriendlyError('You’re signed out. Sign in again to continue.')
+    return work(me.id)
+  })
+
+const refresh = () => revalidatePath('/app/friends', 'layout')
+
+export async function askForCode(email: string) {
+  return run(async () => requestCode(email, await clientIp()))
+}
+
+export async function signIn(email: string, code: string) {
+  return run(async () => {
+    await setSession(await verifyCode(email, code, await clientIp()))
+    refresh()
+  })
+}
+
+export async function leave() {
+  return run(async () => {
+    const token = await sessionToken()
+    if (token) await signOut(token)
+    await clearSession()
+    refresh()
+  })
+}
+
+export async function agree(ticks: { adult: boolean; rules: boolean; privacy: boolean }) {
+  return asMember(async (me) => {
+    await members.giveConsent(me, ticks)
+    refresh()
+  })
+}
+
+export async function saveProfile(input: Record<string, unknown>) {
+  return asMember(async (me) => {
+    const events = await eventChoices()
+    await members.saveProfile(me, input, events && events.map((e) => e.id))
+    refresh()
+  })
+}
+
+export async function setHidden(hidden: boolean) {
+  return asMember(async (me) => {
+    await members.setHidden(me, hidden)
+    refresh()
+  })
+}
+
+export async function deleteAccount() {
+  return asMember(async (me) => {
+    await members.deleteAccount(me)
+    await clearSession()
+    refresh()
+  })
+}
+
+// No refresh here: the card stays put to show what happened.
+export async function answer(other: string, kind: 'hi' | 'later') {
+  return asMember((me) => members.answer(me, other, kind))
+}
+
+export async function sendMessage(chatId: string, text: string) {
+  return asMember(async (me) => {
+    await members.sendMessage(me, chatId, text)
+    refresh()
+  })
+}
+
+export async function block(other: string) {
+  return asMember((me) => members.block(me, other))
+}
+
+export async function unblock(other: string) {
+  return asMember(async (me) => {
+    await members.unblock(me, other)
+    refresh()
+  })
+}
+
+export async function report(other: string, reason: string, details: string) {
+  return asMember((me) => members.report(me, other, reason, details))
+}

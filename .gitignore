@@ -47,3 +47,6 @@ sanity.cli.js
 next-env.d.ts
 data/shots/
 drafts/
+
+# "Friends" area: local test database (made-up profiles)
+.friends-test/

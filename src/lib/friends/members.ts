@@ -1,0 +1,382 @@
+import { approvalNeeded, q } from './db'
+import { limit } from './limits'
+import { cleanPhoto } from './photos'
+import { CONSENT_VERSION, HOBBIES, isCountry, LOOKING_FOR, MAX, OCCUPATIONS, REPORT_REASONS } from './options'
+import { clean, FriendlyError, hasContactDetails, hasLink } from './text'
+
+/*
+ * Every rule about who may see or do what lives in this file and is checked
+ * here, on the server, on every call. `me` is always the id from the signed-in
+ * session, never something the browser sent.
+ */
+
+/** Her own profile. Includes her email, so it must never be sent to others. */
+export type Me = {
+  id: string
+  email: string
+  status: 'new' | 'pending' | 'approved'
+  hidden: boolean
+  consented: boolean
+  team_note: string | null
+  first_name: string | null
+  country: string | null
+  neighbourhood: string | null
+  here_from: string | null
+  here_until: string | null
+  occupation: string | null
+  hobbies: string[]
+  looking_for: string[]
+  about: string
+  events: string[]
+  photo_id: string | null
+  new_photo_id: string | null
+}
+
+/** What other approved members see. Nothing else about her leaves the server. */
+export type Card = {
+  id: string
+  first_name: string
+  photo_id: string
+  country: string
+  neighbourhood: string | null
+  here_from: string
+  here_until: string | null
+  occupation: string
+  hobbies: string[]
+  looking_for: string[]
+  about: string
+  events: string[]
+  said_hi: boolean
+}
+
+export type ChatRow = { id: string; name: string; photo_id: string; last: string | null; last_at: Date; unread: number }
+export type Message = { id: number; mine: boolean; body: string; at: Date }
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+const isId = (id: unknown): id is string => typeof id === 'string' && UUID.test(id)
+
+/** "Maybe later" really means later: she comes back after this many days. */
+const LATER_DAYS = 14
+
+const NO_BLOCK = `not exists (select 1 from friend_blocks b
+  where (b.blocker_id = $1 and b.blocked_id = m.id) or (b.blocker_id = m.id and b.blocked_id = $1))`
+/** m is on show to other members. */
+const ON_SHOW = `m.status = 'approved' and not m.hidden and m.photo_id is not null`
+
+export async function getMe(me: string): Promise<Me | null> {
+  if (!isId(me)) return null
+  const [row] = await q<Me>(
+    `select id, email, status, hidden, coalesce(consented_at is not null and consent_version = $2, false) as consented,
+       team_note, first_name, country, neighbourhood, to_char(here_from, 'YYYY-MM') as here_from,
+       to_char(here_until, 'YYYY-MM') as here_until, occupation, hobbies, looking_for, about, events, photo_id, new_photo_id
+     from friend_members where id = $1`,
+    [me, CONSENT_VERSION]
+  )
+  return row ?? null
+}
+
+async function approved(me: string): Promise<Me> {
+  const row = await getMe(me)
+  if (!row || row.status !== 'approved' || !row.consented) throw new FriendlyError('This is for approved members only.')
+  return row
+}
+
+// ── Joining and her own profile ─────────────────────────────
+
+export async function giveConsent(me: string, ticks: { adult: unknown; rules: unknown; privacy: unknown }) {
+  if (ticks.adult !== true || ticks.rules !== true || ticks.privacy !== true) {
+    throw new FriendlyError('Please tick all three boxes to join.')
+  }
+  await q('update friend_members set consented_at = now(), consent_version = $2 where id = $1', [me, CONSENT_VERSION])
+}
+
+const pick = (value: unknown, allowed: readonly string[], max: number) =>
+  Array.isArray(value) ? [...new Set(value)].filter((v): v is string => allowed.includes(v as string)).slice(0, max) : []
+
+const MONTH = /^20\d\d-(0[1-9]|1[0-2])$/
+
+/** `events` is the list of events she may choose from, or null when it couldn't be loaded. */
+export async function saveProfile(me: string, input: Record<string, unknown>, events: string[] | null) {
+  const row = await getMe(me)
+  if (!row?.consented) throw new FriendlyError('Please agree to the rules first.')
+  await limit(`profile:${me}`, 30, 60)
+
+  const firstName = clean(input.first_name)
+  // One word only, so a surname can't slip in. "Mary-Jane" and "D'Arcy" are fine.
+  if (!/^[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*$/u.test(firstName) || firstName.length > MAX.name) {
+    throw new FriendlyError('Just your first name, please. If you have two, join them with a hyphen.')
+  }
+  const country = clean(input.country)
+  if (!isCountry(country)) throw new FriendlyError('Where are you from?')
+  const neighbourhood = clean(input.neighbourhood).replace(/\n/g, ' ')
+  if (neighbourhood.length > MAX.neighbourhood) throw new FriendlyError('That neighbourhood is a bit long.')
+  if (/\d/.test(neighbourhood) || /(^|\s)(calle|c\/|street|avenida|avda?\.?|paseo|plaza)(\s|$)/i.test(neighbourhood)) {
+    throw new FriendlyError('Just the neighbourhood, like Malasaña. Never your street or address.')
+  }
+  const from = clean(input.here_from)
+  const until = clean(input.here_until)
+  if (!MONTH.test(from)) throw new FriendlyError('When did you arrive, or when are you moving?')
+  if (until && !MONTH.test(until)) throw new FriendlyError('Check the month you’re leaving.')
+  if (until && until < from) throw new FriendlyError('You can’t leave before you arrive! Check your dates.')
+  const occupation = clean(input.occupation)
+  if (!(OCCUPATIONS as readonly string[]).includes(occupation)) throw new FriendlyError('Are you studying, working or something else?')
+  const hobbies = pick(input.hobbies, HOBBIES, MAX.hobbies)
+  if (!hobbies.length) throw new FriendlyError('Pick at least one hobby.')
+  const lookingFor = pick(input.looking_for, LOOKING_FOR, LOOKING_FOR.length)
+  if (!lookingFor.length) throw new FriendlyError('Pick at least one thing you’re looking for.')
+  const about = clean(input.about)
+  if (about.length > MAX.about) throw new FriendlyError(`Keep it under ${MAX.about} characters.`)
+  if (hasContactDetails(about) || hasContactDetails(neighbourhood)) {
+    throw new FriendlyError('For your safety, leave out phone numbers, emails, usernames and links.')
+  }
+  const going = events ? pick(input.events, events, MAX.events) : row.events
+  if (!row.photo_id && !row.new_photo_id) throw new FriendlyError('Add a photo so people know it’s you.')
+
+  const [saved] = await q<{ status: Me['status'] }>(
+    `update friend_members set first_name = $2, country = $3, neighbourhood = $4, here_from = to_date($5, 'YYYY-MM'),
+       here_until = to_date($6, 'YYYY-MM'), occupation = $7, hobbies = $8, looking_for = $9, about = $10, events = $11,
+       status = case when status = 'new' then 'pending' else status end, team_note = null
+     where id = $1 returning status`,
+    [me, firstName, country, neighbourhood || null, from, until || null, occupation, hobbies, lookingFor, about, going]
+  )
+  if (saved.status === 'pending' && !approvalNeeded()) await approve(me)
+}
+
+/** Makes a profile (and any waiting photo) visible to members. */
+export async function approve(id: string) {
+  const [row] = await q<{ email: string }>(
+    `update friend_members set status = 'approved', approved_at = coalesce(approved_at, now()), team_note = null,
+       photo_id = coalesce(new_photo_id, photo_id), new_photo_id = null
+     where id = $1 and status in ('pending', 'approved') and first_name is not null returning email`,
+    [id]
+  )
+  if (row) await dropOldPhotos(id)
+  return row?.email ?? null
+}
+
+export const dropOldPhotos = (id: string) =>
+  q(
+    `delete from friend_photos p using friend_members m where m.id = $1 and p.member_id = m.id
+       and p.id is distinct from m.photo_id and p.id is distinct from m.new_photo_id`,
+    [id]
+  )
+
+/** A new photo waits for the team too, or anyone could swap hers after being approved. */
+export async function savePhoto(me: string, upload: Buffer) {
+  const row = await getMe(me)
+  if (!row?.consented) throw new FriendlyError('Please agree to the rules first.')
+  await limit(`photo:${me}`, 10, 60)
+  const image = await cleanPhoto(upload)
+  const [photo] = await q<{ id: string }>('insert into friend_photos (member_id, image) values ($1, $2) returning id', [me, image])
+  const column = row.status === 'approved' && !approvalNeeded() ? 'photo_id' : 'new_photo_id'
+  await q(`update friend_members set ${column} = $2 where id = $1`, [me, photo.id])
+  await dropOldPhotos(me)
+  return photo.id
+}
+
+/** The photo, only if she may see it: her own, someone on show, or someone she chats with. */
+export async function getPhoto(me: string, photoId: string): Promise<Uint8Array | null> {
+  if (!isId(photoId)) return null
+  const [own] = await q<{ image: Uint8Array }>('select image from friend_photos where id = $2 and member_id = $1', [me, photoId])
+  if (own) return own.image
+  if ((await getMe(me))?.status !== 'approved') return null
+  const [row] = await q<{ image: Uint8Array }>(
+    `select p.image from friend_photos p join friend_members m on m.photo_id = p.id
+     where p.id = $2 and m.status = 'approved' and ${NO_BLOCK}
+       and (not m.hidden or exists (select 1 from friend_chats c
+         where (c.a_id = $1 and c.b_id = m.id) or (c.b_id = $1 and c.a_id = m.id)))`,
+    [me, photoId]
+  )
+  return row?.image ?? null
+}
+
+export const setHidden = (me: string, hidden: boolean) =>
+  q('update friend_members set hidden = $2 where id = $1', [me, hidden === true])
+
+/** Removes the account and everything tied to it. Reports about her stay until the team has dealt with them. */
+export async function deleteAccount(me: string) {
+  const [row] = await q<{ email: string }>('delete from friend_members where id = $1 returning email', [me])
+  if (!row) return
+  await q('delete from friend_codes where email = $1', [row.email])
+  await q('delete from friend_test_emails where email = $1', [row.email])
+}
+
+// ── Browsing and saying hi ──────────────────────────────────
+
+export type Filters = { hobby?: string; country?: string; overlap?: boolean }
+export const PAGE_SIZE = 30
+
+export async function browse(me: string, filters: Filters = {}): Promise<Card[]> {
+  const my = await approved(me)
+  if (my.hidden) return [] // hidden works both ways
+  return q<Card>(
+    `select m.id, m.first_name, m.photo_id, m.country, m.neighbourhood, to_char(m.here_from, 'YYYY-MM') as here_from,
+       to_char(m.here_until, 'YYYY-MM') as here_until, m.occupation, m.hobbies, m.looking_for, m.about, m.events,
+       exists (select 1 from friend_hellos h where h.from_id = m.id and h.to_id = $1 and h.kind = 'hi') as said_hi
+     from friend_members m
+     where m.id <> $1 and ${ON_SHOW} and ${NO_BLOCK}
+       and not exists (select 1 from friend_hellos h where h.from_id = $1 and h.to_id = m.id
+         and (h.kind = 'hi' or h.created_at > now() - make_interval(days => ${LATER_DAYS})))
+       and ($2::text is null or $2 = any(m.hobbies))
+       and ($3::text is null or m.country = $3)
+       and (not $4::boolean or (m.here_from <= coalesce(to_date($6, 'YYYY-MM'), 'infinity'::date)
+         and coalesce(m.here_until, 'infinity'::date) >= to_date($5, 'YYYY-MM')))
+     order by said_hi desc, cardinality(array(select unnest(m.hobbies) intersect select unnest($7::text[]))) desc,
+       m.approved_at desc, m.id
+     limit ${PAGE_SIZE}`,
+    [me, filters.hobby || null, filters.country || null, filters.overlap === true, my.here_from, my.here_until, my.hobbies]
+  )
+}
+
+/** Countries that have someone on show, so the filter never leads nowhere. */
+export async function browseCountries(me: string): Promise<string[]> {
+  if ((await approved(me)).hidden) return []
+  const rows = await q<{ country: string }>(
+    `select distinct m.country from friend_members m where m.id <> $1 and ${ON_SHOW} and ${NO_BLOCK}`,
+    [me]
+  )
+  return rows.map((r) => r.country)
+}
+
+/** Records her answer. Returns the chat id when both have now said hi. */
+export async function answer(me: string, other: string, kind: 'hi' | 'later'): Promise<string | null> {
+  const my = await approved(me)
+  if (my.hidden) throw new FriendlyError('Your profile is hidden. Show it again to say hi.')
+  const gone = new FriendlyError('This profile isn’t available any more.')
+  if (!isId(other) || other === me || (kind !== 'hi' && kind !== 'later')) throw gone
+  if (kind === 'hi') await limit(`hi:${me}`, 20, 24 * 60)
+  else await limit(`later:${me}`, 200, 24 * 60)
+  const added = await q(
+    `insert into friend_hellos (from_id, to_id, kind)
+     select $1, m.id, $3 from friend_members m where m.id = $2 and ${ON_SHOW} and ${NO_BLOCK}
+     on conflict (from_id, to_id) do update set kind = excluded.kind, created_at = now()
+       where friend_hellos.kind = 'later'
+     returning to_id`,
+    [me, other, kind]
+  )
+  if (!added.length) throw gone
+  if (kind === 'later') return null
+  const [a, b] = [me, other].sort()
+  await q(
+    `insert into friend_chats (a_id, b_id) select $1, $2
+     where (select count(*) from friend_hellos where kind = 'hi'
+       and ((from_id = $1 and to_id = $2) or (from_id = $2 and to_id = $1))) = 2
+     on conflict do nothing`,
+    [a, b]
+  )
+  const [chat] = await q<{ id: string }>('select id from friend_chats where a_id = $1 and b_id = $2', [a, b])
+  return chat?.id ?? null
+}
+
+// ── Chats ───────────────────────────────────────────────────
+
+/** Chats she is in, with m the other woman: approved, and no block either way. */
+const MY_CHATS = `friend_chats c join friend_members m on m.id = case when c.a_id = $1 then c.b_id else c.a_id end
+  where (c.a_id = $1 or c.b_id = $1) and m.status = 'approved' and ${NO_BLOCK}`
+
+export async function myChats(me: string): Promise<ChatRow[]> {
+  await approved(me)
+  return q<ChatRow>(
+    `select c.id, m.first_name as name, m.photo_id, l.body as last, coalesce(l.created_at, c.created_at) as last_at,
+       (select count(*)::int from friend_messages u where u.chat_id = c.id and u.sender_id <> $1
+         and u.id > case when c.a_id = $1 then c.a_read else c.b_read end) as unread
+     from ${MY_CHATS.replace(' where ', ` left join lateral (select body, created_at from friend_messages
+       where chat_id = c.id order by id desc limit 1) l on true where `)}
+     order by coalesce(l.created_at, c.created_at) desc`,
+    [me]
+  )
+}
+
+type OpenChat = { id: string; other: string; name: string; photo_id: string }
+
+async function findChat(me: string, chatId: unknown): Promise<OpenChat | null> {
+  await approved(me)
+  if (!isId(chatId)) return null
+  const [chat] = await q<OpenChat>(
+    `select c.id, m.id as other, m.first_name as name, m.photo_id from ${MY_CHATS} and c.id = $2`,
+    [me, chatId]
+  )
+  return chat ?? null
+}
+
+/** The chat and its latest messages, or null if she isn't in it. */
+export async function readChat(me: string, chatId: string): Promise<(OpenChat & { messages: Message[] }) | null> {
+  const chat = await findChat(me, chatId)
+  if (!chat) return null
+  const messages = await q<Message>(
+    `select id::int, sender_id = $2 as mine, body, created_at as at from friend_messages
+     where chat_id = $1 order by id desc limit 200`,
+    [chat.id, me]
+  )
+  messages.reverse()
+  if (messages.length) {
+    await q(
+      `update friend_chats set a_read = case when a_id = $2 then greatest(a_read, $3) else a_read end,
+         b_read = case when b_id = $2 then greatest(b_read, $3) else b_read end where id = $1`,
+      [chat.id, me, messages[messages.length - 1].id]
+    )
+  }
+  return { ...chat, messages }
+}
+
+export async function sendMessage(me: string, chatId: string, text: unknown) {
+  const chat = await findChat(me, chatId)
+  if (!chat) throw new FriendlyError('This chat isn’t available any more.')
+  const body = clean(text)
+  if (!body) throw new FriendlyError('Write something first.')
+  if (body.length > MAX.message) throw new FriendlyError(`Keep it under ${MAX.message} characters.`)
+  if (hasLink(body)) throw new FriendlyError('Links aren’t allowed in chats, to keep everyone safe.')
+  await limit(`msg:${me}`, 20, 1)
+  await limit(`msg:${me}`, 500, 24 * 60)
+  await q('insert into friend_messages (chat_id, sender_id, body) values ($1, $2, $3)', [chat.id, me, body])
+}
+
+// ── Blocking and reporting ──────────────────────────────────
+
+/** Neither sees the other again, anywhere. The other woman isn't told. */
+export async function block(me: string, other: string) {
+  await approved(me)
+  if (!isId(other) || other === me) throw new FriendlyError('This profile isn’t available any more.')
+  await q(
+    `insert into friend_blocks (blocker_id, blocked_id) select $1, id from friend_members where id = $2 on conflict do nothing`,
+    [me, other]
+  )
+}
+
+export const unblock = (me: string, other: string) =>
+  isId(other) ? q('delete from friend_blocks where blocker_id = $1 and blocked_id = $2', [me, other]) : []
+
+export const myBlocks = (me: string) =>
+  q<{ id: string; name: string }>(
+    `select m.id, m.first_name as name from friend_blocks b join friend_members m on m.id = b.blocked_id
+     where b.blocker_id = $1 order by b.created_at desc`,
+    [me]
+  )
+
+/** Sends a report, with a copy of their chat if they have one, and blocks her. */
+export async function report(me: string, other: string, reasonInput: unknown, detailsInput: unknown) {
+  const my = await approved(me)
+  const reason = clean(reasonInput)
+  if (!(REPORT_REASONS as readonly string[]).includes(reason)) throw new FriendlyError('Pick a reason so we know what happened.')
+  const details = clean(detailsInput).slice(0, MAX.details)
+  const gone = new FriendlyError('This profile isn’t available any more.')
+  if (!isId(other) || other === me) throw gone
+  await limit(`report:${me}`, 10, 24 * 60)
+  // She can only report someone she can see or chats with.
+  const [her] = await q<{ first_name: string; email: string; chat_id: string | null }>(
+    `select m.first_name, m.email, c.id as chat_id from friend_members m
+     left join friend_chats c on (c.a_id = $1 and c.b_id = m.id) or (c.b_id = $1 and c.a_id = m.id)
+     where m.id = $2 and m.status = 'approved' and ${NO_BLOCK} and (c.id is not null or not m.hidden)`,
+    [me, other]
+  )
+  if (!her) throw gone
+  await q(
+    `insert into friend_reports (reporter_id, reported_id, reporter_name, reported_name, reported_email, reason, details, transcript)
+     values ($1, $2, $3, $4, $5, $6, $7, (select jsonb_agg(jsonb_build_object('from', t.name, 'body', t.body, 'at', t.created_at) order by t.id)
+       from (select x.id, x.body, x.created_at, s.first_name || case when s.id = $2 then ' (reported)' else '' end as name
+         from friend_messages x join friend_members s on s.id = x.sender_id
+         where x.chat_id = $8 order by x.id desc limit 200) t))`,
+    [me, other, my.first_name, her.first_name, her.email, reason, details, her.chat_id]
+  )
+  await block(me, other)
+}

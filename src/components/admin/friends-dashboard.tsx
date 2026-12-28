@@ -1,0 +1,209 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ADMIN_HEADER, ADMIN_STORAGE_KEY } from '@/lib/admin-auth'
+import { stay } from '@/lib/friends/dates'
+import { countryName } from '@/lib/friends/options'
+
+interface Profile {
+  id: string
+  email: string
+  status: 'pending' | 'approved'
+  hidden: boolean
+  first_name: string
+  country: string
+  neighbourhood: string | null
+  about: string
+  occupation: string
+  hobbies: string[]
+  looking_for: string[]
+  here_from: string
+  here_until: string | null
+  created_at: string
+  photo?: string | null
+}
+
+interface Report {
+  id: string
+  reported_id: string | null
+  reporter_name: string
+  reported_name: string
+  reported_email: string
+  reason: string
+  details: string
+  transcript: { from: string; body: string; at: string }[] | null
+  created_at: string
+}
+
+interface Overview {
+  waiting: Profile[]
+  reports: Report[]
+  members: Profile[]
+  emails: { id: number; email: string; subject: string; created_at: string }[]
+}
+
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/Madrid', dateStyle: 'medium', timeStyle: 'short' })
+
+const panel = 'rounded-2xl border border-border bg-white'
+const title = 'border-b border-border px-5 py-4 font-semibold'
+const main = 'rounded-full bg-lync-dark px-4 py-2 text-sm font-semibold text-white'
+const plain = 'rounded-full border border-dark/20 px-4 py-2 text-sm font-semibold'
+const danger = 'rounded-full border border-red-700/40 px-4 py-2 text-sm font-semibold text-red-700'
+
+export function FriendsDashboard() {
+  const router = useRouter()
+  const [data, setData] = useState<Overview | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+
+  const api = useCallback(
+    async (init: RequestInit = {}) => {
+      const pwd = sessionStorage.getItem(ADMIN_STORAGE_KEY)
+      const res = pwd && (await fetch('/api/admin/friends', { ...init, headers: { [ADMIN_HEADER]: pwd, 'Content-Type': 'application/json' } }))
+      if (!res || res.status === 401) {
+        sessionStorage.removeItem(ADMIN_STORAGE_KEY)
+        router.replace('/admin?next=/admin/friends')
+        return null
+      }
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body.error || 'Something went wrong')
+      return body
+    },
+    [router]
+  )
+
+  const load = useCallback(async () => {
+    try {
+      const body = await api()
+      if (body) setData(body)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }, [api])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function act(action: string, id: string, extra: { note?: string; confirm?: string } = {}) {
+    if (extra.confirm && !window.confirm(extra.confirm)) return
+    setError(null)
+    try {
+      await api({ method: 'POST', body: JSON.stringify({ action, id, note: extra.note }) })
+    } catch (e) {
+      setError((e as Error).message)
+    }
+    await load()
+  }
+
+  function sendBack(id: string) {
+    const note = window.prompt('What should she change? She will see this note.')
+    if (note) act('send-back', id, { note })
+  }
+
+  const removeText = (name: string) => `Remove ${name}? Her profile and chats are deleted and she can't join again with this email.`
+  const wanted = search.trim().toLowerCase()
+  const members = data?.members.filter((m) => !wanted || `${m.first_name} ${m.email}`.toLowerCase().includes(wanted)) ?? []
+
+  return (
+    <main className="min-h-screen bg-cream px-5 py-12">
+      <div className="mx-auto max-w-6xl">
+        <h1 className="mb-8 font-display text-3xl font-semibold uppercase tracking-normal">Lync <span className="text-lync">friends</span></h1>
+        {error && <p role="alert" className="mb-5 font-semibold text-red-700">{error}</p>}
+        {!data && !error && <p className="text-muted">Loading…</p>}
+        {data && (
+          <div className="grid items-start gap-8 lg:grid-cols-[1fr_400px]">
+            <div className="space-y-8">
+              <section className={panel}>
+                <h2 className={title}>Reports <span className="text-muted">({data.reports.length})</span></h2>
+                {data.reports.length === 0 && <p className="px-5 py-6 text-muted">No open reports.</p>}
+                <ul className="divide-y divide-border">
+                  {data.reports.map((r) => (
+                    <li key={r.id} className="space-y-3 p-5 text-sm">
+                      <p><span className="font-semibold">{r.reporter_name}</span> reported <span className="font-semibold">{r.reported_name}</span> ({r.reported_email}) · <span className="text-muted">{fmt(r.created_at)}</span></p>
+                      <p className="font-semibold text-red-700">{r.reason}</p>
+                      {r.details && <p className="whitespace-pre-line">{r.details}</p>}
+                      {!r.reported_id && <p className="text-muted">She has since deleted her account.</p>}
+                      {r.transcript ? (
+                        <details className="rounded-xl bg-cream p-4">
+                          <summary className="cursor-pointer font-semibold">Read the reported chat ({r.transcript.length} messages)</summary>
+                          <ul className="mt-3 space-y-2">
+                            {r.transcript.map((m, i) => (
+                              <li key={i} className="break-words whitespace-pre-line"><span className="font-semibold">{m.from}:</span> {m.body} <span className="text-xs text-muted">{fmt(m.at)}</span></li>
+                            ))}
+                          </ul>
+                        </details>
+                      ) : (
+                        <p className="text-muted">They had no messages.</p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" className={plain} onClick={() => act('close-report', r.id)}>Close, no action</button>
+                        <button type="button" className={danger} onClick={() => act('close-report-remove', r.id, { confirm: removeText(r.reported_name) })}>Remove {r.reported_name}</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className={panel}>
+                <h2 className={title}>Waiting for you <span className="text-muted">({data.waiting.length})</span></h2>
+                {data.waiting.length === 0 && <p className="px-5 py-6 text-muted">Nobody is waiting.</p>}
+                <ul className="divide-y divide-border">
+                  {data.waiting.map((p) => (
+                    <li key={p.id} className="flex gap-5 p-5 text-sm">
+                      {p.photo && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={`data:image/webp;base64,${p.photo}`} alt={`Photo of ${p.first_name}`} className="size-28 shrink-0 rounded-2xl object-cover" />
+                      )}
+                      <div className="min-w-0 space-y-1.5">
+                        <p className="text-base font-semibold">{p.first_name} {p.status === 'approved' && <span className="text-sm font-medium text-lync-dark">· new photo only</span>}</p>
+                        <p className="break-all text-muted">{p.email} · {fmt(p.created_at)}</p>
+                        {p.status === 'pending' && (
+                          <>
+                            <p>{[countryName(p.country), p.occupation, p.neighbourhood, stay(p.here_from, p.here_until)].filter(Boolean).join(' · ')}</p>
+                            {p.about && <p className="whitespace-pre-line">“{p.about}”</p>}
+                            <p className="text-muted">Likes {p.hobbies.join(', ')}. Looking for {p.looking_for.join(', ')}.</p>
+                          </>
+                        )}
+                        <div className="flex flex-wrap gap-2 pt-2">
+                          <button type="button" className={main} onClick={() => act('approve', p.id)}>Approve</button>
+                          <button type="button" className={plain} onClick={() => sendBack(p.id)}>Ask for a change</button>
+                          <button type="button" className={danger} onClick={() => act('remove', p.id, { confirm: removeText(p.first_name) })}>Remove</button>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+
+            <div className="space-y-8">
+              <section className={panel}>
+                <h2 className={title}>Members <span className="text-muted">({data.members.length})</span></h2>
+                <div className="p-4"><input aria-label="Find a member" placeholder="Find by name or email" className="w-full rounded-lg border border-border px-3 py-2 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+                <ul className="divide-y divide-border text-sm">
+                  {members.map((m) => (
+                    <li key={m.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                      <span className="min-w-0"><span className="block font-semibold">{m.first_name}{m.hidden && <span className="font-medium text-muted"> · hidden</span>}</span><span className="block truncate text-xs text-muted">{m.email}</span></span>
+                      <button type="button" aria-label={`Remove ${m.first_name}`} className="text-xs font-semibold text-red-700 underline" onClick={() => act('remove', m.id, { confirm: removeText(m.first_name) })}>Remove</button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section className={panel}>
+                <h2 className={title}>Test emails (recorded, not sent)</h2>
+                <ul className="divide-y divide-border text-sm">
+                  {data.emails.map((e) => (
+                    <li key={e.id} className="px-5 py-3"><span className="block font-semibold">{e.subject}</span><span className="block text-xs text-muted">{e.email} · {fmt(e.created_at)}</span></li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  )
+}

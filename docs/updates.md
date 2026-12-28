@@ -2,6 +2,10 @@
 
 ## December 28, 2026
 
+### Session — Shorter event header on computers
+
+- From 768 px the event header is much shorter and shows photos next to the video; Who's coming moved under What it's like. Phones are unchanged. See `docs/event-pages.md`.
+
 ### Session — One branch for launch
 
 - `launch` joins site-menu, country-flags and event-pages.

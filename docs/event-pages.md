@@ -47,3 +47,8 @@ Under the Book area, for the next date: how many girls are going, the usual ages
 - Fewer than 5 girls booked: "Be one of the first." Ages and countries each need 5 clear answers from 5 different girls.
 - Ages are the middle of the group: about a fifth is left out on each side, and the range is never under 3 years.
 - Hidden when Acuity can't be read. To switch it off, set `WHOS_COMING` to `off` in Vercel and redeploy.
+
+## Phone and computer layout
+
+- Under 768 px: video, Who's coming, all dates, What it's like, quotes, photos.
+- From 768 px: a short header with up to four photos (a row under the title on tablets, beside the video from 1024 px), What it's like, Who's coming, all dates, quotes, the other photos. The header height follows the window, so "What it's like" starts on the first screen.

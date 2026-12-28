@@ -6,11 +6,19 @@ const ROW = 'flex items-center gap-3.5 text-lg font-semibold text-dark'
 const ICON = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lync shadow-sm'
 
 /** Group facts about the girls who booked. Never about one person. */
-export function WhosComing({ facts, when }: { facts: GroupFacts; when?: string }) {
+export function WhosComing({
+  facts,
+  when,
+  className = '',
+}: {
+  facts: GroupFacts
+  when?: string
+  className?: string
+}) {
   const { going, ages, countries } = facts
 
   return (
-    <section className="bg-white pt-8 md:py-16" aria-labelledby="whos-coming-heading">
+    <section className={`bg-white pt-8 ${className}`} aria-labelledby="whos-coming-heading">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="rounded-3xl bg-lync-light p-6 md:flex md:items-center md:justify-between md:gap-10 md:px-10 md:py-9">
           <div className="mb-5 md:mb-0 md:shrink-0">

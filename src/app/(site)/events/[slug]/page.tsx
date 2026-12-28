@@ -8,6 +8,7 @@ import { CtaMotionA } from '@/components/ui/cta-hover'
 import { HighlightStroke } from '@/components/ui/highlight-stroke'
 import { FaqItem } from '@/components/ui/faq'
 import { EventCard } from '@/components/events/event-card'
+import { HeaderPhotos, splitPhotos } from '@/components/events/header-photos'
 import { HeroVideo } from '@/components/events/hero-video'
 import { PhotoWall } from '@/components/events/photo-wall'
 import { StickyBookBar } from '@/components/events/sticky-book-bar'
@@ -33,6 +34,10 @@ const H2 = 'font-display text-3xl font-semibold uppercase tracking-normal md:tex
 const SHELL = 'mx-auto max-w-6xl px-5 sm:px-8'
 const BUTTON =
   'inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-9 py-4 text-lg font-semibold text-white shadow-sm transition-shadow hover:shadow-md'
+
+// Desktop header: low enough that "What it's like" starts on the first screen.
+const HEADER_HEIGHT = 'md:h-[min(54vh,380px)] lg:h-[min(54vh,420px)] xl:h-[min(54vh,480px)]'
+const HEADER_HEIGHT_LG = 'lg:h-[min(54vh,420px)] xl:h-[min(54vh,480px)]'
 
 const loadPage = cache(getEventPage)
 
@@ -118,6 +123,8 @@ export default async function EventPage({ params }: Props) {
   const videos = (content.videos ?? []).filter(isPlayable)
   const testimonials = content.testimonials ?? []
   const photos = content.photos ?? []
+  // Computers show the first photos in the header. Phones keep them all in the wall.
+  const { inHeader, inWall } = splitPhotos(photos, content.heroVideo ? undefined : heroImage)
   const included = content.included ?? []
   // Acuity texts often end with their own "what's included" list; the ticks already say it.
   const description = included.length > 0
@@ -138,10 +145,14 @@ export default async function EventPage({ params }: Props) {
         />
       ))}
 
-      {/* ── 1. Hero: video, name, date, price, Book ───────── */}
-      <section className="relative bg-dark md:bg-cream md:pt-28 md:pb-20">
-        <div className="md:mx-auto md:grid md:max-w-6xl md:grid-cols-[1fr_auto] md:items-center md:gap-16 md:px-8">
-          <div className="relative h-[88svh] min-h-[540px] overflow-hidden md:order-2 md:aspect-[9/16] md:h-[min(60vh,540px)] lg:h-[min(76vh,680px)] md:min-h-0 md:rounded-[2rem] md:shadow-xl">
+      {/* ── 1. Hero: video, name, date, price, Book. From 768 px also the first photos ─ */}
+      <section className="relative bg-dark md:bg-cream md:pt-24 md:pb-8">
+        <div className="md:mx-auto md:grid md:max-w-6xl md:grid-cols-[1fr_auto] md:items-center md:gap-3 md:px-8 lg:flex">
+          <div
+            className={`relative h-[88svh] min-h-[540px] overflow-hidden md:order-2 md:min-h-[320px] md:shrink-0 md:rounded-2xl ${HEADER_HEIGHT} ${
+              inHeader.length === 0 && !content.heroVideo ? 'md:aspect-square' : 'md:aspect-[9/16]'
+            }`}
+          >
             {content.heroVideo ? (
               <HeroVideo src={content.heroVideo.src} poster={content.heroVideo.poster} />
             ) : (
@@ -157,24 +168,24 @@ export default async function EventPage({ params }: Props) {
             <div className="absolute inset-0 bg-gradient-to-t from-dark via-dark/35 via-45% to-transparent md:hidden" />
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-8 text-white md:static md:p-0 md:text-dark">
+          <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-8 text-white md:static md:py-0 md:pr-6 md:pl-0 md:text-dark lg:flex-1 lg:pr-8">
             {content.badge && (
               <span className="mb-3 inline-block rounded-full bg-lync px-3.5 py-1 text-sm font-semibold text-white">
                 {content.badge}
               </span>
             )}
-            <h1 className="mb-2 font-display text-[2.6rem] leading-[1.02] font-semibold uppercase tracking-normal md:mb-4 md:text-5xl lg:text-7xl">
+            <h1 className="mb-2 font-display text-[2.6rem] leading-[1.02] font-semibold uppercase tracking-normal md:mb-3 md:text-4xl md:text-balance lg:text-5xl">
               {content.title}
             </h1>
             {content.tagline && (
-              <p className="mb-5 text-lg text-white/85 md:mb-8 md:text-xl md:text-muted">{content.tagline}</p>
+              <p className="mb-5 text-lg text-white/85 md:mb-5 md:text-muted">{content.tagline}</p>
             )}
 
             <p className="mb-1 flex items-center gap-2 text-base font-semibold md:text-lg">
               <CalendarDays size={18} className="shrink-0 md:text-lync" />
               {formatDate(next.date)} · {formatTime(next.date)}
             </p>
-            <p className="mb-5 flex items-center gap-2 text-base font-semibold md:mb-8 md:text-lg">
+            <p className="mb-5 flex items-center gap-2 text-base font-semibold md:mb-6 md:text-lg">
               <MapPin size={18} className="shrink-0 md:text-lync" />
               {where}
             </p>
@@ -194,61 +205,70 @@ export default async function EventPage({ params }: Props) {
               </p>
             </div>
           </div>
+
+          <HeaderPhotos photos={inHeader} className={HEADER_HEIGHT_LG} />
         </div>
       </section>
 
-      {/* ── Who's coming (group facts only) ───────────────── */}
-      {groupFacts && (
-        <WhosComing facts={groupFacts} when={dates.length > 1 ? formatDate(next.date) : undefined} />
-      )}
+      {/* Phones keep this order. From 768 px: What it's like, Who's coming, all dates. */}
+      <div className="md:flex md:flex-col">
+        {/* ── Who's coming (group facts only) ───────────────── */}
+        {groupFacts && (
+          <WhosComing
+            facts={groupFacts}
+            when={dates.length > 1 ? formatDate(next.date) : undefined}
+            className={`md:order-2 md:pb-16 ${videos.length > 0 ? 'md:pt-0' : 'md:pt-12'}`}
+          />
+        )}
 
-      {/* ── More dates of the same event ──────────────────── */}
-      {dates.length > 1 && (
-        <section className="border-b border-border/60 bg-white py-6" aria-label="All dates">
-          <div className={`${SHELL} flex gap-2.5 overflow-x-auto`}>
-            {dates.map((event) => (
-              <a
-                key={event.id}
-                href={event.schedulingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 rounded-2xl border border-border px-4 py-3 text-sm transition-colors hover:border-lync"
-              >
-                <span className="block font-semibold text-dark">{formatDate(event.date)}</span>
-                <span className="text-muted">
-                  {formatTime(event.date)} · {event.price}
-                </span>
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ── 2. What it's like ─────────────────────────────── */}
-      {videos.length > 0 && (
-        <section className="overflow-hidden bg-white py-14 md:py-24">
-          <div className={SHELL}>
-            <h2 className={`${H2} mb-7 md:mb-12 md:text-center`}>
-              What it&apos;s{' '}
-              <span className="relative inline-block">
-                <span className="text-lync">like</span>
-                <HighlightStroke />
-              </span>
-            </h2>
-            <ul
-              tabIndex={0}
-              aria-label="Videos"
-              className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:gap-6 md:px-0 lg:[justify-content:safe_center]"
-            >
-              {videos.map((video) => (
-                <li key={video.src ?? video.url} className="w-[62vw] max-w-[270px] shrink-0 snap-start">
-                  <VideoTile video={video} />
-                </li>
+        {/* ── More dates of the same event ──────────────────── */}
+        {dates.length > 1 && (
+          <section className="border-b border-border/60 bg-white py-6 md:order-3" aria-label="All dates">
+            <div className={`${SHELL} flex gap-2.5 overflow-x-auto`}>
+              {dates.map((event) => (
+                <a
+                  key={event.id}
+                  href={event.schedulingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 rounded-2xl border border-border px-4 py-3 text-sm transition-colors hover:border-lync"
+                >
+                  <span className="block font-semibold text-dark">{formatDate(event.date)}</span>
+                  <span className="text-muted">
+                    {formatTime(event.date)} · {event.price}
+                  </span>
+                </a>
               ))}
-            </ul>
-          </div>
-        </section>
-      )}
+            </div>
+          </section>
+        )}
+
+        {/* ── 2. What it's like ─────────────────────────────── */}
+        {videos.length > 0 && (
+          <section className="overflow-hidden bg-white py-14 md:order-1 md:pt-8 md:pb-14">
+            <div className={SHELL}>
+              <h2 className={`${H2} mb-7 md:mb-6 md:text-center`}>
+                What it&apos;s{' '}
+                <span className="relative inline-block">
+                  <span className="text-lync">like</span>
+                  <HighlightStroke />
+                </span>
+              </h2>
+              <ul
+                tabIndex={0}
+                aria-label="Videos"
+                className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:gap-6 md:px-0 lg:[justify-content:safe_center]"
+              >
+                {videos.map((video) => (
+                  <li key={video.src ?? video.url} className="w-[62vw] max-w-[270px] shrink-0 snap-start">
+                    <VideoTile video={video} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+      </div>
 
       {/* ── 3. Why girls loved it (only real, allowed quotes) ─ */}
       {testimonials.length > 0 && (
@@ -282,10 +302,14 @@ export default async function EventPage({ params }: Props) {
 
       {/* ── 4. Photos ─────────────────────────────────────── */}
       {photos.length > 0 && (
-        <section className={`py-14 md:py-24 ${videos.length > 0 ? 'bg-cream' : 'bg-white'}`}>
+        <section
+          className={`py-14 md:py-24 ${videos.length > 0 ? 'bg-cream' : 'bg-white'} ${
+            inWall.length === 0 ? 'md:hidden' : ''
+          }`}
+        >
           <div className={SHELL}>
             <h2 className={`${H2} mb-7 md:mb-12 md:text-center`}>{content.photosTitle || 'Last time'}</h2>
-            <PhotoWall photos={photos} />
+            <PhotoWall photos={photos} onDesktop={inWall} />
           </div>
         </section>
       )}

@@ -9,7 +9,7 @@ const SECONDS_PER_FLAG = 3
 function Flags({ codes }: { codes: string[] }) {
   return (
     <div className="flex shrink-0">
-      {codes.map((code) => (
+      {codes.map((code, i) => (
         <Image
           key={code}
           src={`/brand/flags/${code}.svg`}
@@ -17,7 +17,8 @@ function Flags({ codes }: { codes: string[] }) {
           width={36}
           height={36}
           unoptimized
-          loading="eager"
+          // Later flags load while still hidden behind the faded edge.
+          loading={i < 20 ? 'eager' : 'lazy'}
           className="mx-[7px] h-9 w-9 shrink-0 rounded-full shadow-md ring-2 ring-white/90"
         />
       ))}

@@ -6,7 +6,9 @@
  * be read. Codes are two-letter country codes; each has a round flag at
  * public/brand/flags/<code>.svg.
  *
- * These are the countries already published on the site: the homepage FAQ, plus
- * Mexico from a testimonial.
+ * Saved from Acuity on 27 December 2026.
  */
-export const savedMemberCountries = ['ES', 'FR', 'PH', 'US', 'BR', 'IT', 'GB', 'MX']
+export const savedMemberCountries =
+  'US GB DE ES IT MX IE BE NL RO FR AT BR EC SE CH IN CA HU PH TR UA CO DK PL PT AU HR VE BG FI GR AR CL IR PR ZA CY PE PY RS RU SV AL CR CZ DO EG HN KZ LB LU MK NO NZ PA SK AE BO BS BY CN DZ EE GT IL IQ IS JP KG KW LV LY MD MT MY NG NP OM PK SA SG SI SY'.split(
+    ' '
+  )

@@ -2,6 +2,11 @@
 
 ## December 28, 2026
 
+### Session — New About page
+
+- `/about` is now Rebecca's story as a personal letter with photos from events, ending in three cards. To change the photo next to the title, edit `TITLE_PHOTO` at the top of `src/app/(site)/about/page.tsx`.
+- `about-founders.webp` is no longer used but kept.
+
 ### Session — Retreats link and Study Abroad
 
 - "Retreats" in the menu and footer opens https://www.lyncretreats.com/ in the same tab. The `/retreats` pages here still work.

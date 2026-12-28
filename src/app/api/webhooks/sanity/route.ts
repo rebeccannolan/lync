@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
 
   revalidateTag('retreat', 'max')
   revalidateTag('blog', 'max')
+  revalidateTag('eventPage', 'max')
 
   return NextResponse.json({ revalidated: true, now: Date.now() })
 }

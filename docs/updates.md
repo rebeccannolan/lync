@@ -1,5 +1,13 @@
 # LYNC — Updates
 
+## December 27, 2026
+
+### Session — A page for every event
+
+- New `/events/[slug]` pages; event cards and the popup open them instead of Acuity. See `docs/event-pages.md`.
+- New Sanity types: Event Page, Event Video, Testimonial.
+- Event times now always show in Madrid time (they were showing one hour early in winter).
+
 ## April 8, 2026
 
 ### Session — Retreat page enhancements + mobile polish

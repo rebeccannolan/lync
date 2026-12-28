@@ -1,2 +1,5 @@
 export { retreat } from './retreat'
 export { blogPost } from './blogPost'
+export { eventPage } from './eventPage'
+export { eventVideo } from './eventVideo'
+export { testimonial } from './testimonial'

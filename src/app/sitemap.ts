@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/constants'
 import { resources } from '@/data/study-abroad'
 import { getRetreatSlugs, getAllBlogs } from '@/lib/sanity/fetchers'
+import { getEventPageSlugs } from '@/lib/event-pages'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
@@ -39,5 +40,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }))
 
-  return [...staticPages, ...blogEntries, ...resourceEntries, ...retreatEntries]
+  const eventEntries: MetadataRoute.Sitemap = (await getEventPageSlugs()).map((slug) => ({
+    url: `${SITE_URL}/events/${slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.8,
+  }))
+
+  return [...staticPages, ...eventEntries, ...blogEntries, ...resourceEntries, ...retreatEntries]
 }

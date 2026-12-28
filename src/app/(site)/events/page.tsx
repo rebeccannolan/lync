@@ -5,7 +5,7 @@ import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { HighlightStroke } from '@/components/ui/highlight-stroke'
 import { CtaMotionA } from '@/components/ui/cta-hover'
 import { EventsGrid } from '@/components/events/events-grid'
-import { getUpcomingEvents } from '@/lib/acuity'
+import { getLinkedEvents } from '@/lib/event-pages'
 
 export const metadata: Metadata = {
   title: 'Upcoming Events',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 }
 
 export default async function EventsPage() {
-  const events = await getUpcomingEvents()
+  const events = await getLinkedEvents()
 
   return (
     <>

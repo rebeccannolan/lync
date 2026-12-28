@@ -18,6 +18,8 @@ export interface PopupEvent {
   endsAt: string
   blurb: string
   image: string
+  /** Page on this site to open first. Without it, the popup goes straight to booking. */
+  pageUrl?: string
   bookingUrl: string
   spotsNote?: string
 }
@@ -31,6 +33,7 @@ export const popupEvents: PopupEvent[] = [
     endsAt: '2026-12-13T11:00:00+01:00',
     blurb: 'Three drinks, fresh pastries and the cutest cafés in Malasaña, with new girls in Madrid.',
     image: '/brand/COMMUNITY/social-five-girls-restaurant-booth.webp',
+    pageUrl: '/events/coffee-crawl',
     bookingUrl: 'https://lyncevents.as.me/?appointmentType=100666394',
     spotsNote: 'Only a few spots left',
   },
@@ -42,6 +45,7 @@ export const popupEvents: PopupEvent[] = [
     endsAt: '2026-12-13T13:00:00+01:00',
     blurb: 'Entry, skate rental and coffee included. Pro or total beginner, someone will always help you back up.',
     image: '/brand/COMMUNITY/social-four-girls-venue-pose.webp',
+    pageUrl: '/events/ice-skating',
     bookingUrl: 'https://lyncevents.as.me/?appointmentType=100278994',
     spotsNote: 'Only a few spots left',
   },

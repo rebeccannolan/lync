@@ -63,8 +63,9 @@ export function EventPopup() {
   const [mode, setMode] = useState<Mode>('intro')
   const [items, setItems] = useState<PopupEvent[]>([])
   const openRef = useRef(false)
-  // Retreat pages have their own newsletter popup, so this one stays off them.
-  const onRetreatPage = (usePathname() ?? '').startsWith('/retreats')
+  // The homepage and retreat pages have their own popups, so this one stays off them.
+  const pathname = usePathname() ?? ''
+  const hasOwnPopup = pathname === '/' || pathname.startsWith('/retreats')
 
   useEffect(() => {
     openRef.current = open
@@ -72,7 +73,7 @@ export function EventPopup() {
 
   // Welcome popup: a few seconds after landing, once per visitor.
   useEffect(() => {
-    if (onRetreatPage) return
+    if (hasOwnPopup) return
     const live = liveEvents()
     if (live.length === 0 || wasDismissed()) return
     const t = window.setTimeout(() => {
@@ -82,13 +83,13 @@ export function EventPopup() {
       setOpen(true)
     }, OPEN_DELAY_MS)
     return () => window.clearTimeout(t)
-  }, [onRetreatPage])
+  }, [hasOwnPopup])
 
   // "Before you go" popup: when a desktop visitor moves the mouse up to leave
   // the page (towards the tabs or address bar). Once per visitor, never after
   // they clicked Book, and never on phones (there's no reliable signal there).
   useEffect(() => {
-    if (!POPUP_PROMO_CODE || onRetreatPage) return
+    if (!POPUP_PROMO_CODE || hasOwnPopup) return
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
     if (liveEvents().length === 0 || readFlag(EXIT_KEY) || readFlag(BOOKED_KEY)) return
 
@@ -114,7 +115,7 @@ export function EventPopup() {
       window.clearTimeout(armTimer)
       document.removeEventListener('mouseout', onMouseOut)
     }
-  }, [onRetreatPage])
+  }, [hasOwnPopup])
 
   const close = useCallback(() => {
     setOpen(false)

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { WHATSAPP_URL } from '@/lib/whatsapp'
 
 const MAILERLITE_API = 'https://connect.mailerlite.com/api'
 
@@ -6,6 +7,7 @@ type Body = {
   email?: unknown
   name?: unknown
   list?: unknown
+  invite?: unknown
 }
 
 function isNonEmptyString(v: unknown): v is string {
@@ -75,5 +77,9 @@ export async function POST(req: Request) {
     )
   }
 
-  return NextResponse.json({ ok: true })
+  // The WhatsApp invite is handed out only here, after a signup that asks for it.
+  return NextResponse.json({
+    ok: true,
+    ...(body.invite === true ? { inviteUrl: WHATSAPP_URL } : {}),
+  })
 }

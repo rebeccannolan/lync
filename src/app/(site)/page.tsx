@@ -1,4 +1,5 @@
 import { HeroSection } from '@/components/home/hero'
+import { FlagStrip } from '@/components/home/flag-strip'
 import { TrustBento } from '@/components/home/trust-bento'
 import { ThisMonth } from '@/components/home/this-month'
 import { WhyLync } from '@/components/home/why-lync'
@@ -8,13 +9,23 @@ import { Testimonials } from '@/components/home/testimonials'
 import { FaqSection } from '@/components/home/faq-section'
 import { BrandStripMarquee } from '@/components/home/brand-strip-marquee'
 import { CtaSection } from '@/components/home/cta-section'
+import { MonthEventsPopup } from '@/components/home/month-events-popup'
+import { getUpcomingEvents } from '@/lib/acuity'
+import { MEMBER_COUNT } from '@/lib/community-stats'
+import { getMemberCountries } from '@/lib/member-countries'
 
-export default function Home() {
+export default async function Home() {
+  const [countries, events] = await Promise.all([
+    getMemberCountries(),
+    getUpcomingEvents(), // [] when Acuity can't be read: the popup then stays closed
+  ])
   return (
     <>
-      <HeroSection />
+      <HeroSection memberCount={MEMBER_COUNT} countryCount={countries.length}>
+        <FlagStrip countries={countries} />
+      </HeroSection>
       <BrandStripMarquee />
-      <TrustBento />
+      <TrustBento memberCount={MEMBER_COUNT} countryCount={countries.length} />
       <ThisMonth />
       <WhyLync />
       <NewsletterSection />
@@ -23,6 +34,17 @@ export default function Home() {
       <FaqSection />
       <BrandStripMarquee />
       <CtaSection />
+      <MonthEventsPopup
+        events={events.map((e) => ({
+          id: e.id,
+          title: e.title,
+          date: e.date.toISOString(),
+          price: e.price,
+          spotsLeft: e.spotsLeft,
+          image: e.image,
+          url: e.schedulingUrl ?? '/events',
+        }))}
+      />
     </>
   )
 }

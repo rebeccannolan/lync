@@ -7,6 +7,10 @@
 - `/creators` (page and application form), `/creators/brief/<id>` (the brief for one event) and `/admin/creators` (team page). How it works and what to set up: `docs/creators.md`.
 - The team password for all `/admin` pages now has a limit on wrong tries and gives a 30-day session (`src/lib/admin-auth.ts`). Everyone signs in again once.
 
+### Session — Fonts from our own site
+
+- Inter and Plus Jakarta Sans come from `public/fonts/` instead of Google Fonts. The page used to stay blank while Google did not answer. Stand-in fonts in `globals.css` have the same size, so the text does not jump.
+
 ## December 27, 2026
 
 ### Session — Ready for many sign-ups at once

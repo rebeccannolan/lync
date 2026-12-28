@@ -8,7 +8,7 @@
 
 ## Set up once
 
-1. `npm run creators:setup` with the live `DATABASE_URL` in `.env.local`. It adds the tables, changes nothing else, and refuses any database that is not the member-card one. Do this before publishing: without the tables the form says applications aren't open yet.
+1. Open `/admin/creators`, sign in and press **Finish setup** (or run `npm run creators:setup` with the live `DATABASE_URL`). It adds the tables, changes nothing else, and refuses any database that is not the member-card one. Until then the form says applications aren't open yet.
 2. `FRIENDS_RESEND_KEY` and `FRIENDS_EMAIL_FROM` (the app's own) are used for sending. Without the key the team can only copy the text.
 3. Optional: `CREATORS_NOT_YET_CODE`, a 10% code made in Acuity. Empty: the "not yet" email has no code.
 4. `FRIENDS_TEAM_EMAILS` (the app's own list) gets "New creator application".

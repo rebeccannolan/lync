@@ -1,5 +1,6 @@
 import { isAdminRequest } from '@/lib/admin-auth'
 import { creatorsMode, errorCode, NO_TABLES } from '@/lib/creators/db'
+import { setupTables } from '@/lib/creators/setup'
 import * as team from '@/lib/creators/team'
 import { json } from '@/lib/friends/http'
 import { FriendlyError } from '@/lib/friends/text'
@@ -16,6 +17,7 @@ const ACTIONS: Record<string, (body: Body) => Promise<unknown>> = {
   removeInvite: (b) => team.removeInvite(b.id),
   removeCreator: (b) => team.removeCreator(b.id),
   send: team.send,
+  setup: setupTables,
 }
 
 async function answer(req: Request, work: () => Promise<unknown>) {
@@ -25,7 +27,7 @@ async function answer(req: Request, work: () => Promise<unknown>) {
     return json(await work())
   } catch (error) {
     if (error instanceof FriendlyError) return json({ error: error.message }, 400)
-    if (errorCode(error) === NO_TABLES) return json({ error: 'The tables for this page are not there yet. Run: npm run creators:setup' }, 503)
+    if (errorCode(error) === NO_TABLES) return json({ setup: true, error: 'Almost ready: one step is left.' }, 503)
     console.error('[creators] team page:', errorCode(error) ?? (error instanceof Error ? error.name : 'unknown'))
     return json({ error: 'Something went wrong. Please try again.' }, 500)
   }

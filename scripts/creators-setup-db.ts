@@ -3,6 +3,7 @@
  *
  *   npm run creators:setup
  *
+ * The button "Finish setup" on /admin/creators does the same. *
  * Reads DATABASE_URL from the environment or .env.local. Safe to run again: it
  * only adds what is missing. It refuses any database without the member-card
  * tables, and the friends one.
@@ -12,20 +13,12 @@ import { config } from 'dotenv'
 config({ path: '.env.local', quiet: true })
 
 async function main() {
-  const { TABLES } = await import('../src/lib/creators/db')
+  const { setupTables } = await import('../src/lib/creators/setup')
   const { db } = await import('../src/lib/db')
-  const sql = db()
-  const tables = async () =>
-    (await sql`select table_name from information_schema.tables where table_schema = 'public'`).map((r) => String(r.table_name))
   try {
-    const before = await tables()
-    if (!before.includes('partners') || before.some((t) => t.startsWith('friend_'))) {
-      throw new Error('This is not the member-card database. Nothing was changed.')
-    }
-    await sql.begin((tx) => tx.unsafe(TABLES()))
-    console.log(`Ready: ${(await tables()).length - before.length} new tables. You can run this again at any time.`)
+    console.log(`Ready: ${await setupTables()} new tables. You can run this again at any time.`)
   } finally {
-    await sql.end()
+    if (process.env.DATABASE_URL) await db().end()
   }
 }
 

@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // "Finish setup" on /admin/creators reads this file on the server.
+  outputFileTracingIncludes: { '/api/admin/creators': ['./db/003-creators.sql'] },
   images: {
     localPatterns: [
       {
@@ -26,6 +28,8 @@ const nextConfig: NextConfig = {
     { source: '/blog/:path*', destination: '/events', permanent: false },
   ],
   headers: async () => [
+    // A changed font gets a new file name, so phones may keep these.
+    { source: '/fonts/:file(.+\\.woff2)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     // Member profiles and chats must never show up in a search engine.
     ...['/app', '/app/:path*', '/api/friends/:path*', '/api/admin/friends/:path*', '/admin/friends/:path*'].map((source) => ({
       source,

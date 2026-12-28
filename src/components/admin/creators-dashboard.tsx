@@ -294,6 +294,8 @@ export function CreatorsDashboard() {
   const router = useRouter()
   const [page, setPage] = useState<Overview | null>(null)
   const [error, setError] = useState('')
+  /** The tables are not there yet. */
+  const [setup, setSetup] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [draftError, setDraftError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -313,8 +315,12 @@ export function CreatorsDashboard() {
     try {
       const res = await call(API, body)
       if (!res) return null
-      const answer = (await res.json()) as T & { error?: string }
+      const answer = (await res.json()) as T & { error?: string; setup?: boolean }
       if (res.ok) return answer
+      if (answer.setup) {
+        setSetup(true)
+        return null
+      }
       onError(answer.error ?? 'Something went wrong. Please try again.')
     } catch {
       onError('That didn’t work. Are you online?')
@@ -371,7 +377,12 @@ export function CreatorsDashboard() {
       </header>
       <div className="mx-auto max-w-6xl space-y-3 px-3 pt-3 md:px-6 md:pt-4">
         <p role="alert" className={cn('sticky top-2 z-10 rounded-xl px-4 py-3 text-sm font-semibold shadow', TONES.red, !error && 'hidden')}>{error}</p>
-        {!page && !error && <Empty>Loading…</Empty>}
+        {!page && !error && !setup && <Empty>Loading…</Empty>}
+        {!page && setup && (
+          <Card title="one step left" note="This makes the place where applications are saved. It only adds what is missing and deletes nothing. Until then the form says applications aren’t open yet.">
+            <button className={BLUE} disabled={busy} onClick={async () => { setBusy(true); await act({ do: 'setup' }); setBusy(false) }}>{busy ? 'one moment…' : 'Finish setup'}</button>
+          </Card>
+        )}
         {page && (
           <>
             <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3">

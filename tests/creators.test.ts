@@ -425,6 +425,30 @@ test('the daily job deletes after 12 months, counted from her last event', async
   assert.deepEqual((await q<{ email: string }>('select email from creators order by email')).map((c) => c.email), ['fresh@example.com', 'kept@example.com'])
 })
 
+test('"Finish setup" makes the tables, only in the right database, and can be pressed twice', { skip: !LIVE }, async () => {
+  const run = (text: string) => db().unsafe(text)
+  const mine = async () => (await run(`select table_name from information_schema.tables where table_schema = 'public' and table_name like 'creator%'`)).length
+  await run('drop table if exists partners, redemptions cascade')
+  await run('drop table creator_sales, creator_payouts, creator_emails, creator_invites, creator_events, creator_screenshots, creator_sessions, creator_codes, creator_settings, creator_limits, creators')
+  const page = await team<{ setup?: boolean }>()
+  assert.deepEqual([page.status, page.setup], [503, true])
+  assert.equal((await applyWith()).status, 503)
+  assert.match((await applyWith()).error!, /aren’t open yet/)
+  assert.equal((await signIn('secret-for-tests', '8.8.8.8')).status, 200, 'signing in works before the tables exist')
+  assert.equal((await team({ do: 'setup' }, {})).status, 401)
+  assert.match((await team({ do: 'setup' })).error!, /not the member-card database/)
+  await run(readFileSync('db/schema.sql', 'utf8'))
+  await run('create table friend_x (id int)')
+  assert.match((await team({ do: 'setup' })).error!, /not the member-card database/)
+  assert.equal(await mine(), 0, 'refused means nothing was made')
+  await run('drop table friend_x')
+  assert.deepEqual((await Promise.all([team({ do: 'setup' }), team({ do: 'setup' })])).map((r) => r.status), [200, 200])
+  assert.equal(await mine(), 11)
+  assert.equal((await applyWith()).status, 200)
+  const again = await team({ do: 'setup' })
+  assert.deepEqual([again.status, again.creators.length, (await run('select 1 from partners')).length], [200, 1, 14], 'pressing again keeps everything')
+})
+
 test('emails show text as text', () => {
   const html = toHtml('a', 'hi <b>\nsee https://lyncevents.com/creators.\n\nbye')
   assert.ok(html.includes('hi &#60;b&#62;<br>see <a href="https://lyncevents.com/creators"') && !html.includes('<b>'))

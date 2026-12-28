@@ -46,7 +46,7 @@ export async function waitingList({ photos }: { photos: boolean }): Promise<Wait
          m.photo_unsure, m.new_photo_id is not null as has_photo, ${photos ? `encode(p.image, 'base64')` : 'null'} as photo,
          exists (select 1 from friend_reports r where r.closed_at is null and r.reported_email = m.email) as reported
        from friend_members m ${photos ? 'left join friend_photos p on p.id = m.new_photo_id' : ''}
-       where ${WAITING} order by m.photo_unsure, m.waiting_since nulls first, m.id limit ${photos ? 20 : 300}`),
+       where ${WAITING} order by m.photo_unsure, ${photos ? 'm.new_photo_id is null, ' : ''}m.waiting_since nulls first, m.id limit ${photos ? 20 : 300}`),
     q<{ id: string; about: string }>(`select id, about from friend_members where about <> '' and status <> 'new'`),
   ])
   return rows
@@ -102,7 +102,7 @@ const setup = (push: boolean) => [
 export async function overview() {
   const test = friendsMode() === 'test'
   const groups = groupsOn()
-  const [waiting, reports, members, emails, invites, log, helper, daily, messages, restricted, open, phones] = await Promise.all([
+  const [waiting, reports, members, emails, invites, log, helper, daily, messages, restricted, open, phones, [queue]] = await Promise.all([
     waitingList({ photos: true }),
     openReports(),
     q(`select ${PROFILE}, exists (select 1 from friend_sent s where s.key = 'once:auto:' || m.id) as auto from friend_members m where m.status = 'approved' order by m.paused_at nulls last, m.approved_at desc limit 500`),
@@ -119,9 +119,11 @@ export async function overview() {
        union all select m.id, m.first_name, g.group_slug, null from friend_group_members g join friend_members m on m.id = g.member_id where g.removed`) : [],
     groups ? openGroups() : ([] as string[]),
     pushReady(),
+    // The list above only holds the first ones.
+    q<{ all: number; photos: number }>(`select count(*)::int as all, count(*) filter (where m.new_photo_id is not null and not m.photo_unsure)::int as photos from friend_members m where ${WAITING}`),
   ])
   return {
-    waiting, reports, members, emails, invites, log, daily: daily[0] ?? null, assistant: { ready: assistantReady(), on: helper }, setup: setup(phones !== null),
+    waiting, queue, reports, members, emails, invites, log, daily: daily[0] ?? null, assistant: { ready: assistantReady(), on: helper }, setup: setup(phones !== null),
     test, access: access(), team: teamEmails(), groups, messages, restricted, open,
   }
 }

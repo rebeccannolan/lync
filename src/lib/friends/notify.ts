@@ -1,6 +1,6 @@
 import { mayUse } from './auth'
 import { friendsOn, q } from './db'
-import { firstMatchLetter, goodbyeLetter, hiLetter, matchLetter, freshLetter, newProfileLetter, reportLetter, waitingLetter, welcomeLetter } from './letters'
+import { firstMatchLetter, goodbyeLetter, hiLetter, matchLetter, freshLetter, newProfileLetter, reportLetter, waitingHiLetter, waitingLetter, welcomeLetter } from './letters'
 import { roomToday, sendEmail, sendOnce } from './mail'
 import { matches } from './matches'
 import { consentVersion, NO_BLOCK, ON_SHOW } from './members'
@@ -41,6 +41,52 @@ async function pushOnce(key: string, to: string, kind: PushKind, url: string): P
   return false
 }
 const hasPush = async (id: string) => (await pushReady()) !== null && (await q(`select 1 from friend_members m where m.id = $1 and ${HAS_PUSH}`, [id])).length > 0
+
+/** A hello waits this long before the one reminder about it. Two reminders to the same girl are this far apart too. */
+const REMIND_AFTER_DAYS = 2
+/**
+ * "Someone would love a hi back", once per hello, with the daily job. Several hellos that are due make one
+ * reminder: on her phone, else by email. "Not now" is an answer too. Hellos older than 30 days are
+ * left alone, because the "sent" lines are only kept for 60.
+ */
+export async function remindHellos(): Promise<number> {
+  if (!friendsOn()) return 0
+  // h.to_id is m, the girl who hasn't answered; w said hi. The key starts with m, to find her last reminder.
+  const due = `from friend_hellos h join friend_members m on m.id = h.to_id join friend_members w on w.id = h.from_id
+    where h.kind = 'hi' and h.created_at between now() - interval '30 days' and now() - interval '${REMIND_AFTER_DAYS} days'
+      and ${ON_SHOW} and ${mayUse()} and m.consent_version = $1 and ${ON_SHOW.replaceAll('m.', 'w.')}
+      and not exists (select 1 from friend_hellos a where a.from_id = m.id and a.to_id = w.id)
+      and not exists (select 1 from friend_blocks b where (b.blocker_id = m.id and b.blocked_id = w.id) or (b.blocker_id = w.id and b.blocked_id = m.id))
+      and not ${sentLine(`'hi-again:' || m.id || ':' || w.id`)}`
+  const girls = await q<Reader & { wants: boolean }>(
+    `select distinct ${READER}, m.mail_hi as wants ${due}
+       and not exists (select 1 from friend_sent s where s.key like 'hi-again:' || m.id || ':%' and s.created_at > now() - interval '${REMIND_AFTER_DAYS * 24 - 4} hours')
+     order by m.id`, [consentVersion()]
+  )
+  let sent = 0
+  let failed = 0
+  for (const girl of girls) {
+    const claimed = await q<{ key: string }>(
+      `insert into friend_sent (key) select 'hi-again:' || m.id || ':' || w.id ${due} and m.id = $2 on conflict do nothing returning key`, [consentVersion(), girl.id]
+    )
+    if (!claimed.length) continue
+    let told = false
+    try {
+      told = await push(girl.id, 'waiting', '/app')
+      if (!told && girl.wants && failed < 5 && (await roomToday())) {
+        await sendEmail(girl.email, waitingHiLetter(girl, claimed.length), claimed.map((c) => c.key).sort()[0])
+        told = true
+      }
+      if (told) failed = 0
+    } catch (error) {
+      failed++
+      console.error('[friends] reminder about a hello failed:', error instanceof Error ? error.message : 'unknown')
+    }
+    if (told) sent++
+    else await q('delete from friend_sent where key = any($1)', [claimed.map((c) => c.key)]) // tomorrow again
+  }
+  return sent
+}
 
 /** An open chat looks for new messages every 6 seconds (chats/[id]/page.tsx). */
 const LOOKING_MS = 10_000
@@ -237,7 +283,7 @@ const TEAM_TOLD = 'team-told'
 
 /**
  * "New profile to check", when one started waiting since the last email about it.
- * Every two hours at most, and never when today's emails are nearly used up.
+ * Every half hour at most, and never when today's emails are nearly used up.
  */
 export async function tellTeam(): Promise<number> {
   const team = teamEmails()
@@ -246,7 +292,7 @@ export async function tellTeam(): Promise<number> {
   const claimed = await q(
     `insert into friend_sent (key) select $1 where exists (select 1 from friend_members m where m.status = 'pending'
          and m.waiting_since > coalesce((select created_at from friend_sent where key = $1), '-infinity'))
-     on conflict (key) do update set created_at = now() where friend_sent.created_at < now() - interval '2 hours' returning key`,
+     on conflict (key) do update set created_at = now() where friend_sent.created_at < now() - interval '30 minutes' returning key`,
     [TEAM_TOLD]
   )
   if (!claimed.length) return 0

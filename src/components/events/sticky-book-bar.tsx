@@ -1,15 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 interface StickyBookBarProps {
-  href: string
+  /** The price, or "Sold out". */
   price: string
   when: string
+  /** The same button as in the booking box. */
+  children: ReactNode
 }
 
-/** Below 1024 px: the Book button slides in while the one in the booking box is out of view. */
-export function StickyBookBar({ href, price, when }: StickyBookBarProps) {
+/** Below 1024 px: the button slides in while the one in the booking box is out of view. */
+export function StickyBookBar({ price, when, children }: StickyBookBarProps) {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -41,14 +43,7 @@ export function StickyBookBar({ href, price, when }: StickyBookBarProps) {
           <span className="block text-lg font-bold text-dark">{price}</span>
           {when}
         </p>
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#3a78da] to-lync-dark px-6 py-3 text-base font-semibold text-white shadow-sm"
-        >
-          Book my spot
-        </a>
+        {children}
       </div>
     </div>
   )

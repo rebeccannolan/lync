@@ -66,12 +66,19 @@ export function BringItBack({ favourites }: { favourites: PastFavourite[] }) {
   )
 }
 
-function WishDialog({
+export function WishDialog({
   name,
+  wish = name,
+  text = "Leave your email and we'll tell you when it's back.",
   onClose,
   ...form
 }: {
   name: string
+  /** What is saved with her email. */
+  wish?: string
+  text?: string
+  /** Words on the send button. */
+  action?: string
   email: string
   onEmail: (email: string) => void
   onSent: () => void
@@ -108,8 +115,8 @@ function WishDialog({
         >
           {name}
         </h3>
-        <p className="mb-5 text-muted">Leave your email and we&apos;ll tell you when it&apos;s back.</p>
-        <WishForm wish={name} {...form} />
+        <p className="mb-5 text-muted">{text}</p>
+        <WishForm wish={wish} {...form} />
       </div>
     </dialog>
   )
@@ -117,12 +124,14 @@ function WishDialog({
 
 function WishForm({
   wish,
+  action = wish ? 'I want this' : 'Send my idea',
   email,
   onEmail,
   onSent,
 }: {
   /** A past event. Without it the form asks for an idea. */
   wish?: string
+  action?: string
   email: string
   onEmail: (email: string) => void
   onSent?: () => void
@@ -205,7 +214,7 @@ function WishForm({
         </a>
       </p>
       <button type="submit" disabled={status === 'sending'} className={BUTTON}>
-        {status === 'sending' ? 'Sending…' : wish ? 'I want this' : 'Send my idea'}
+        {status === 'sending' ? 'Sending…' : action}
       </button>
     </form>
   )

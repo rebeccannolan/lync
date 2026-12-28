@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { IntroVideo } from '@/components/home/intro-video'
 import { JoinButton } from '@/components/ui/join-button'
-import { PILL_WHITE, SHELL } from '@/components/ui/pill'
+import { PILL_LINE, PILL_WHITE, SHELL } from '@/components/ui/pill'
 import { heroCopy } from '@/data/hero'
 import { EVENT_RATING, MEMBER_COUNT, plus, roundedPlus } from '@/lib/community-stats'
 
@@ -24,11 +24,14 @@ export function HeroSection({ countryCount, month }: { countryCount: number; mon
             <Link href="/events" className={PILL_WHITE}>
               {month ? `See ${month} events` : 'See all events'}
             </Link>
-            <span className="hidden lg:block">
-              <JoinButton>Join the WhatsApp</JoinButton>
-            </span>
+            <Link href="/app" className={PILL_LINE}>
+              Find friends in the app
+            </Link>
           </div>
-          <ul className="mt-7 hidden flex-wrap gap-x-[34px] gap-y-2 text-[15px] font-semibold lg:flex">
+          <JoinButton className="mt-2 -ml-2 min-h-11 cursor-pointer rounded-full px-2 text-[15px] font-semibold underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-white">
+            or join the WhatsApp group
+          </JoinButton>
+          <ul className="mt-5 hidden flex-wrap gap-x-[34px] gap-y-2 text-[15px] font-semibold lg:flex">
             <li>{plus(MEMBER_COUNT)} members</li>
             <li>
               <span aria-hidden>★ </span>

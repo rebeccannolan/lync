@@ -27,7 +27,8 @@ export function MatchCard({ pick: { card, reasons } }: { pick: Pick }) {
     const result = await answer(card.id, kind)
     setBusy(false)
     if (result.error !== undefined) return setError(result.error)
-    start(() => router.refresh())
+    // She had said hi already, so their chat is open now.
+    start(() => (result.data ? router.push(`/app/chats/${result.data}`) : router.refresh()))
   }
 
   return (

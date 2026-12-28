@@ -102,6 +102,19 @@ export const hiLetter = (to: To, from: string) =>
     subject: `${from} said hi 👋`, title: `${from} said hi!`, lines: [`Hi ${to.name}, ${from} would like to meet you. Have a look at her profile. If you say hi back, your chat opens.`],
     button: open('See who said hi'), why: MEMBER, off: { kind: 'hi', token: to.token },
   })
+/** One reminder. No names: she sees who it is in the app. */
+export const waitingHiLetter = (to: To, count: number) => {
+  const one = count === 1
+  return letter({
+    subject: 'Someone would love a hi back 👋', title: one ? 'A girl is waiting for your hi' : 'Some girls are waiting for your hi',
+    preview: 'One tap and your chat opens.',
+    lines: [
+      `Hi ${to.name}! ${one ? 'A girl in Madrid said hi to you and hasn’t' : `${count} girls in Madrid said hi to you and haven’t`} heard back yet. Say hi back and your chat opens. A coffee is an easy first plan.`,
+      'Not now? That’s okay too. We only remind you once.',
+    ],
+    button: open('Say hi back'), why: MEMBER, off: { kind: 'hi', token: to.token },
+  })
+}
 export const matchLetter = (to: To, from: string, chat: string) =>
   letter({
     subject: `You and ${from} both said hi 🎉`, title: 'You both said hi!', lines: [`Hi ${to.name}, your chat with ${from} is open. Who writes first?`],
@@ -136,7 +149,7 @@ export const reportLetter = (urgent: boolean, reason: string) =>
 export const newProfileLetter = () =>
   letter({
     subject: 'New profile to check', title: 'New profile to check', lines: ['Someone sent in her profile and is waiting for your yes. There may be more than one by now.'],
-    button: { label: 'Check it now', href: `${TEAM_PAGE}/check` }, why: `${TEAM} We send this once every two hours at most.`,
+    button: { label: 'Check it now', href: `${TEAM_PAGE}/check` }, why: `${TEAM} We send this once every 30 minutes at most.`,
   })
 export const waitingLetter = (count: number) =>
   letter({

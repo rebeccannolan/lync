@@ -29,6 +29,30 @@ export function cleanEmail(input: unknown): string {
   return email
 }
 
+// ── Limits per network ──────────────────────────────────────
+
+/**
+ * A university, a café or a mobile provider can put hundreds of girls behind one address, so for
+ * members the network limits are wide and only stop machines. What protects an inbox and a code
+ * are the limits per email: 5 codes an hour, 20 a day, and 5 guesses per code.
+ */
+const PER_NETWORK = {
+  member: { codesPerHour: 300, codesPerDay: 1000, triesPerHour: 600 },
+  team: { codesPerHour: 20, codesPerDay: 100, triesPerHour: 40 },
+}
+const PER_EMAIL = { codesPerHour: 5, codesPerDay: 20 }
+const BUSY_NETWORK = 'Lots of people are signing in on this wifi or network right now. Try with your mobile data, or again in an hour.'
+
+/** One home or phone gets a whole block of IPv6 addresses, so those count by their first half. */
+export function networkOf(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip.replace(/^::ffff:/i, '')
+  const [start, end] = ip.toLowerCase().split('::')
+  const left = start ? start.split(':') : []
+  const right = end ? end.split(':') : []
+  const groups = end === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right]
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')
+}
+
 // ── Codes, the same for members and team ────────────────────
 
 type Purpose = 'member' | 'team'
@@ -44,8 +68,13 @@ export const atOnce: Later = (work) => work()
 export async function sendCode(purpose: Purpose, emailInput: unknown, ip: string, allowed: (email: string) => Promise<boolean>, later: Later = atOnce) {
   const email = cleanEmail(emailInput)
   const team = purpose === 'team' ? 'team-' : ''
-  await limit(`${team}code-ip:${hash(ip)}`, 20, 60)
-  await limit(`${team}code:${hash(email)}`, 5, 60)
+  const most = PER_NETWORK[purpose]
+  const network = hash(networkOf(ip))
+  // Her own limit first, so one girl who keeps asking doesn't use up the network for the others.
+  await limit(`${team}code:${hash(email)}`, PER_EMAIL.codesPerHour, 60)
+  await limit(`${team}code:${hash(email)}`, PER_EMAIL.codesPerDay, 24 * 60, 'That’s a lot of codes for one day. Please try again tomorrow.')
+  await limit(`${team}code-ip:${network}`, most.codesPerHour, 60, BUSY_NETWORK)
+  await limit(`${team}code-ip:${network}`, most.codesPerDay, 24 * 60, BUSY_NETWORK)
   await mailMustWork()
   await later(async () => {
     if (!(await allowed(email))) return
@@ -65,7 +94,7 @@ export async function sendCode(purpose: Purpose, emailInput: unknown, ip: string
 /** Throws unless the code is right. Each code works once and dies after five wrong tries. */
 export async function spendCode(purpose: Purpose, emailInput: unknown, codeInput: unknown, ip: string): Promise<string> {
   const email = cleanEmail(emailInput)
-  await limit(`${purpose === 'team' ? 'team-' : ''}verify-ip:${hash(ip)}`, 40, 60)
+  await limit(`${purpose === 'team' ? 'team-' : ''}verify-ip:${hash(networkOf(ip))}`, PER_NETWORK[purpose].triesPerHour, 60, BUSY_NETWORK)
   const wrong = new FriendlyError('That code isn’t right, or it has expired.')
   // Counting the try and reading the code happen in one step, so parallel guesses all count.
   const [row] = await q<{ code_hash: string }>(

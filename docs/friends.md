@@ -40,6 +40,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 | `MAILERLITE_API_KEY`, `ACUITY_USER_ID`, `ACUITY_API_KEY` | Already there for the site. Read only here, to look up new girls |
 | `FRIENDS_EMAIL_FROM` | Optional. Default `LYNC <hello@lyncevents.com>` |
 | `FRIENDS_WELCOME_CODE` | Optional. The discount code in the welcome email. Empty = no line about it. That it works once per girl and not for trips is set at the booking system |
+| `FRIENDS_DAILY_EMAILS` | Optional. Emails that can wait stop after this many in 24 hours. Empty = 1500 |
 | `FRIENDS_ASSISTANT_KEY` | Optional. Empty = the assistant can do nothing |
 | `FRIENDS_GROUPS` | Leave empty. `on` brings back group chats |
 
@@ -71,6 +72,8 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
   (`stay-signed-in.tsx`, `api/friends/session`). It doesn't depend on a secret, a deploy or an internet address. Never rename the cookie.
 - Browsers inside Instagram, WhatsApp and so on, and the iPhone home screen app, each have their own memory, so she signs in once in each.
   `browser.ts` finds out where she is and the sign-in screen gives a tip.
+- A hello without an answer after two days: one reminder with the daily job (`remindHellos`), on her phone or else by email, about all
+  hellos that are due. Never twice for the same hello, two days apart per girl. "Not now" counts as an answer. The email follows her "says hi" switch.
 - Notifications (web push) show only with both `FRIENDS_PUSH_*` keys and the table `friend_push` (`npm run friends:setup`). Until then nothing
   about them is visible and everything goes by email. A push the phone's service accepted replaces the email about a hi, an open chat or a
   repeat match; the code, the welcome and the first match are always emailed too. "Accepted" is all we can know, not that she saw it.
@@ -84,7 +87,9 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 - First match email: once per girl, ever (`once:first:<id>`), in place of the "new matches" one. It goes out when the team
   approves someone, to her (as one extra line in the welcome email) and to girls still waiting; the daily job catches the rest.
   Not to a girl who already saw her first match in the app. It never says who the other girl is or where she lives.
-- Resend sends 100 emails a day. Match emails stop at 60 in 24 hours (`CAN_WAIT_UNTIL` in `mail.ts`), so sign-in codes always fit.
+- Resend Pro sends 50,000 emails a month. Emails that can wait stop at 1,500 in 24 hours (`FRIENDS_DAILY_EMAILS`), so sign-in codes always fit.
+- Limits for codes (`auth.ts`): 5 an hour and 20 a day per email; 300 an hour and 1,000 a day per network, because a campus, a café or a mobile
+  provider shares one address; 600 tries an hour per network. The team's own login keeps its tight limits.
 
 - Matches: two straight away and a new one after each answer, saved in `friend_picks`. Free: three new girls in any 7 days,
   "Not now" and hellos in Browse included. Never limited: saying hi back, open chats, blocking, reporting, deleting.
@@ -123,7 +128,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
   reported girl. It can't refuse, remove, close or read chats. Its key is not the team login; daily limits and a switch on the
   team page. What girls write is never an instruction.
 - Every report emails the team; safety, threats, under 18 and harassment are marked urgent by fixed rules on the server.
-- A profile that starts waiting: "New profile to check" to the team, every two hours at most. One that comes in between is told after
+- A profile that starts waiting: "New profile to check" to the team, every 30 minutes at most. One that comes in between is told after
   that, when a waiting girl opens the app, or with the daily job.
 - Resend says the day's emails are used up: the sign-in screen says to try again tomorrow, the same for every email. We try again after an hour.
 - Waiting for more than 24 hours: one reminder to the team, with the daily job.

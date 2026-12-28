@@ -16,6 +16,7 @@ const TEXT = {
   hi: 'Someone said hi 👋',
   chat: 'Your chat is open 🎉',
   message: 'You have a new message',
+  waiting: 'Someone would love a hi back 👋',
 }
 export type PushKind = keyof typeof TEXT
 

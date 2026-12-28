@@ -13,6 +13,8 @@ export function fakeWorld() {
     resend: 200,
     /** Resend's reason for a 429. */
     why: 'daily_quota_exceeded',
+    /** How often it says "too many in one second" before it works. */
+    busy: 1,
     subscribers: {} as Record<string, object>,
     bookings: {} as Record<string, object[]>,
     mailerlite: 200,
@@ -21,7 +23,7 @@ export function fakeWorld() {
     /** What the push service answers. */
     push: 201,
     reset() {
-      Object.assign(world, { mails: [], strangers: [], resend: 200, why: 'daily_quota_exceeded', subscribers: {}, bookings: {}, mailerlite: 200, acuity: 200, pushes: [], push: 201 })
+      Object.assign(world, { mails: [], strangers: [], resend: 200, busy: 1, why: 'daily_quota_exceeded', subscribers: {}, bookings: {}, mailerlite: 200, acuity: 200, pushes: [], push: 201 })
     },
   }
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -30,7 +32,7 @@ export function fakeWorld() {
     const headers = new Headers(init?.headers)
     if (url.href === 'https://api.resend.com/emails') {
       if (world.resend === 429 && world.why === 'rate_limit_exceeded') {
-        world.resend = 200 // only that second was full
+        if (--world.busy <= 0) world.resend = 200 // only these seconds were full
         return reply({ name: world.why }, 429)
       }
       if (world.resend !== 200) return reply(world.resend === 429 ? { name: world.why } : {}, world.resend)

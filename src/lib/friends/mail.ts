@@ -7,17 +7,20 @@ import { FriendlyError } from './text'
 const from = () => process.env.FRIENDS_EMAIL_FROM?.trim() || 'LYNC <hello@lyncevents.com>'
 
 /**
- * Resend's free plan sends 100 emails a day, and without a sign-in code nobody
- * gets in. So emails that can wait stop here, and go out the next day.
+ * The Resend plan has 50,000 emails a month, and without a sign-in code nobody gets
+ * in. So emails that can wait stop after this many in 24 hours, and go out the next day.
  */
-export const CAN_WAIT_UNTIL = 60
+export const dailyEmails = () => {
+  const set = process.env.FRIENDS_DAILY_EMAILS?.trim() ?? ''
+  return /^\d{1,6}$/.test(set) ? Number(set) : 1500
+}
 const hour = () => Math.floor(Date.now() / 3_600_000)
 const countOne = () =>
   q(`insert into friend_limits (key, bucket) values ('mails/60', $1) on conflict (key, bucket) do update set count = friend_limits.count + 1`, [hour()])
 /** False once the last 24 hours had so many emails that the rest is kept for codes. */
 export async function roomToday(): Promise<boolean> {
   const [{ sent }] = await q<{ sent: number }>(`select coalesce(sum(count), 0)::int as sent from friend_limits where key = 'mails/60' and bucket > $1::bigint - 24`, [hour()])
-  return sent < CAN_WAIT_UNTIL
+  return sent < dailyEmails()
 }
 
 /** Resend said today's emails are used up. We ask it again after an hour at most, or it would never clear. */
@@ -56,15 +59,15 @@ export async function sendEmail(to: string, letter: Letter, key?: string) {
     signal: AbortSignal.timeout(10_000),
   })
   let res = await send()
-  if (res.status === 429) {
-    // Either too many in one second (try once more), or the day's or month's amount is used up.
+  for (const wait of BUSY_WAITS_MS) {
+    if (res.status !== 429) break
+    // Either the day's or month's amount is used up, or too many in one second: then a moment later, not all together.
     if (/quota/.test(await reason(res))) {
       await noteFull()
       throw new Error('Resend: no emails left today')
     }
-    await new Promise((done) => setTimeout(done, 1200))
+    await new Promise((done) => setTimeout(done, wait * (0.5 + Math.random())))
     res = await send()
-    if (res.status === 429 && /quota/.test(await reason(res))) await noteFull()
   }
   // 409: Resend already has an email with this key, from a try whose answer never reached us.
   if (key && res.status === 409) return
@@ -73,6 +76,8 @@ export async function sendEmail(to: string, letter: Letter, key?: string) {
   await countOne().catch(() => {}) // it is out: a failed count must not make us send it again
 }
 
+/** When many girls ask for a code in the same second. About ten seconds in all. */
+const BUSY_WAITS_MS = [600, 1200, 2400, 4800]
 const reason = async (res: Response) => String(((await res.json().catch(() => null)) as { name?: unknown } | null)?.name ?? '')
 
 /** Sends an email that must never go out twice. True when it was sent now. */

@@ -2,6 +2,10 @@
 
 ## December 28, 2026
 
+### Session — Housing
+
+- The tab "Find an Apartment" is now "Housing". The address stays `/find-an-apartment`. New headline, a line under it, and a new page title. The line says "verified", not "safe": the partner checks photos, address and landlord papers from a distance, and does not mention visits.
+
 ### Session — Creator program
 
 - `/creators` (page and application form), `/creators/brief/<id>` (the brief for one event) and `/admin/creators` (team page). How it works and what to set up: `docs/creators.md`.

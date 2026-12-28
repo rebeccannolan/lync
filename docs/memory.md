@@ -29,7 +29,7 @@
 | Retreats listing | ✅ done | Extended horizontal cards (hero image + content), mobile optimized |
 | Retreats detail | ✅ done | Full content page: hero, intro, bento grid, daily schedule (emoji+time strip), 7-day programme (3-col grid with emoji+bullet highlights), founder story, inclusions, pricing, sticky CTA bar, bottom CTA |
 | About | ✅ done | Founders photo + story, responsive grid |
-| Find an Apartment (was Accommodations) | ✅ done | `/find-an-apartment`, Student Housing Abroad embed; `/accommodations` redirects |
+| Housing (was Find an Apartment, Accommodations) | ✅ done | `/find-an-apartment`, Student Housing Abroad embed; `/accommodations` redirects |
 | Study Abroad | ✅ done | Tabs (Services/Resources/Consultation), fan cards on desktop |
 | Blog | ✅ done | Blog list + individual articles, 3-column grid |
 | Guides | ✅ done | Alternating image/content layout |

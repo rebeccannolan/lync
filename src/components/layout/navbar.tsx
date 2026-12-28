@@ -57,7 +57,7 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
   const links: { href: string; label: string; menu?: MenuId }[] = [
     { href: '/events', label: 'Events', menu: 'events' },
     { href: '/guides', label: 'Guides', menu: 'guides' },
-    { href: '/find-an-apartment', label: 'Find an Apartment' },
+    { href: '/find-an-apartment', label: 'Housing' },
     { href: RETREATS_URL, label: 'Retreats' },
     { href: '/app', label: 'Find friends' },
     { href: '/about', label: 'About' },

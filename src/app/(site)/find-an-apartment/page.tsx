@@ -7,16 +7,16 @@ import { starterPack } from '@/data/guides'
 import { areas, HOUSING_URL } from '@/data/housing'
 
 export const metadata: Metadata = {
-  title: 'Find an Apartment in Madrid',
+  title: 'Student housing in Madrid',
   description:
-    'Find an apartment in Madrid with our partner Student Housing Abroad: verified student housing, with $50 off your booking fee for the LYNC community.',
+    'Find your home in Madrid before you land. Verified student homes you can book online with our partner Student Housing Abroad, with $50 off the booking fee through LYNC.',
   openGraph: {
     images: [{ url: '/brand/SHA/madrid.webp', alt: 'Madrid' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Find an Apartment in Madrid | LYNC',
-    description: 'Verified student housing in Madrid and across Europe, with $50 off your booking fee for the LYNC community.',
+    title: 'Student housing in Madrid | LYNC',
+    description: 'Find your home in Madrid before you land. Verified student homes you can book online, with $50 off the booking fee through LYNC.',
     images: [{ url: '/brand/SHA/madrid.webp', alt: 'Madrid' }],
   },
 }
@@ -36,8 +36,13 @@ export default function FindAnApartmentPage() {
         <div className={`${SHELL} relative pt-28 pb-9 lg:pb-11`}>
           <h1 className="headline max-w-[360px] text-[52px] lg:max-w-none lg:text-[96px]">
             find your home <br className="hidden lg:block" />
-            before you land
+            in madrid <br className="lg:hidden" />
+            before you&nbsp;land
           </h1>
+          <p className="mt-4 max-w-[340px] text-lg font-semibold lg:max-w-none lg:text-xl">
+            verified student homes you can book online. <br className="hidden lg:block" />
+            get $50 off the booking fee through lync.
+          </p>
           <a href={HOUSING_URL} target="_blank" rel="noopener noreferrer sponsored" className={`${PILL_WHITE} mt-6`}>
             See Madrid apartments
           </a>

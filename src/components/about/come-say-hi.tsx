@@ -10,7 +10,7 @@ const cards = [
   { label: 'See the events', image: '/brand/EVENTS/back/salsa-bachata.webp', position: 'object-[50%_20%]', href: '/events' },
   // No link: opens the WhatsApp sheet (email first, then the invite).
   { label: 'Join the WhatsApp group', image: '/brand/EVENTS/back/movie-night.webp', position: 'object-center' },
-  { label: 'Find an apartment', image: '/brand/SHA/madrid.webp', position: 'object-center', href: '/find-an-apartment' },
+  { label: 'Housing', image: '/brand/SHA/madrid.webp', position: 'object-center', href: '/find-an-apartment' },
 ]
 
 const CARD =

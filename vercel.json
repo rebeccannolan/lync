@@ -6,6 +6,10 @@
     {
       "path": "/api/cron/friends",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/creators",
+      "schedule": "30 7 * * *"
     }
   ]
 }

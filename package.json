@@ -9,7 +9,9 @@
     "lint": "eslint src/",
     "test": "tsx --test tests/*.test.ts",
     "friends:seed": "tsx scripts/friends-seed.ts",
-    "friends:setup": "tsx scripts/friends-setup-db.ts"
+    "friends:setup": "tsx scripts/friends-setup-db.ts",
+    "creators:seed": "tsx scripts/creators-seed.ts",
+    "creators:setup": "tsx scripts/creators-setup-db.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",

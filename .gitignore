@@ -50,3 +50,6 @@ drafts/
 
 # "Friends" area: local test database (made-up profiles)
 .friends-test/
+
+# Creator program: local test database (made-up girls)
+.creators-test/

@@ -105,6 +105,27 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
+      <LegalSection id="creators" title="The creator program">
+        <p>
+          <strong>When you apply.</strong> We save your name, email, TikTok and Instagram names, the video
+          you send us, your neighborhood, and the screenshot of your stats if you add one. We also save that
+          you are 18 or older and that you agreed. We look at your public videos ourselves and write down
+          your usual views, likes and comments, and how often you post. We use this to choose who we invite
+          and to write to you about the program. Nothing of it is shown on the website. A person decides, not
+          a computer. Legal reason: your consent, which you can take back at any time.
+        </p>
+        <p>
+          <strong>When you come to an event as a creator.</strong> We save which event you were invited to,
+          when your video is due, the link to it, how many stories you posted and the emails we sent you.
+          Legal reason: our agreement with you.
+        </p>
+        <p>
+          <strong>How long.</strong> We delete all of it <Fill field="keepCreators" /> after you applied, or{' '}
+          <Fill field="keepCreators" /> after the last event you were invited to. Want it gone sooner? Write
+          to {contact}. To stop spam, we also keep a scrambled version of your IP address and email for two days.
+        </p>
+      </LegalSection>
+
       {metaPixelOn && (
         <LegalSection id="meta" title="Meta ads">
           <p>
@@ -137,11 +158,12 @@ export default function PrivacyPage() {
           <li><strong>MailerLite</strong>: our email list and newsletters.</li>
           <li><strong>Acuity Scheduling</strong>, part of Squarespace: event bookings.</li>
           <li><strong>Stripe</strong>: payments for memberships and retreats.</li>
+          <li><strong>Resend</strong>: sends our emails to creators.</li>
           <li><strong>Vercel</strong>: runs this website and counts visits.</li>
           {metaPixelOn && (
             <li><strong>Meta</strong> (Facebook and Instagram): our ads, only if you accept marketing cookies.</li>
           )}
-          <li><strong>Our database</strong>, for member card scans: <Fill field="databaseHost" />.</li>
+          <li><strong>Our database</strong>, for member card scans and the creator program: <Fill field="databaseHost" />.</li>
           <li>
             <strong>WhatsApp</strong>: our group chat. WhatsApp Ireland Limited runs it under its own
             privacy policy.
@@ -165,7 +187,7 @@ export default function PrivacyPage() {
       <LegalSection title="Data outside the EU">
         <p>
           Some of these companies are in the United States or may use your data there. Vercel,
-          Squarespace and Stripe say they follow the EU-U.S. Data Privacy Framework, which the European
+          Squarespace, Stripe and Resend say they follow the EU-U.S. Data Privacy Framework, which the European
           Commission accepts as protection for this data. MailerLite says it stores its data in the EU,
           and uses the European Commission’s standard contract clauses when data goes to a country
           without that kind of approval. Write to us if you want to know more.
@@ -178,6 +200,9 @@ export default function PrivacyPage() {
           <li>Event bookings: <Fill field="keepBookings" />.</li>
           <li>Payments and invoices: as long as tax and accounting law requires.</li>
           <li>Member card scans: <Fill field="keepMemberScans" />.</li>
+          <li>
+            Creator program: <Fill field="keepCreators" /> after you applied or after your last event with us.
+          </li>
           <li>Event photos and videos: until you ask us to remove them.</li>
         </ul>
       </LegalSection>

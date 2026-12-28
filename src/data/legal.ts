@@ -18,6 +18,8 @@ const details = {
   minimumAge: '18',
   keepBookings: '2 years',
   keepMemberScans: '1 year',
+  /** The daily job really deletes after this long: KEEP_MONTHS in src/lib/creators/rules.ts. */
+  keepCreators: '12 months',
   /** Only shown once texts are switched on. */
   keepTexts: null,
 } satisfies Record<string, string | null>
@@ -34,6 +36,7 @@ export const LEGAL_LABELS: Record<LegalField, string> = {
   minimumAge: 'minimum age',
   keepBookings: 'how long',
   keepMemberScans: 'how long',
+  keepCreators: 'how long',
   keepTexts: 'how long',
 }
 

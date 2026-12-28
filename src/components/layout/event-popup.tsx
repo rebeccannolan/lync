@@ -65,7 +65,8 @@ export function EventPopup() {
   const openRef = useRef(false)
   // The homepage and retreat pages have their own popups, so this one stays off them.
   const pathname = usePathname() ?? ''
-  const hasOwnPopup = pathname === '/' || pathname.startsWith('/retreats')
+  // Creators are filling in a form or reading their brief: no ads there either.
+  const hasOwnPopup = pathname === '/' || /^\/(retreats|creators)/.test(pathname)
 
   useEffect(() => {
     openRef.current = open

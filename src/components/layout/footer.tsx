@@ -98,6 +98,7 @@ export function Footer() {
                 <ul className="space-y-2">
                   {[
                     { href: '/quiz', label: 'Sign Up' },
+                    { href: '/creators', label: 'Creators' },
                     { href: 'https://www.instagram.com/lyncevents/', label: 'Instagram', external: true },
                     { href: 'https://www.tiktok.com/@lyncevents', label: 'TikTok', external: true },
                   ].map((link) => (

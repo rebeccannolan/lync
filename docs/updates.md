@@ -1,5 +1,11 @@
 # LYNC — Updates
 
+## December 28, 2026
+
+### Session — Creator program
+
+- `/creators` (page and application form), `/creators/brief/<id>` (the brief for one event) and `/admin/creators` (team page). How it works and what to set up: `docs/creators.md`.
+
 ## December 27, 2026
 
 ### Session — Discount code in the welcome email

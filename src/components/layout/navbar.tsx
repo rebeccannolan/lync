@@ -21,7 +21,7 @@ const navShellTransition =
 const DESKTOP_LINK_PAD =
   'rounded-full px-1.5 py-1 xl:px-2 transition-[color,text-decoration-color] duration-150'
 
-const HERO_PAGES = ['/', '/find-an-apartment', '/membership', '/booked']
+const HERO_PAGES = ['/', '/find-an-apartment', '/membership', '/booked', '/creators']
 
 export function Navbar({ eventDates }: { eventDates: string[] }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -49,8 +49,8 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
   const dark = scrolled || !isHeroNav || menu.open !== null
   /** Retreat pages show the frosted bar from the start, so it reads over the photo hero */
   const isRetreatPage = pathname === '/retreats' || pathname.startsWith('/retreats/')
-  /** Same for the page of a single event */
-  const isEventPage = pathname.startsWith('/events/')
+  /** Same for the page of a single event, and a creator's brief */
+  const isEventPage = pathname.startsWith('/events/') || pathname.startsWith('/creators/')
   /** Show white container only after scrolling, except on retreat and event pages or with a menu open */
   const showContainer = scrolled || menu.open !== null || isRetreatPage || isEventPage
 

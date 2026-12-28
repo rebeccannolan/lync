@@ -47,3 +47,9 @@
 - **Decision:** Partner scans of member cards are logged in a Postgres database (Neon, attached to Rebecca's Vercel project as `DATABASE_URL`). Schema and partner seed live in `db/schema.sql`; Rebecca reads the log at `/admin/scans`. Partners are identified by a per-partner PIN stored in a cookie on the staff phone.
 - **Rationale:** Rebecca asked for a real database behind her own dashboard rather than Airtable. This is the first data the site writes itself, which ADR-002 deferred until there was a need.
 - **Consequences:** Partners (name, category, deal, optional online code, visibility) live only in the `partners` table. Rebecca adds or hides them at `/admin/scans`; the membership page reads them (revalidated on change) and online codes show only on active members' card pages. Schema changes go in numbered files under `db/` and are run once in the Vercel Storage Query tab.
+
+## ADR-009: Creator program in the member-card database
+- **Date:** December 28, 2026
+- **Decision:** Applications, invitations and screenshots live in `creator_*` tables in the member-card Postgres (`DATABASE_URL`), made by `db/003-creators.sql`. The team page uses the shared admin password, like `/admin/scans`.
+- **Rationale:** No new service or bill, and the Find your girls database stays only for its members. Screenshots sit in the database because file storage would need its own private access rules.
+- **Consequences:** Everything about a girl is deleted after 12 months by `/api/cron/creators`. Payment lines (step 2) stay without her name.

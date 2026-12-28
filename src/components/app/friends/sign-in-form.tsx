@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { askForCode, signIn } from '@/lib/friends/actions'
-import { card, ErrorText, field, primary } from './ui'
+import { card, ErrorText, field, primary, secondary } from './ui'
 
 /** `early`: only invited emails get a code, and the text says so without telling who is. */
 export function SignInForm({ test, early }: { test?: boolean; early?: boolean }) {
@@ -33,8 +33,11 @@ export function SignInForm({ test, early }: { test?: boolean; early?: boolean })
           <>
             <label htmlFor="code" className="block font-display text-2xl font-semibold uppercase">Check your email</label>
             <p className="text-[15px] text-dark/75">
-              {early ? 'If this email is invited, a 6-digit code is on its way to ' : 'We sent a 6-digit code to '}
-              <span className="font-semibold break-all text-dark">{sentTo}</span>. Not there in a minute? Look in spam.
+              {early ? (
+                <>If <span className="font-semibold break-all text-dark">{sentTo}</span> is on our early list, a 6-digit code arrives within a minute. Not there? Look in spam.</>
+              ) : (
+                <>We sent a 6-digit code to <span className="font-semibold break-all text-dark">{sentTo}</span>. Not there in a minute? Look in spam.</>
+              )}
             </p>
             <input
               key="code" id="code" className={`${field} text-center text-2xl font-semibold tracking-[0.4em]`} inputMode="numeric"
@@ -44,7 +47,7 @@ export function SignInForm({ test, early }: { test?: boolean; early?: boolean })
         ) : (
           <>
             <label htmlFor="email" className="block font-display text-2xl font-semibold uppercase">Your email</label>
-            <p className="text-[15px] text-dark/75">New or coming back, it’s the same: we email you a code. No password.</p>
+            <p className="text-[15px] text-dark/75">{early ? 'For now the app is only for girls on our early list. If you’re on it, we email you a code. No password.' : 'New or coming back, it’s the same: we email you a code. No password.'}</p>
             <input
               key="email" id="email" type="email" className={field} autoComplete="email" placeholder="you@example.com" required
               value={email} onChange={(e) => setEmail(e.target.value)}
@@ -66,6 +69,14 @@ export function SignInForm({ test, early }: { test?: boolean; early?: boolean })
         )}
         {test && <p className="rounded-2xl bg-lync-light px-4 py-3 text-sm font-medium text-lync-dark">Test version: emails are recorded for the team, not sent.</p>}
       </form>
+      {/* The same for every email, so it never tells who is on the list. */}
+      {early && sentTo && (
+        <section className={`${card} space-y-3`}>
+          <h2 className="font-display text-2xl font-semibold uppercase">Not on the list yet?</h2>
+          <p className="text-[15px] text-dark/75">Then no code will come. Ask the person who told you about the app to add your email, or message us on Instagram.</p>
+          <a href="https://www.instagram.com/lyncevents/" target="_blank" rel="noopener noreferrer" className={`${secondary} block text-center`}>Message @lyncevents</a>
+        </section>
+      )}
       <Link href="/app/rules" className="block text-center text-sm font-semibold text-lync-dark underline">
         Community rules and privacy
       </Link>

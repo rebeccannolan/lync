@@ -9,6 +9,10 @@
 - Full menu from 1024 px; below that the menu button.
 - Event labels match whole words ("Spain" no longer counts as "spa").
 - On preview deployments no form saves anything.
+- Five clips from Rebecca's own TikToks on the vision board and beauty pages, without sound, each with a link to the original.
+- "Who's coming" on event pages: group facts from the bookings. See `docs/event-pages.md`.
+- No blog for now: `/blog` goes to `/events` (temporary) and left the sitemap. The posts stay in Sanity.
+- Privacy page: company details, booking questions and database host filled in. Still a draft.
 
 ## December 27, 2026
 

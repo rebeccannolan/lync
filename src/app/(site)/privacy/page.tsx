@@ -50,14 +50,19 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong>When you book an event.</strong> The booking form asks for your name, email, phone
-          number and where you are from, plus: <Fill field="otherBookingQuestions" />. We use this to
-          run the event and contact you about it. Legal reason: our contract with you. We also add
+          number and where you are from, plus <Fill field="otherBookingQuestions" />. We use this to
+          run the event and contact you about it. Legal reason: our contract with you. The form also
+          has an optional box, not ticked for you, to get news and offers by text and WhatsApp. If you
+          tick it, we save your choice. Legal reason: your consent, which you can take back at any
+          time. We also add
           your name, email and phone number to our email list for event news. Legal reason: the
           consent you give in the booking terms. You can unsubscribe at any time.
         </p>
         <p>
-          <strong>Where you are from.</strong> We use the answers to show which countries our
+          <strong>Where you are from and your age.</strong> We use the answers to show which countries our
           community comes from. The website only shows a list of flags, never who chose which country.
+          On event pages we also show facts about the group that booked, such as how many girls are
+          going, their usual ages and their countries, but never names.
           Legal reason: our legitimate interest in showing what the community is like.
         </p>
         <p>
@@ -164,9 +169,9 @@ export default function PrivacyPage() {
 
       <LegalSection title="How long we keep it">
         <ul>
-          <li>Email list: until you unsubscribe, and after that <Fill field="keepNewsletter" />.</li>
+          <li>Email list: until you unsubscribe.</li>
           <li>Event bookings: <Fill field="keepBookings" />.</li>
-          <li>Payments and invoices: as long as Spanish law asks us to, <Fill field="keepInvoices" />.</li>
+          <li>Payments and invoices: as long as tax and accounting law requires.</li>
           <li>Member card scans: <Fill field="keepMemberScans" />.</li>
           <li>Photos and videos: <Fill field="keepPhotos" />, or until you ask us to take one down and we agree.</li>
         </ul>

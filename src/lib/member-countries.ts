@@ -1,9 +1,9 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { savedMemberCountries } from '@/data/member-countries'
-import { matchCountry, normalize } from './country-match'
+import { acuityGet, asksHomeCountry, isoDate } from './acuity-bookings'
+import { matchCountry } from './country-match'
 
-const ACUITY_BASE = 'https://acuityscheduling.com/api/v1'
 const DAY = 86_400_000
 const FIRST_BOOKINGS = Date.UTC(2023, 0, 1)
 const PAGE_MAX = 500
@@ -19,32 +19,6 @@ interface Booking {
   email?: string
   forms?: { values?: { fieldID: number; value: string | null }[] }[]
 }
-
-/** "Where are you from?", "Nationality", "¿De qué país eres?" and similar. */
-function asksHomeCountry(question: string): boolean {
-  const q = normalize(question)
-  if (/\b(hear|heard|find|found|conociste|enteraste|emergency|phone|code)\b/.test(q)) return false
-  return /\b(where\b.*\bfrom|nationality|nationalities|home country|country|nacionalidad|pais|de donde)\b/.test(q)
-}
-
-/** Read-only GET. Never cached and never logged: responses hold personal data. */
-async function acuityGet<T>(path: string): Promise<T> {
-  const userId = process.env.ACUITY_USER_ID?.trim()
-  const apiKey = process.env.ACUITY_API_KEY?.trim()
-  if (!userId || !apiKey) throw new Error('Acuity is not configured')
-  const res = await fetch(`${ACUITY_BASE}${path}`, {
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${userId}:${apiKey}`).toString('base64')}`,
-      Accept: 'application/json',
-    },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (!res.ok) throw new Error(`Acuity responded ${res.status}`)
-  return res.json() as Promise<T>
-}
-
-const isoDate = (time: number) => new Date(time).toISOString().slice(0, 10)
 
 /** Acuity has no paging, so a full response means: split the dates and ask again. */
 async function eachBooking(from: number, to: number, visit: (b: Booking) => void): Promise<void> {

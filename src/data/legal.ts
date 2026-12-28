@@ -6,16 +6,15 @@
  */
 const details = {
   legalName: 'LYNC EVENTS LLC',
-  taxNumber: null,
-  address: null,
-  /** Which other questions the Acuity booking form asks (diet, health, age...). */
-  otherBookingQuestions: null,
+  /** EIN. Shown on /privacy only. */
+  taxNumber: '39-4184176 (EIN)',
+  address: '701 Tillery Street, Unit 12, 3388, Austin, TX 78702, United States',
+  /** What else the Acuity booking form asks, next to name, email, phone and home country. */
+  otherBookingQuestions: 'your age, your birthday, a fun fact about you and whether it is your first event',
   /** Company that hosts the membership database, and the country it is in. */
-  databaseHost: null,
+  databaseHost: 'Neon, on servers in Frankfurt, Germany',
   minimumAge: '18',
-  keepNewsletter: null,
-  keepBookings: null,
-  keepInvoices: null,
+  keepBookings: '2 years',
   keepMemberScans: null,
   keepPhotos: null,
   /** Only shown once texts are switched on. */
@@ -32,15 +31,13 @@ export const LEGAL_LABELS: Record<LegalField, string> = {
   otherBookingQuestions: 'the other questions on the booking form',
   databaseHost: 'database company and country',
   minimumAge: 'minimum age',
-  keepNewsletter: 'how long after unsubscribing',
   keepBookings: 'how long',
-  keepInvoices: 'number of years, ask your accountant',
   keepMemberScans: 'how long',
   keepPhotos: 'how long',
   keepTexts: 'how long',
 }
 
-/** Already public on the retreat pages and in the booking terms. */
+/** Confirmed by the owner as the public contact address. */
 export const LEGAL_CONTACT_EMAIL = 'lynccommunity@gmail.com'
 export const LEGAL_UPDATED = '27 December 2026'
 

@@ -12,7 +12,7 @@ export interface EventVideo {
   title: string
   /** Uploaded file or direct .mp4 link. */
   src?: string
-  /** Or a link: Instagram, TikTok, YouTube, Vimeo, Mux, Cloudflare Stream. */
+  /** Or a link: Instagram, TikTok, YouTube, Vimeo, Mux, Cloudflare Stream. With `src`, only the "Watch on" link. */
   url?: string
   poster?: string
   /** WebVTT captions file. */
@@ -108,8 +108,26 @@ export const eventPages: EventPageContent[] = [
     heroVideo: { src: `${VISION}/hero.mp4`, poster: `${VISION}/hero-poster.webp` },
     shareImage: `${VISION}/share.jpg`,
     videos: [
-      { title: 'Girls night, vision boards out', src: `${VISION}/clip.mp4`, poster: `${VISION}/clip-poster.webp` },
+      {
+        title: 'Cutting, gluing and catching up',
+        src: `${VISION}/tiktok-evening.mp4`,
+        poster: `${VISION}/tiktok-evening-poster.webp`,
+        url: 'https://www.tiktok.com/@rebeccannolan/video/7606009447005162774',
+      },
+      {
+        title: 'A full house on vision board night',
+        src: `${VISION}/tiktok-table.mp4`,
+        poster: `${VISION}/tiktok-table-poster.webp`,
+        url: 'https://www.tiktok.com/@rebeccannolan/video/7595979264684510486',
+      },
+      {
+        title: 'Everyone arriving, one by one',
+        src: `${VISION}/tiktok-arriving.mp4`,
+        poster: `${VISION}/tiktok-arriving-poster.webp`,
+        url: 'https://www.tiktok.com/@rebeccannolan/video/7607903575594798338',
+      },
       { title: 'Wine, cheese and a lot of magazines', src: `${VISION}/clip-2.mp4`, poster: `${VISION}/clip-2-poster.webp` },
+      { title: 'Girls night, vision boards out', src: `${VISION}/clip.mp4`, poster: `${VISION}/clip-poster.webp` },
     ],
     photos: [
       { src: `${VISION}/girls-laughing-over-wine.webp`, alt: 'Two girls laughing over their vision boards and wine' },
@@ -172,7 +190,18 @@ export const eventPages: EventPageContent[] = [
     heroVideo: { src: `${GLOW}/hero.mp4`, poster: `${GLOW}/hero-poster.webp` },
     shareImage: `${GLOW}/share.jpg`,
     videos: [
-      { title: 'Threading, lashes and good company', src: `${GLOW}/clip.mp4`, poster: `${GLOW}/clip-poster.webp` },
+      {
+        title: 'Threading, lashes and good company',
+        src: `${GLOW}/tiktok-glow-up.mp4`,
+        poster: `${GLOW}/tiktok-glow-up-poster.webp`,
+        url: 'https://www.tiktok.com/@rebeccannolan/video/7600137563864567062',
+      },
+      {
+        title: 'Inside the studio, Ana Hache',
+        src: `${GLOW}/tiktok-studio.mp4`,
+        poster: `${GLOW}/tiktok-studio-poster.webp`,
+        url: 'https://www.tiktok.com/@rebeccannolan/video/7585774204792966422',
+      },
     ],
     photos: [
       { src: `${GLOW}/girls-laughing-in-salon.webp`, alt: 'Girls laughing together in the salon' },

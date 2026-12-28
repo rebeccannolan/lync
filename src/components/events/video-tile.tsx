@@ -12,7 +12,9 @@ import { toEmbed } from '@/lib/video-link'
  */
 export function VideoTile({ video }: { video: EventVideo }) {
   const [open, setOpen] = useState(false)
-  const embed = video.src || !video.url ? null : toEmbed(video.url)
+  // With both, our own clip plays and the link leads to the original post.
+  const original = video.url ? toEmbed(video.url) : null
+  const embed = video.src ? null : original
   const poster = video.poster ?? embed?.poster
 
   return (
@@ -42,7 +44,7 @@ export function VideoTile({ video }: { video: EventVideo }) {
         </span>
       </button>
 
-      {(video.creator || embed) && (
+      {(video.creator || original) && (
         <figcaption className="mt-2.5 flex items-center justify-between gap-2 px-1 text-sm">
           {video.creator ? (
             <a
@@ -56,15 +58,15 @@ export function VideoTile({ video }: { video: EventVideo }) {
           ) : (
             <span className="py-1 font-semibold text-dark">by Lync</span>
           )}
-          {embed && video.url && (
+          {original && (
             <a
               href={video.url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Watch on ${embed.site}: ${video.title}`}
+              aria-label={`Watch on ${original.site}: ${video.title}`}
               className="inline-flex items-center gap-0.5 py-1 text-xs text-muted underline-offset-2 hover:underline"
             >
-              {embed.site} <ArrowUpRight size={12} />
+              Watch on {original.site} <ArrowUpRight size={12} />
             </a>
           )}
         </figcaption>
@@ -77,7 +79,9 @@ export function VideoTile({ video }: { video: EventVideo }) {
 
 function VideoDialog({ video, onClose }: { video: EventVideo; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const embed = video.src || !video.url ? null : toEmbed(video.url)
+  // With both, our own clip plays and the link leads to the original post.
+  const original = video.url ? toEmbed(video.url) : null
+  const embed = video.src ? null : original
 
   // Open before the player starts loading: it measures its own width once.
   useLayoutEffect(() => {
@@ -133,14 +137,14 @@ function VideoDialog({ video, onClose }: { video: EventVideo; onClose: () => voi
             </video>
           )}
         </div>
-        {embed && video.url && (
+        {original && (
           <a
             href={video.url}
             target="_blank"
             rel="noopener noreferrer"
             className="mx-auto inline-flex items-center gap-1 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-dark"
           >
-            Watch on {embed.site} <ArrowUpRight size={14} />
+            Watch on {original.site} <ArrowUpRight size={14} />
           </a>
         )}
       </div>

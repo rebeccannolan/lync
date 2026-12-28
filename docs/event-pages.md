@@ -22,7 +22,7 @@ The section at the bottom of `/events` lists past events from `src/data/past-fav
 
 Starting content lives in `src/data/event-pages.ts`. A published **Event Page** in Sanity with the same address replaces all of it, so fill in the whole page before publishing.
 
-- **Event Video**: a link (Instagram, TikTok, YouTube, Vimeo, Mux, Cloudflare Stream) or a small MP4. Videos by creators need a name, a link and the permission tick, or they do not show.
+- **Event Video**: a link (Instagram, TikTok, YouTube, Vimeo, Mux, Cloudflare Stream) or a small MP4. Videos by creators need a name, a link and the permission tick, or they do not show. With an MP4 and a link, the MP4 plays and the link becomes the small "Watch on TikTok" under it. TikTok songs are not licensed for the site, so those clips have no sound.
 - **Testimonial**: does not show without the "Permission to use" tick.
 - Empty sections never show.
 
@@ -37,3 +37,13 @@ Starting content lives in `src/data/event-pages.ts`. A published **Event Page** 
 ## Testing the layout
 
 `EVENT_PAGES_SAMPLE=1 npm run dev` shows testimonials marked SAMPLE. It never works on Vercel.
+
+## Who's coming
+
+Under the Book area, for the next date: how many girls are going, the usual ages and the countries. Group facts only, never anything about one person.
+
+- Read from the Acuity bookings of that date (canceled ones left out), on the server, kept for 15 minutes. Only the finished facts are kept.
+- Uses the booking form questions "How old..." and "Where are you from?". If those words change, `src/lib/whos-coming.ts` and `src/lib/acuity-bookings.ts` need to know.
+- Fewer than 5 girls booked: "Be one of the first." Ages and countries each need 5 clear answers from 5 different girls.
+- Ages are the middle of the group: about a fifth is left out on each side, and the range is never under 3 years.
+- Hidden when Acuity can't be read. To switch it off, set `WHOS_COMING` to `off` in Vercel and redeploy.

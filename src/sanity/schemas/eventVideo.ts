@@ -21,7 +21,7 @@ export const eventVideo = defineType({
     defineField({
       name: 'url',
       title: 'Video link',
-      description: 'Paste a link from Instagram, TikTok, YouTube, Vimeo, Mux or Cloudflare Stream.',
+      description: 'Paste a link from Instagram, TikTok, YouTube, Vimeo, Mux or Cloudflare Stream. With an uploaded video too, the upload plays and this becomes the "Watch on" link.',
       type: 'url',
     }),
     defineField({

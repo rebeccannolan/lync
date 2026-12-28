@@ -12,9 +12,11 @@ import { HeroVideo } from '@/components/events/hero-video'
 import { PhotoWall } from '@/components/events/photo-wall'
 import { StickyBookBar } from '@/components/events/sticky-book-bar'
 import { VideoTile } from '@/components/events/video-tile'
+import { WhosComing } from '@/components/events/whos-coming'
 import { faqs } from '@/data/faq'
 import { getEventPage, getEventPageSlugs } from '@/lib/event-pages'
 import { isPlayable } from '@/lib/video-link'
+import { getWhosComing } from '@/lib/whos-coming'
 import { SITE_URL } from '@/lib/constants'
 import type { Event } from '@/lib/types'
 import { formatDate, formatTime } from '@/lib/utils'
@@ -110,6 +112,7 @@ export default async function EventPage({ params }: Props) {
   const { content, dates, others } = page
   const next = dates[0]
   const bookingUrl = next.schedulingUrl
+  const groupFacts = await getWhosComing(next)
   const heroImage = content.heroImage || next.image || FALLBACK_IMAGE
   const where = content.where || next.location
   const videos = (content.videos ?? []).filter(isPlayable)
@@ -138,7 +141,7 @@ export default async function EventPage({ params }: Props) {
       {/* ── 1. Hero: video, name, date, price, Book ───────── */}
       <section className="relative bg-dark md:bg-cream md:pt-28 md:pb-20">
         <div className="md:mx-auto md:grid md:max-w-6xl md:grid-cols-[1fr_auto] md:items-center md:gap-16 md:px-8">
-          <div className="relative h-[88svh] min-h-[540px] overflow-hidden md:order-2 md:aspect-[9/16] md:h-[min(76vh,680px)] md:min-h-0 md:rounded-[2rem] md:shadow-xl">
+          <div className="relative h-[88svh] min-h-[540px] overflow-hidden md:order-2 md:aspect-[9/16] md:h-[min(60vh,540px)] lg:h-[min(76vh,680px)] md:min-h-0 md:rounded-[2rem] md:shadow-xl">
             {content.heroVideo ? (
               <HeroVideo src={content.heroVideo.src} poster={content.heroVideo.poster} />
             ) : (
@@ -160,7 +163,7 @@ export default async function EventPage({ params }: Props) {
                 {content.badge}
               </span>
             )}
-            <h1 className="mb-2 font-display text-[2.6rem] leading-[1.02] font-semibold uppercase tracking-normal md:mb-4 md:text-6xl lg:text-7xl">
+            <h1 className="mb-2 font-display text-[2.6rem] leading-[1.02] font-semibold uppercase tracking-normal md:mb-4 md:text-5xl lg:text-7xl">
               {content.title}
             </h1>
             {content.tagline && (
@@ -193,6 +196,11 @@ export default async function EventPage({ params }: Props) {
           </div>
         </div>
       </section>
+
+      {/* ── Who's coming (group facts only) ───────────────── */}
+      {groupFacts && (
+        <WhosComing facts={groupFacts} when={dates.length > 1 ? formatDate(next.date) : undefined} />
+      )}
 
       {/* ── More dates of the same event ──────────────────── */}
       {dates.length > 1 && (

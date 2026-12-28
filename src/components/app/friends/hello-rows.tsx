@@ -37,7 +37,7 @@ function HelloRow({ id, name, photo_id }: SmallCard) {
         <Link href={`/app/people/${id}`} className="flex min-w-0 flex-1 items-center gap-3">
           <FriendPhoto id={photo_id} className="size-12" />
           <span className="min-w-0 flex-1 leading-snug">
-            <span className="block font-semibold break-words">{name} said hi 👋</span>
+            <span className="block font-semibold break-words">{name} said hi</span>
             <span className="text-sm font-semibold text-lync-dark underline">See her profile</span>
           </span>
         </Link>

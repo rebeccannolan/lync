@@ -1,4 +1,4 @@
-import { cleanEmail, hash, type Later, newToken, sendCode, useUpCode } from './auth'
+import { cleanEmail, hash, type Later, newToken, sendCode, spendCode } from './auth'
 import { q } from './db'
 
 /*
@@ -22,7 +22,7 @@ const onTeam = async (email: string) => teamEmails().includes(email)
 export const requestTeamCode = (email: unknown, ip: string, later?: Later) => sendCode('team', email, ip, onTeam, later)
 
 export async function verifyTeamCode(emailInput: unknown, code: unknown, ip: string): Promise<string> {
-  const email = await useUpCode('team', emailInput, code, ip)
+  const email = await spendCode('team', emailInput, code, ip)
   const token = newToken()
   await q(`insert into friend_team_sessions (token_hash, email, expires_at) values ($1, $2, now() + make_interval(hours => $3))`, [hash(token), email, TEAM_HOURS])
   await record(email, 'signed in')

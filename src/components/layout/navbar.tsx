@@ -7,6 +7,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Menu, X, ArrowRight, ChevronDown } from 'lucide-react'
 
 import { NavPanel, PhoneGroup, useNavMenu, type MenuId } from '@/components/layout/nav-menu'
+import { NewTabHint, newTabProps } from '@/components/ui/new-tab'
 import { RETREATS_URL, SHOW_STUDY_ABROAD } from '@/lib/constants'
 import { PAGE_SHELL } from '@/lib/page-shell'
 
@@ -108,10 +109,12 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
                     <Link
                       key={link.href}
                       href={link.href}
+                      {...newTabProps(link.href)}
                       onClick={menu.close}
                       className={`inline-flex items-center justify-center whitespace-nowrap text-[13px] font-semibold leading-none xl:text-sm ${DESKTOP_LINK_PAD} ${linkClass} ${heroHover}`}
                     >
                       {link.label}
+                      <NewTabHint href={link.href} />
                     </Link>
                   )
                   const id = link.menu
@@ -188,12 +191,14 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
                   <Link
                     key={link.href}
                     href={link.href}
+                    {...newTabProps(link.href)}
                     className={`block rounded-xl py-3 px-4 text-base font-semibold ${
                       pathname === link.href ? 'bg-lync-light text-lync' : 'text-dark hover:bg-surface'
                     }`}
                     onClick={() => setIsOpen(false)}
                   >
                     {link.label}
+                    <NewTabHint href={link.href} />
                   </Link>
                 )
               )}

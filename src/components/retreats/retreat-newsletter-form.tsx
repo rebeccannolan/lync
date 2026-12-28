@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
+import { track } from '@/lib/track'
 
 /** Set once someone joins the retreat list, so the popup never shows to them again. */
 export const RETREAT_JOINED_KEY = 'lync-retreat-newsletter-joined'
@@ -57,6 +58,7 @@ export function RetreatNewsletterForm({
         throw new Error(body.error ?? 'Something went wrong. Please try again.')
       }
 
+      track('Lead', { content_name: 'retreat-newsletter' })
       rememberJoined()
       onJoined()
     } catch (err) {

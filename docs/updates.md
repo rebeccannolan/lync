@@ -2,14 +2,23 @@
 
 ## December 28, 2026
 
+### Session — Meta Pixel and cookie banner
+
+- Pixel "Lync Events" (`META_PIXEL_ID` in `src/lib/constants.ts`, public). It loads only on lyncevents.com and only after Accept, so previews and `npm run dev` show the banner but never contact Meta. Empty ID = pixel, banner and the Meta parts of `/privacy` and `/cookies` all off.
+- Consent and events: `src/lib/track.ts`; banner and click events: `src/components/layout/cookie-consent.tsx`. Never on `/member/...` or `/app/...` (add paths in `isPrivate`).
+- Events: PageView, ViewContent (events, retreats), Lead (newsletter, retreat list, WhatsApp invite), InitiateCheckout (Acuity, Stripe and guide links). Never pass names, emails, phone numbers or form answers.
+- `autoConfig` is off on purpose: it also stops Meta's automatic advanced matching. Keep that setting off in Events Manager too.
+- To change the choice: "Cookie settings" in the footer.
+
 ### Session — Four pieces live together (`release-4`)
 
 - New menu, neighbourhood next to the pin, new About page and the app at `/app` went live in one release. The app is not linked from the site and is noindex.
 - The coffee crawl reads "Coffee & Pastry Crawl" on every card: `cardTitle` in `src/data/event-types.ts`. Acuity keeps its own title.
 - Beauty Glow Up shows "Malasaña, Madrid" (`where` in `src/data/event-pages.ts`). The app shows the same place as the site.
-- `/about`: the title photo is Rebecca (`public/brand/about-rebecca.webp`); the big group photo moved to the photo group at the end.
+- `/about`: the title photo is Rebecca (`public/brand/about-rebecca-final.webp`); the big group photo moved to the photo group at the end.
 - The Guides menu says "Madrid Starter Pack", the same guide members get. `/membership` is in the sitemap.
 - New covers for all four guides (`public/brand/GUIDES/cover-*.webp`), shown whole at 2:3 on `/guides` and in the menu. The old files are kept. The IE photo is CC0 (Wikimedia Commons, Zarateman); no credit needed.
+- Links to lyncretreats.com now open in a new tab (this replaces "in the same tab" below). Use `newTabProps` and `NewTabHint` from `src/components/ui/new-tab.tsx` for new ones.
 
 ### Session — New menu
 

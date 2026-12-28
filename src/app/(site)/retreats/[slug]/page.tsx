@@ -525,6 +525,7 @@ export default async function RetreatDetailPage({ params }: Props) {
                         {room.depositUrl && (
                           <a
                             href={room.depositUrl}
+                            data-payment="deposit"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="rounded-full bg-lync px-6 py-3 text-center font-semibold text-white transition-shadow hover:shadow-md"
@@ -535,6 +536,7 @@ export default async function RetreatDetailPage({ params }: Props) {
                         {room.fullUrl && (
                           <a
                             href={room.fullUrl}
+                            data-payment="full payment"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="rounded-full border border-border px-6 py-3 text-center font-semibold text-dark transition-all hover:border-lync/30 hover:shadow-sm"

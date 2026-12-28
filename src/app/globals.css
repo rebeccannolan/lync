@@ -90,7 +90,7 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-bottom: var(--cookie-h, 0px); }
 
   body {
     font-family: var(--font-body);

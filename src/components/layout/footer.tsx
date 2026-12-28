@@ -5,8 +5,10 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { CtaMotionButton } from '@/components/ui/cta-hover'
 import { MessageCircle } from 'lucide-react'
+import { NewTabHint, newTabProps } from '@/components/ui/new-tab'
 import { RETREATS_URL } from '@/lib/constants'
 import { openJoinSheet } from '@/lib/open-join'
+import { pixelEnabled, setSettingsOpen } from '@/lib/track'
 
 function WhatsAppFab() {
   const [lifted, setLifted] = useState(false)
@@ -29,7 +31,7 @@ function WhatsAppFab() {
       onClick={openJoinSheet}
       aria-haspopup="dialog"
       className="fixed right-6 z-40 cursor-pointer rounded-full bg-[#25D366] p-3.5 text-white shadow-lg transition-all duration-300 hover:shadow-xl"
-      style={{ bottom: lifted ? 76 : 24 }}
+      style={{ bottom: `calc(${lifted ? 76 : 24}px + var(--cookie-h, 0px))` }}
       aria-label="Join the WhatsApp group"
     >
       <MessageCircle size={22} />
@@ -42,7 +44,7 @@ export function Footer() {
     <>
       <WhatsAppFab />
 
-      <footer className="bg-lync text-white">
+      <footer className="bg-lync pb-[var(--cookie-h,0px)] text-white">
         <div className="mx-auto max-w-6xl px-5 py-10 md:py-12">
           <div className="flex flex-col items-center gap-8 md:flex-row md:items-start md:justify-between">
             {/* Logo + tagline */}
@@ -76,8 +78,13 @@ export function Footer() {
                     { href: '/membership', label: 'Membership' },
                   ].map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="text-sm text-white/60 transition-colors hover:text-white">
+                      <Link
+                        href={link.href}
+                        {...newTabProps(link.href)}
+                        className="text-sm text-white/60 transition-colors hover:text-white"
+                      >
                         {link.label}
+                        <NewTabHint href={link.href} />
                       </Link>
                     </li>
                   ))}
@@ -115,6 +122,11 @@ export function Footer() {
             <div className="flex items-center gap-5">
               <Link href="/privacy" className="text-white/80 transition-colors hover:text-white">Privacy</Link>
               <Link href="/cookies" className="text-white/80 transition-colors hover:text-white">Cookies</Link>
+              {pixelEnabled && (
+                <button id="cookie-settings" type="button" onClick={() => setSettingsOpen(true)} className="cursor-pointer text-white/80 transition-colors hover:text-white">
+                  Cookie settings
+                </button>
+              )}
               <span className="mx-1 hidden h-3 w-px bg-white/15 md:block" />
               <div className="flex items-center gap-3">
                 <a href="https://www.instagram.com/lyncevents/" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white/55" aria-label="Instagram">

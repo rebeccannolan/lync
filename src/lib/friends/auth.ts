@@ -53,7 +53,7 @@ export async function sendCode(purpose: Purpose, emailInput: unknown, ip: string
 }
 
 /** Throws unless the code is right. Each code works once and dies after five wrong tries. */
-export async function useUpCode(purpose: Purpose, emailInput: unknown, codeInput: unknown, ip: string): Promise<string> {
+export async function spendCode(purpose: Purpose, emailInput: unknown, codeInput: unknown, ip: string): Promise<string> {
   const email = cleanEmail(emailInput)
   await limit(`${purpose === 'team' ? 'team-' : ''}verify-ip:${hash(ip)}`, 40, 60)
   const wrong = new FriendlyError('That code isn’t right, or it has expired.')
@@ -88,7 +88,7 @@ export const requestCode = (email: unknown, ip: string, later?: Later) => sendCo
 
 /** Checks the code and returns a new session token. */
 export async function verifyCode(emailInput: unknown, codeInput: unknown, ip: string): Promise<string> {
-  const email = await useUpCode('member', emailInput, codeInput, ip)
+  const email = await spendCode('member', emailInput, codeInput, ip)
   const [member] = await q<{ id: string }>(
     `insert into friend_members (email) values ($1)
      on conflict (email) do update set last_seen_at = now() returning id`,

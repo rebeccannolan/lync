@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
     { source: '/app/retreats/:path*', destination: '/app', permanent: false },
     { source: '/app/more', destination: '/app/me', permanent: false },
     { source: '/accommodations', destination: '/find-an-apartment', permanent: true },
+    // The day party's address from before it had its own page.
+    { source: '/events/day-party-with-a-live-dj', destination: '/events/dj-day-party', permanent: true },
     // No blog for now. Temporary, and the posts stay in Sanity.
     { source: '/blog', destination: '/events', permanent: false },
     { source: '/blog/:path*', destination: '/events', permanent: false },

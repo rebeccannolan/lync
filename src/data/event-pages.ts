@@ -47,7 +47,11 @@ export interface EventPageContent {
   testimonials?: EventTestimonial[]
   /** Heading above the photos. "Last time" when empty. */
   photosTitle?: string
+  /** One line under that heading: when and where the photos are from. */
+  photosIntro?: string
   photos?: { src: string; alt: string }[]
+  /** On the cards instead of the Acuity picture. */
+  cardImage?: string
   included?: string[]
   where?: string
   whoFor?: string
@@ -59,6 +63,7 @@ const VISION = '/brand/EVENTS/vision-board'
 const GINGER = '/brand/EVENTS/gingerbread'
 const GLOW = '/brand/EVENTS/beauty-glow-up'
 const YOGA = '/brand/EVENTS/yoga'
+const DJ = '/brand/EVENTS/dj-day-party'
 const CLIPS = '/brand/EVENTS'
 const PHOTOS = '/brand/COMMUNITY'
 
@@ -285,6 +290,44 @@ export const eventPages: EventPageContent[] = [
       { title: 'Your sign to come sit with us', src: `${CLIPS}/picnic/clip.mp4`, poster: `${CLIPS}/picnic/clip-poster.webp` },
     ],
     included: ['Food & drinks', 'Games'],
+  },
+  {
+    slug: 'dj-day-party',
+    title: 'Day Party with a Live DJ',
+    tagline: 'All the fun of a party, home before dinner. Free, and made for coming alone.',
+    what: 'A live DJ and an açaí and smoothie bar',
+    topPhotos: [
+      { src: `${DJ}/girls-chatting-under-the-lights.webp`, alt: 'Girls chatting under the round ceiling lights' },
+      { src: `${DJ}/dj-at-the-decks.webp`, alt: 'The DJ playing next to a pink neon sign' },
+      { src: `${DJ}/three-girls-laughing.webp`, alt: 'Three girls laughing together' },
+    ],
+    cardImage: `${DJ}/girls-chatting-under-the-lights.webp`,
+    shareImage: `${DJ}/share.jpg`,
+    // Every photo here is from the party of 13 December 2026.
+    photosIntro: 'Sunday 13 December at Good Açaí, Madrid. A DJ, açaí and a room full of new friends.',
+    photos: [
+      { src: `${DJ}/girls-chatting-under-the-lights.webp`, alt: 'Girls chatting under the round ceiling lights' },
+      { src: `${DJ}/full-house-by-the-window.webp`, alt: 'A room full of girls talking by the window' },
+      { src: `${DJ}/dj-at-the-decks.webp`, alt: 'The DJ playing next to a pink neon sign' },
+      { src: `${DJ}/three-girls-laughing.webp`, alt: 'Three girls laughing together' },
+      { src: `${DJ}/girls-talking-at-the-bar.webp`, alt: 'Three girls talking, one with an açaí bowl' },
+      { src: `${DJ}/girls-meeting-each-other.webp`, alt: 'A group of girls getting to know each other' },
+      { src: `${DJ}/acai-and-new-friends.webp`, alt: 'Girls having a snack and chatting' },
+      { src: `${DJ}/the-whole-room.webp`, alt: 'The whole room, with groups of girls everywhere' },
+      { src: `${DJ}/you-are-exactly-where-you-belong.webp`, alt: 'Words on the wall: You are exactly where you belong!' },
+      { src: `${DJ}/telling-a-good-story.webp`, alt: 'A girl telling a story to her new friends' },
+      { src: `${DJ}/chatting-with-the-menu.webp`, alt: 'Girls chatting over the menu' },
+      { src: `${DJ}/dj-and-neon-sign.webp`, alt: 'The DJ at work under the neon sign' },
+    ],
+    included: ['Free entry', 'A live DJ', 'A Lync discount at the açaí & smoothie bar'],
+    where: 'Good Açaí, Calle de Fuencarral 116, Madrid',
+    faqs: [
+      {
+        question: 'Is it really free?',
+        answer: 'Yes, your spot is free. Just book it, because spots are limited. Lync guests also get a discount at the açaí and smoothie bar.',
+      },
+      { question: 'Where is it?', answer: 'At Good Açaí, Calle de Fuencarral 116, Madrid.' },
+    ],
   },
   {
     slug: 'ice-skating',

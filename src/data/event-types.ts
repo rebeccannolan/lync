@@ -13,7 +13,7 @@ export interface EventTypeRule {
   slug: string
   /** Shown on cards and in lists instead of the Acuity title. */
   title: string
-  /** Lowercase, no accents. One match in the event title is enough. */
+  /** Lowercase, no accents. One match in the event title is enough, from the start of a word: "birthday party" is not a "day party". */
   match: string[]
   /** Set on the page in Sanity. */
   where?: string | null
@@ -28,6 +28,8 @@ export const eventTypes: EventTypeRule[] = [
   { slug: 'yoga-in-the-park', title: 'Morning Yoga', match: ['morning yoga', 'yoga reset', 'yoga in'] },
   { slug: 'salsa-bachata-class', title: 'Salsa & Bachata Class', match: ['salsa', 'bachata'] },
   { slug: 'picnic', title: 'Picnic in the Park', match: ['picnic'] },
+  // "Day party" on purpose, not "dj": other DJ nights keep their own page.
+  { slug: 'dj-day-party', title: 'Day Party with a Live DJ', match: ['day party with a live dj', 'day party with live dj', 'dj day party'] },
   { slug: 'ice-skating', title: 'Ice Skating with the Girls', match: ['ice skating'] },
 ]
 
@@ -54,10 +56,17 @@ export function slugFromTitle(title: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
+function startsAWord(text: string, words: string): boolean {
+  for (let i = text.indexOf(words); i >= 0; i = text.indexOf(words, i + 1)) {
+    if (i === 0 || !/[a-z0-9]/.test(text[i - 1])) return true
+  }
+  return false
+}
+
 export function eventSlug(title: string, extraRules: EventTypeRule[] = []): string {
   const text = plain(title)
   const rule = [...extraRules, ...eventTypes].find((r) =>
-    r.match.some((words) => words && text.includes(plain(words)))
+    r.match.some((words) => words && startsAWord(text, plain(words)))
   )
   return rule?.slug ?? (slugFromTitle(title) || 'event')
 }

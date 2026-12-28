@@ -326,9 +326,10 @@ export default async function EventPage({ params }: Props) {
 
       {photos.length > 0 && (
         <section className={`${SHELL} mt-14 lg:mt-20 ${photos.every(inTop) ? 'md:hidden' : ''}`} aria-labelledby="photos">
-          <h2 id="photos" className={`${H2} mb-5 lowercase`}>
+          <h2 id="photos" className={`${H2} ${content.photosIntro ? 'mb-2' : 'mb-5'} lowercase`}>
             {content.photosTitle || 'last time'}
           </h2>
+          {content.photosIntro && <p className="mb-5 text-lg leading-normal text-slate">{content.photosIntro}</p>}
           <PhotoWall photos={photos.filter((p) => p.src !== top[0]?.src)} onDesktop={photos.filter((p) => !inTop(p))} />
         </section>
       )}

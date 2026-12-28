@@ -2,6 +2,13 @@
 
 ## December 27, 2026
 
+### Session — DJ day party page
+
+- `/events/dj-day-party`, with photos of the party of 13 December 2026 at Good Açaí (Drive: LYNC ASSETS, "12/13 AÇAI & DJ"). There is no video of that party. The automatic address `/events/day-party-with-a-live-dj` redirects.
+- Words in `src/data/event-types.ts` now match from the start of a word, so a "birthday party with a live DJ" does not land on it.
+- New optional fields in `src/data/event-pages.ts`: `cardImage` (on the cards instead of the Acuity picture) and `photosIntro` (a line under "last time").
+- The Student Housing Abroad discount is $50, not €50 (owner, 27 December).
+
 ### Session — Find your girls: more to pick, a clear "Your profile is in!", first match email
 
 - 8 headings of interests (up to 12) and 6 of kinds of friends (up to 8), folded, with a search box. Every older choice still works; no database change.
@@ -18,7 +25,7 @@
 - Prices, dates and spots on the new pages all come from Acuity. "Our pick" is set in `src/data/featured-event.ts`.
 - Find an Apartment: the partner's search only opens on lyncevents.com, so other addresses show a note. The space for it stays short until it has loaded (`src/components/housing/housing-search.tsx`).
 - `/booked?type=<Acuity appointment type>&at=<start>` shows the event and "Add to calendar". Without them, or when it isn't clear which date, it says "see you soon". Acuity does not send anyone there yet.
-- "15% off" for members is behind `SHOW_MEMBER_PRICE` too, until the owner gives the code. "First access" and "€50 off housing" take its place on `/membership`.
+- "15% off" for members is behind `SHOW_MEMBER_PRICE` too, until the owner gives the code. "First access" and "$50 off housing" take its place on `/membership`.
 
 ## December 28, 2026
 
@@ -87,6 +94,13 @@
 - Privacy page: company details, booking questions and database host filled in. Complete since December 28; no lawyer has checked the text. Nothing deletes card scans after 1 year yet.
 
 ## December 27, 2026
+
+### Session — DJ day party page
+
+- `/events/dj-day-party`, with photos of the party of 13 December 2026 at Good Açaí (Drive: LYNC ASSETS, "12/13 AÇAI & DJ"). There is no video of that party. The automatic address `/events/day-party-with-a-live-dj` redirects.
+- Words in `src/data/event-types.ts` now match from the start of a word, so a "birthday party with a live DJ" does not land on it.
+- New optional fields in `src/data/event-pages.ts`: `cardImage` (on the cards instead of the Acuity picture) and `photosIntro` (a line under "last time").
+- The Student Housing Abroad discount is $50, not €50 (owner, 27 December).
 
 ### Session — A page for every event
 

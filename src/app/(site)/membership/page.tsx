@@ -17,7 +17,7 @@ const included = [
   'Bring a friend',
   'Madrid Starter Pack included',
   '10–20% off at our partners',
-  '€50 off housing',
+  '$50 off housing',
 ]
 
 const perks = [
@@ -25,7 +25,7 @@ const perks = [
   { title: '1 free event a month', body: 'One select LYNC event on us, every month. Email us to claim it.' },
   { title: 'First access', body: 'Early access to new LYNC events, including ones that sell out.' },
   { title: '10–20% off partner stores', body: 'Member discounts at our partners, listed below.' },
-  { title: '€50 off housing', body: 'Money off your booking with our partner Student Housing Abroad.' },
+  { title: '$50 off housing', body: 'Money off your booking with our partner Student Housing Abroad.' },
   { title: 'Madrid Starter Pack', body: 'Our guide to settling into Madrid, from neighbourhoods to your first week.' },
 ]
 
@@ -59,7 +59,7 @@ export default async function MembershipPage() {
         small: `instead of ${next.price}`,
       },
     { top: 'Starter Pack', big: 'included', small: `${starterPack.price} in the shop` },
-    !SHOW_MEMBER_PRICE && { top: 'Housing', big: '€50 off', small: 'with Student Housing Abroad' },
+    !SHOW_MEMBER_PRICE && { top: 'Housing', big: '$50 off', small: 'with Student Housing Abroad' },
   ].filter((sum) => !!sum)
 
   return (

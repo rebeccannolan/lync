@@ -20,12 +20,14 @@ export async function withPageLinks(events: Event[]): Promise<Event[]> {
     const retreat = typeId && retreatByType.get(typeId)
     // From the untouched Acuity title, so addresses never change.
     const slug = eventSlug(event.title, rules)
-    const pageWhere = (rules.find((r) => r.slug === slug) ?? eventPages.find((p) => p.slug === slug))?.where
+    const page = eventPages.find((p) => p.slug === slug)
+    const pageWhere = (rules.find((r) => r.slug === slug) ?? page)?.where
     const cardTitle = retreat ? undefined : eventTypes.find((t) => t.slug === slug)?.title
     return {
       ...event,
       title: cardTitle ?? displayTitle(event.title),
       description: cleanText(event.description),
+      image: (!retreat && page?.cardImage) || event.image,
       pageHref: retreat ? `/retreats/${retreat.slug}` : `/events/${slug}`,
       where: retreat ? retreat.location || undefined : eventWhere(event, pageWhere || undefined),
     }

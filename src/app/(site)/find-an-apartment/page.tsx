@@ -9,14 +9,14 @@ import { areas, HOUSING_URL } from '@/data/housing'
 export const metadata: Metadata = {
   title: 'Find an Apartment in Madrid',
   description:
-    'Find an apartment in Madrid with our partner Student Housing Abroad: verified student housing, with €50 off your booking fee for the LYNC community.',
+    'Find an apartment in Madrid with our partner Student Housing Abroad: verified student housing, with $50 off your booking fee for the LYNC community.',
   openGraph: {
     images: [{ url: '/brand/SHA/madrid.webp', alt: 'Madrid' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Find an Apartment in Madrid | LYNC',
-    description: 'Verified student housing in Madrid and across Europe, with €50 off your booking fee for the LYNC community.',
+    description: 'Verified student housing in Madrid and across Europe, with $50 off your booking fee for the LYNC community.',
     images: [{ url: '/brand/SHA/madrid.webp', alt: 'Madrid' }],
   },
 }
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 const STEPS = [
   { title: 'look', text: 'Verified student homes' },
   { title: 'book online', text: 'Before you even land' },
-  { title: 'get €50 off', text: 'The booking fee, through Lync' },
+  { title: 'get $50 off', text: 'The booking fee, through Lync' },
 ]
 
 export default function FindAnApartmentPage() {

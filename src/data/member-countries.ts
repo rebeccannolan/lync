@@ -1,5 +1,5 @@
 /**
- * Saved countries for the flag row on the homepage hero, most common first.
+ * Saved countries, behind the "80+ countries" on the homepage, most common first.
  *
  * The live list comes from the Acuity booking form (src/lib/member-countries.ts)
  * and refreshes about once a day. This saved list shows only when Acuity can't

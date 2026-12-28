@@ -51,7 +51,7 @@ export function VideoTile({ video }: { video: EventVideo }) {
               href={video.creator.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-1 font-semibold text-lync underline-offset-2 hover:underline"
+              className="py-1 font-semibold text-lync-dark underline-offset-2 hover:underline"
             >
               by {video.creator.handle}
             </a>

@@ -11,17 +11,16 @@
  */
 export interface EventTypeRule {
   slug: string
+  /** Shown on cards and in lists instead of the Acuity title. */
   title: string
   /** Lowercase, no accents. One match in the event title is enough. */
   match: string[]
   /** Set on the page in Sanity. */
   where?: string | null
-  /** Shown on cards and in lists instead of the Acuity title. */
-  cardTitle?: string
 }
 
 export const eventTypes: EventTypeRule[] = [
-  { slug: 'coffee-crawl', title: 'Coffee & Pastry Crawl', cardTitle: 'Coffee & Pastry Crawl', match: ['coffee crawl', 'coffee and pastry', 'coffee & pastry', 'cafe crawl'] },
+  { slug: 'coffee-crawl', title: 'Coffee & Pastry Crawl', match: ['coffee crawl', 'coffee and pastry', 'coffee & pastry', 'cafe crawl'] },
   { slug: 'vision-board-night', title: 'Vision Board & Wine Night', match: ['vision board'] },
   { slug: 'gingerbread-house-night', title: 'Gingerbread House Night', match: ['gingerbread'] },
   { slug: 'food-tour', title: 'Madrid Food Tour', match: ['food tour'] },

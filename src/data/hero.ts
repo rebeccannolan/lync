@@ -1,7 +1,11 @@
-/** Homepage hero title and the line under it. Change the words here. */
+import { MEMBER_COUNT, plus } from '@/lib/community-stats'
+
+/** Homepage hero. Change the words here. */
 export const heroCopy = {
-  titleTop: 'Find your girls',
-  /** Second line, in italics. */
-  titleAccent: 'in Madrid.',
-  line: 'Real friendships for women, in Madrid’s go-to international community.',
+  titleTop: 'find your girls in',
+  /** Second line, very big. */
+  titleBig: 'madrid',
+  /** Bold start of the line under the title. */
+  lead: 'Real friendships',
+  line: `, in a community of ${plus(MEMBER_COUNT)} women. We meet at small events every week. Come alone, most girls do.`,
 }

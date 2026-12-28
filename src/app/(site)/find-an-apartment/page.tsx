@@ -1,11 +1,10 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { ArrowUpRight } from 'lucide-react'
-import { ScrollReveal } from '@/components/ui/scroll-reveal'
-import { CtaMotionA } from '@/components/ui/cta-hover'
-
-// Our affiliate address at Student Housing Abroad, same reference as the embed below
-const SHA_URL = 'https://www.studenthousingabroad.com/properties?ref=LyncEvents'
+import { HousingSearch } from '@/components/housing/housing-search'
+import { PILL_WHITE, SHELL } from '@/components/ui/pill'
+import { Steps } from '@/components/ui/steps'
+import { starterPack } from '@/data/guides'
+import { areas, HOUSING_URL } from '@/data/housing'
 
 export const metadata: Metadata = {
   title: 'Find an Apartment in Madrid',
@@ -22,88 +21,72 @@ export const metadata: Metadata = {
   },
 }
 
+const STEPS = [
+  { title: 'look', text: 'Verified student homes' },
+  { title: 'book online', text: 'Before you even land' },
+  { title: 'get €50 off', text: 'The booking fee, through Lync' },
+]
+
 export default function FindAnApartmentPage() {
   return (
     <>
-      {/* ── Hero ──────────────────────────────────────── */}
-      <section className="relative flex h-[70vh] min-h-[480px] items-end">
-        <Image
-          src="/brand/SHA/madrid.webp"
-          alt="Madrid"
-          fill
-          priority
-          className="object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-dark/92 via-dark/50 to-black/25" />
-
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-12 sm:px-8 md:pb-16">
-          <ScrollReveal>
-            <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-white/70">
-              With Student Housing Abroad
-            </p>
-            <h1 className="mb-3 font-display text-5xl font-semibold uppercase tracking-normal text-white md:text-7xl">
-              Find an Apartment
-            </h1>
-            <p className="mb-5 max-w-xl text-lg text-white/80 md:text-xl">
-              Verified student housing in Madrid, €50 off for LYNC
-            </p>
-            <CtaMotionA
-              href={SHA_URL}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              className="inline-flex items-center gap-2 rounded-full bg-lync px-7 py-3.5 text-base font-semibold text-white transition-colors hover:bg-lync-dark"
-            >
-              Student Housing Abroad <ArrowUpRight size={18} aria-hidden />
-            </CtaMotionA>
-            <p className="mt-3 text-sm text-white/80">Affiliate link: LYNC may earn a commission if you book.</p>
-          </ScrollReveal>
+      <section className="relative flex min-h-[530px] items-end bg-brand text-white lg:min-h-[580px]">
+        <Image src="/brand/SHA/madrid.webp" alt="Rooftops of Madrid" fill priority sizes="100vw" className="object-cover" />
+        <div className="absolute inset-0 bg-[linear-gradient(#0a1c40b3,#0a1c4059_28%,#17407ab3_60%,var(--color-brand)_97%)]" />
+        <div className={`${SHELL} relative pt-28 pb-9 lg:pb-11`}>
+          <h1 className="headline max-w-[360px] text-[52px] lg:max-w-none lg:text-[96px]">
+            find your home <br className="hidden lg:block" />
+            before you land
+          </h1>
+          <a href={HOUSING_URL} target="_blank" rel="noopener noreferrer sponsored" className={`${PILL_WHITE} mt-6`}>
+            See Madrid apartments
+          </a>
+          <p className="mt-3 text-sm">Affiliate link: LYNC may earn a commission if you book.</p>
         </div>
       </section>
 
-      {/* ── Student Housing Abroad panel ──────────────── */}
-      <section className="bg-cream py-16 md:py-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <ScrollReveal>
-            <h2 className="mb-4 text-center font-display text-4xl font-semibold uppercase tracking-normal md:text-5xl">
-              Housing in Madrid
+      <div className="pt-11 pb-14 lg:pb-20">
+        <Steps steps={STEPS} />
+
+        <div className={SHELL}>
+          <section
+            aria-labelledby="search-homes"
+            className="mt-12 overflow-hidden rounded-[26px] border border-[#dfe5f0] shadow-[0_14px_44px_#14306318]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-brand px-6 py-5 text-white lg:px-[30px] lg:py-6">
+              <h2 id="search-homes" className="headline text-[26px] lg:text-[34px]">
+                search homes in madrid
+              </h2>
+              <p className="text-sm font-semibold">with Student Housing Abroad</p>
+            </div>
+            <HousingSearch />
+          </section>
+          <p className="mt-4 text-[15px] text-slate">
+            Going somewhere else too? They also have homes in Rome, Florence, Milan and other European cities.
+          </p>
+
+          <section aria-labelledby="where-to-live">
+            <h2 id="where-to-live" className="headline mt-14 mb-5 text-[40px] text-ink lg:text-[48px]">
+              where should you live?
             </h2>
-            <p className="mx-auto mb-10 max-w-2xl text-center text-lg text-muted">
-              Our partner Student Housing Abroad has verified housing in
-              Madrid, and in other European cities too, with €50 off your
-              booking fee for the LYNC community.
-            </p>
-          </ScrollReveal>
-          <div className="mb-12 grid grid-cols-2 gap-3 md:grid-cols-4 md:grid-rows-2">
-            {[
-              { src: 'madrid', city: 'Madrid', span: 'col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto' },
-              { src: 'rome', city: 'Rome', span: 'aspect-[4/3]' },
-              { src: 'florence', city: 'Florence', span: 'aspect-[4/3]' },
-              { src: 'milan', city: 'Milan', span: 'aspect-[4/3]' },
-              { src: 'cinque-terre', city: 'Cinque Terre', span: 'aspect-[4/3]' },
-            ].map((c, i) => (
-              <ScrollReveal key={c.src} delay={i * 0.06} className={`group relative overflow-hidden rounded-2xl ${c.span}`}>
-                <Image
-                  src={`/brand/SHA/${c.src}.webp`}
-                  alt={c.city}
-                  fill
-                  sizes="(min-width: 768px) 50vw, 100vw"
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-dark/60 to-transparent" />
-                <h3 className="absolute bottom-4 left-5 font-display text-lg font-semibold uppercase tracking-normal text-white">
-                  {c.city}
-                </h3>
-              </ScrollReveal>
-            ))}
+            <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-[18px]">
+              {areas.map((area) => (
+                <li key={area.name} className="rounded-[20px] bg-cream p-[18px] lg:p-[22px]">
+                  <h3 className="headline text-[23px] text-ink lg:text-[26px]">{area.name}</h3>
+                  <p className="mt-2 text-[15px] text-slate">{area.text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div className="mt-[30px] flex flex-col items-start justify-between gap-5 rounded-3xl bg-brand p-7 text-white md:flex-row md:items-center">
+            <h2 className="headline text-[30px]">got the flat? now get set up</h2>
+            <a href={starterPack.href} target="_blank" rel="noopener noreferrer" className={`${PILL_WHITE} shrink-0`}>
+              {starterPack.cardTitle}
+            </a>
           </div>
-          {/* Partner embed: its CSP only allows lyncevents.com, so it stays blank on previews and localhost. No sandbox attribute, the buttons need popups. */}
-          <iframe
-            title="Find student housing abroad"
-            src="https://www.studenthousingabroad.com/embed/affiliate/LyncEvents"
-            className="h-[1320px] w-full border-0 max-[640px]:h-[1400px] max-[360px]:h-[1580px]"
-          />
         </div>
-      </section>
+      </div>
     </>
   )
 }

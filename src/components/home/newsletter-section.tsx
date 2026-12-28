@@ -27,8 +27,8 @@ export function NewsletterSection() {
           </div>
 
           <header className="mb-6 text-center">
-            <h2 className="font-display text-xl font-semibold uppercase tracking-normal text-dark sm:text-2xl md:text-[1.65rem]">
-              Find your <span className="text-lync">community</span>
+            <h2 className="headline text-[32px] text-ink">
+              find your community
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
               Drop your email and we&apos;ll send you Madrid tips, free guides

@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
-import { ArrowRight } from 'lucide-react'
-import { ScrollReveal } from '@/components/ui/scroll-reveal'
-import { HighlightStroke } from '@/components/ui/highlight-stroke'
-import { CtaMotionA } from '@/components/ui/cta-hover'
-import { EventsGrid } from '@/components/events/events-grid'
 import { BringItBack } from '@/components/events/bring-it-back'
+import { EventsGrid, type Pick } from '@/components/events/events-grid'
+import { SHELL } from '@/components/ui/pill'
+import { clipFor } from '@/data/event-clips'
+import { featuredEvent } from '@/data/featured-event'
 import { favouritesNotScheduled } from '@/data/past-favourites'
 import { getLinkedEvents } from '@/lib/event-pages'
+import type { Event } from '@/lib/types'
+import { isThisWeekend, monthName, sameMonth } from '@/lib/utils'
 
 export const metadata: Metadata = {
   title: 'Upcoming Events',
@@ -18,81 +18,45 @@ export const metadata: Metadata = {
   },
 }
 
+/** The event we feature if it still has spots, else the next one that does. */
+function choosePick(events: Event[]): Pick | null {
+  const open = events.filter((e) => e.spotsLeft > 0)
+  const ours = open.find((e) => e.title.toLowerCase().includes(featuredEvent.match))
+  const event = ours ?? open[0]
+  if (!event) return null
+  return {
+    id: event.id,
+    isOurPick: Boolean(ours),
+    image: ours ? featuredEvent.pickImage : (clipFor(event.pageHref)?.poster ?? event.image),
+  }
+}
+
 export default async function EventsPage() {
   const events = await getLinkedEvents()
   const favourites = favouritesNotScheduled(events.map((e) => e.title))
+  const first = events[0]?.date
+  const thisMonth = events.filter((e) => sameMonth(e.date, first))
 
   return (
     <>
-      {/* ── Hero ──────────────────────────────────────── */}
-      <section className="relative flex h-[45vh] min-h-[340px] items-end">
-        <Image
-          src="/brand/COMMUNITY/social-bar-chic-wide-shot.webp"
-          alt="LYNC community event"
-          fill
-          priority
-          className="object-cover"
+      <div className={`${SHELL} pt-24 pb-14 md:pt-[108px] md:pb-24`}>
+        <h1 className="headline text-[50px] text-ink lowercase md:text-[84px]">
+          {first ? `${monthName(first)} in madrid` : 'events in madrid'}
+        </h1>
+        <EventsGrid
+          events={events}
+          thisMonth={thisMonth.map((e) => e.id)}
+          weekend={events.filter((e) => isThisWeekend(e.date)).map((e) => e.id)}
+          pick={choosePick(thisMonth)}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-dark/92 via-dark/50 to-black/25" />
+      </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-12 sm:px-8 md:pb-16">
-          <ScrollReveal>
-            <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-white/70">
-              This Month at LYNC
-            </p>
-            <h1 className="mb-3 font-display text-5xl font-semibold uppercase tracking-normal text-white md:text-7xl">
-              Upcoming{' '}
-              <span className="relative inline-block">
-                Events
-                <HighlightStroke
-                  className="absolute -bottom-1 left-0 w-full"
-                  strokeWidth={5}
-                />
-              </span>
-            </h1>
-            <p className="max-w-xl text-lg text-white/80 md:text-xl">
-              From yoga sessions to rooftop cocktails — find your next
-              adventure and make friends along the way.
-            </p>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* ── Events Grid ─────────────────────────────────── */}
-      <section className="bg-cream pt-6 pb-10 md:pt-8 md:pb-14">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <EventsGrid events={events} />
-        </div>
-      </section>
-
-      {/* ── Past favourites ───────────────────────────── */}
-      <section id="bring-it-back" className="bg-white py-14 md:py-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <h2 className="mb-7 font-display text-3xl font-semibold uppercase tracking-normal md:mb-12 md:text-center md:text-4xl">
-            Want one of these back?
+      <section id="bring-it-back" className="scroll-mt-16 bg-white pb-14 md:pb-24" aria-labelledby="bring-it-back-title">
+        <div className={SHELL}>
+          <h2 id="bring-it-back-title" className="headline mb-7 text-[36px] text-ink md:text-[48px]">
+            want one of these back?
           </h2>
           <BringItBack favourites={favourites} />
-        </div>
-      </section>
-
-      {/* ── CTA ───────────────────────────────────────── */}
-      <section className="bg-dark py-16 text-center text-white md:py-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <ScrollReveal>
-            <h2 className="mb-6 font-display text-4xl font-semibold uppercase tracking-normal md:text-5xl">
-              Don&apos;t See Your Vibe?
-            </h2>
-            <p className="mx-auto mb-8 max-w-2xl text-xl text-white/70">
-              New events drop every month. Sign up and we&apos;ll send them
-              to you first.
-            </p>
-            <CtaMotionA
-              href="/quiz"
-              className="inline-flex items-center gap-2 rounded-full bg-lync px-8 py-4 text-lg font-semibold text-white transition-colors hover:bg-lync-dark"
-            >
-              Sign Up <ArrowRight size={20} />
-            </CtaMotionA>
-          </ScrollReveal>
         </div>
       </section>
     </>

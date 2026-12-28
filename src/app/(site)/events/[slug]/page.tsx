@@ -2,25 +2,26 @@ import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { ArrowRight, CalendarDays, Check, Heart, MapPin, Users } from 'lucide-react'
-import { ScrollReveal } from '@/components/ui/scroll-reveal'
-import { CtaMotionA } from '@/components/ui/cta-hover'
-import { HighlightStroke } from '@/components/ui/highlight-stroke'
+import { Check } from 'lucide-react'
 import { FaqItem } from '@/components/ui/faq'
-import { EventCard } from '@/components/events/event-card'
-import { HeaderPhotos, splitPhotos } from '@/components/events/header-photos'
-import { HeroVideo } from '@/components/events/hero-video'
+import { Kicker } from '@/components/ui/kicker'
+import { SHELL } from '@/components/ui/pill'
+import { BookingBox } from '@/components/events/booking-box'
+import { EventClip } from '@/components/events/event-clip'
+import { EventTile } from '@/components/events/event-tile'
 import { PhotoWall } from '@/components/events/photo-wall'
 import { StickyBookBar } from '@/components/events/sticky-book-bar'
 import { VideoTile } from '@/components/events/video-tile'
 import { WhosComing } from '@/components/events/whos-coming'
+import { GuideTile } from '@/components/guides/guide-tile'
 import { faqs } from '@/data/faq'
+import { madridGuide, starterPack } from '@/data/guides'
 import { getEventPage, getEventPageSlugs } from '@/lib/event-pages'
 import { isPlayable } from '@/lib/video-link'
 import { getWhosComing } from '@/lib/whos-coming'
 import { SITE_URL } from '@/lib/constants'
 import type { Event } from '@/lib/types'
-import { formatDate, formatTime } from '@/lib/utils'
+import { clock, cn, formatDate, formatTime, plusTitle, shortDay, shortPrice } from '@/lib/utils'
 
 // Re-check Sanity and Acuity often, so new dates and edits show up quickly.
 export const revalidate = 60
@@ -30,14 +31,8 @@ interface Props {
 }
 
 const FALLBACK_IMAGE = '/brand/COMMUNITY/social-five-girls-restaurant-booth.webp'
-const H2 = 'font-display text-3xl font-semibold uppercase tracking-normal md:text-4xl'
-const SHELL = 'mx-auto max-w-6xl px-5 sm:px-8'
-const BUTTON =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-9 py-4 text-lg font-semibold text-white shadow-sm transition-shadow hover:shadow-md'
-
-// Desktop header: low enough that "What it's like" starts on the first screen.
-const HEADER_HEIGHT = 'md:h-[min(54vh,380px)] lg:h-[min(54vh,420px)] xl:h-[min(54vh,480px)]'
-const HEADER_HEIGHT_LG = 'lg:h-[min(54vh,420px)] xl:h-[min(54vh,480px)]'
+const H2 = 'headline text-[36px] text-ink md:text-[44px]'
+const CARD = 'rounded-[20px] bg-cream p-[22px]'
 
 const loadPage = cache(getEventPage)
 
@@ -118,13 +113,12 @@ export default async function EventPage({ params }: Props) {
   const next = dates[0]
   const bookingUrl = next.schedulingUrl
   const groupFacts = await getWhosComing(next)
-  const heroImage = content.heroImage || next.image || FALLBACK_IMAGE
-  const where = next.where
   const videos = (content.videos ?? []).filter(isPlayable)
   const testimonials = content.testimonials ?? []
   const photos = content.photos ?? []
-  // Computers show the first photos in the header. Phones keep them all in the wall.
-  const { inHeader, inWall } = splitPhotos(photos, content.heroVideo ? undefined : heroImage)
+  const top = content.topPhotos ?? photos.slice(0, 3)
+  const inTop = (photo: { src: string }) => top.some((t) => t.src === photo.src)
+  const cover = content.heroImage || next.image || FALLBACK_IMAGE
   const included = content.included ?? []
   // Acuity texts often end with their own "what's included" list; the ticks already say it.
   const description = included.length > 0
@@ -132,9 +126,14 @@ export default async function EventPage({ params }: Props) {
     : next.description
   // The page's own questions first, then the ones every new girl asks.
   const questions = [...(content.faqs ?? []), faqs[0], faqs[1], faqs[3]]
+  const facts = [
+    { name: 'what', text: content.what ?? included[0] },
+    { name: 'who', text: 'A small group, girls only' },
+    { name: 'alone?', text: 'Yes, most girls are' },
+  ].filter((fact) => fact.text)
 
   return (
-    <>
+    <div className="pb-14 lg:pb-24">
       {dates.map((event) => (
         <script
           key={event.id}
@@ -145,185 +144,111 @@ export default async function EventPage({ params }: Props) {
         />
       ))}
 
-      {/* ── 1. Hero: video, name, date, price, Book. From 768 px also the first photos ─ */}
-      <section className="relative bg-dark md:bg-cream md:pt-24 md:pb-8">
-        <div className="md:mx-auto md:grid md:max-w-6xl md:grid-cols-[1fr_auto] md:items-center md:gap-3 md:px-8 lg:flex">
-          <div
-            className={`relative h-[88svh] min-h-[540px] overflow-hidden md:order-2 md:min-h-[320px] md:shrink-0 md:rounded-2xl ${HEADER_HEIGHT} ${
-              inHeader.length === 0 && !content.heroVideo ? 'md:aspect-square' : 'md:aspect-[9/16]'
-            }`}
-          >
-            {content.heroVideo ? (
-              <HeroVideo src={content.heroVideo.src} poster={content.heroVideo.poster} />
-            ) : (
-              <Image
-                src={heroImage}
-                alt={content.title}
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, 400px"
-                className="object-cover"
-              />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-dark via-dark/35 via-45% to-transparent md:hidden" />
-          </div>
-
-          <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-8 text-white md:static md:py-0 md:pr-6 md:pl-0 md:text-dark lg:flex-1 lg:pr-8">
-            {content.badge && (
-              <span className="mb-3 inline-block rounded-full bg-lync px-3.5 py-1 text-sm font-semibold text-white">
-                {content.badge}
-              </span>
-            )}
-            <h1 className="mb-2 font-display text-[2.6rem] leading-[1.02] font-semibold uppercase tracking-normal md:mb-3 md:text-4xl md:text-balance lg:text-5xl">
-              {content.title}
-            </h1>
-            {content.tagline && (
-              <p className="mb-5 text-lg text-white/85 md:mb-5 md:text-muted">{content.tagline}</p>
-            )}
-
-            <p className="mb-1 flex items-center gap-2 text-base font-semibold md:text-lg">
-              <CalendarDays size={18} className="shrink-0 md:text-lync" />
-              {formatDate(next.date)} · {formatTime(next.date)}
-            </p>
-            <p className="mb-5 flex items-center gap-2 text-base font-semibold md:mb-6 md:text-lg">
-              <MapPin size={18} className="shrink-0 md:text-lync" />
-              {where}
-            </p>
-            <div id="book" className="flex items-center gap-5">
-              {bookingUrl && (
-                <CtaMotionA href={bookingUrl} target="_blank" rel="noopener noreferrer" className={BUTTON}>
-                  Book <ArrowRight size={20} />
-                </CtaMotionA>
-              )}
-              <p className="leading-tight">
-                <span className="block text-2xl font-bold">{next.price}</span>
-                {next.spotsLeft > 0 && (
-                  <span className="text-sm text-white/80 md:text-muted">
-                    {next.spotsLeft} {next.spotsLeft === 1 ? 'spot' : 'spots'} left
-                  </span>
+      {/* ── Three photos. Phones show the first ─────────── */}
+      <div className={`${SHELL} pt-[78px] md:pt-[90px]`}>
+        {top.length === 3 ? (
+          <div className="grid gap-3.5 md:grid-cols-[1.3fr_1fr_1fr]">
+            {top.map((photo, i) => (
+              <div
+                key={photo.src}
+                className={cn(
+                  'relative h-[295px] overflow-hidden rounded-[22px] bg-cream md:h-[360px] lg:h-[430px]',
+                  i > 0 && 'hidden md:block'
                 )}
-              </p>
-            </div>
-          </div>
-
-          <HeaderPhotos photos={inHeader} className={HEADER_HEIGHT_LG} />
-        </div>
-      </section>
-
-      {/* Phones keep this order. From 768 px: What it's like, Who's coming, all dates. */}
-      <div className="md:flex md:flex-col">
-        {/* ── Who's coming (group facts only) ───────────────── */}
-        {groupFacts && (
-          <WhosComing
-            facts={groupFacts}
-            when={dates.length > 1 ? formatDate(next.date) : undefined}
-            className={`md:order-2 md:pb-16 ${videos.length > 0 ? 'md:pt-0' : 'md:pt-12'}`}
-          />
-        )}
-
-        {/* ── More dates of the same event ──────────────────── */}
-        {dates.length > 1 && (
-          <section className="border-b border-border/60 bg-white py-6 md:order-3" aria-label="All dates">
-            <div className={`${SHELL} flex gap-2.5 overflow-x-auto`}>
-              {dates.map((event) => (
-                <a
-                  key={event.id}
-                  href={event.schedulingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 rounded-2xl border border-border px-4 py-3 text-sm transition-colors hover:border-lync"
-                >
-                  <span className="block font-semibold text-dark">{formatDate(event.date)}</span>
-                  <span className="text-muted">
-                    {formatTime(event.date)} · {event.price}
-                  </span>
-                </a>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* ── 2. What it's like ─────────────────────────────── */}
-        {videos.length > 0 && (
-          <section className="overflow-hidden bg-white py-14 md:order-1 md:pt-8 md:pb-14">
-            <div className={SHELL}>
-              <h2 className={`${H2} mb-7 md:mb-6 md:text-center`}>
-                What it&apos;s{' '}
-                <span className="relative inline-block">
-                  <span className="text-lync">like</span>
-                  <HighlightStroke />
-                </span>
-              </h2>
-              <ul
-                tabIndex={0}
-                aria-label="Videos"
-                className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:-mx-8 sm:scroll-px-8 sm:px-8 md:mx-0 md:gap-6 md:px-0 lg:[justify-content:safe_center]"
               >
-                {videos.map((video) => (
-                  <li key={video.src ?? video.url} className="w-[62vw] max-w-[270px] shrink-0 snap-start">
-                    <VideoTile video={video} />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
+                <Image
+                  src={photo.src}
+                  alt={photo.alt}
+                  fill
+                  priority={i === 0}
+                  sizes={i === 0 ? '(max-width: 767px) 100vw, 450px' : '(max-width: 767px) 1px, 350px'}
+                  className="object-cover"
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="relative h-[295px] overflow-hidden rounded-[22px] bg-cream md:h-[360px] lg:h-[430px]">
+            {content.heroVideo ? (
+              <EventClip
+                src={content.heroVideo.src}
+                poster={content.heroVideo.poster}
+                title={content.title}
+                sizes="(max-width: 1200px) 100vw, 1160px"
+              />
+            ) : (
+              <Image src={cover} alt="" fill priority sizes="(max-width: 1200px) 100vw, 1160px" className="object-cover" />
+            )}
+          </div>
         )}
       </div>
 
-      {/* ── 3. Why girls loved it (only real, allowed quotes) ─ */}
-      {testimonials.length > 0 && (
-        <section className="bg-lync-light py-14 md:py-24">
-          <div className={SHELL}>
-            <h2 className={`${H2} mb-7 md:mb-12 md:text-center`}>Why girls loved it</h2>
-            <ul
-              tabIndex={0}
-              aria-label="Testimonials"
-              className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:mx-0 md:gap-6 md:px-0 lg:[justify-content:safe_center]"
-            >
-              {testimonials.map((t, i) => (
-                <li
-                  key={i}
-                  className={`shrink-0 snap-start ${t.video ? 'w-[62vw] max-w-[270px]' : 'w-[78vw] max-w-[340px]'}`}
-                >
-                  {t.video && isPlayable(t.video) && <VideoTile video={t.video} />}
-                  <blockquote className={`rounded-3xl bg-white p-6 shadow-sm ${t.video ? 'mt-3' : ''}`}>
-                    {t.quote && <p className="mb-4 text-lg leading-relaxed text-dark">{t.quote}</p>}
-                    <footer className="text-sm font-semibold text-lync">
-                      {t.name}
-                      {t.country && <span className="font-normal text-muted"> · {t.country}</span>}
-                    </footer>
-                  </blockquote>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
+      {/* ── Name, booking box, details. The box stays in view on computers ─ */}
+      <div className={`${SHELL} mt-5 grid grid-cols-[minmax(0,1fr)] gap-y-6 lg:mt-[34px] lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-x-[60px]`}>
+        <div>
+          {content.badge && (
+            <p className="mb-3 inline-block rounded-full bg-lync-dark px-3.5 py-1 text-sm font-semibold text-white">
+              {content.badge}
+            </p>
+          )}
+          <h1 className="headline text-[48px] text-balance text-ink lowercase md:text-[82px]">
+            {plusTitle(content.title)}
+          </h1>
+          {content.tagline && <p className="mt-4 text-lg leading-normal text-slate">{content.tagline}</p>}
+        </div>
 
-      {/* ── 4. Photos ─────────────────────────────────────── */}
-      {photos.length > 0 && (
-        <section
-          className={`py-14 md:py-24 ${videos.length > 0 ? 'bg-cream' : 'bg-white'} ${
-            inWall.length === 0 ? 'md:hidden' : ''
-          }`}
-        >
-          <div className={SHELL}>
-            <h2 className={`${H2} mb-7 md:mb-12 md:text-center`}>{content.photosTitle || 'Last time'}</h2>
-            <PhotoWall photos={photos} onDesktop={inWall} />
+        <aside aria-label="Booking" className="lg:row-span-2">
+          <div className="lg:sticky lg:top-24">
+            <BookingBox event={next} />
           </div>
-        </section>
-      )}
+        </aside>
 
-      {/* ── 5. The plan ───────────────────────────────────── */}
-      <section className="bg-white py-14 md:py-24">
-        <div className={`${SHELL} grid gap-10 md:grid-cols-2 md:gap-16`}>
-          <ScrollReveal>
-            <h2 className={`${H2} mb-6`}>The plan</h2>
+        <div className="space-y-12 lg:space-y-14">
+          <dl className="grid gap-3 md:grid-cols-3 md:gap-[18px]">
+            {facts.map((fact) => (
+              <div key={fact.name} className={CARD}>
+                <dt>
+                  <Kicker>{fact.name}</Kicker>
+                </dt>
+                <dd className="mt-2 font-semibold text-ink">{fact.text}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {dates.length > 1 && (
+            <section aria-labelledby="all-dates">
+              <h2 id="all-dates" className={`${H2} mb-5`}>
+                pick your date
+              </h2>
+              <ul className="flex flex-wrap gap-2.5">
+                {dates.map((event) => (
+                  <li key={event.id}>
+                    <a
+                      href={event.schedulingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block rounded-2xl border border-slate/60 px-4 py-3 text-sm transition-colors outline-none hover:border-lync-dark focus-visible:ring-2 focus-visible:ring-lync-dark"
+                    >
+                      <span className="block font-semibold text-ink">{shortDay(event.date)}</span>
+                      <span className="text-slate">
+                        {clock(event.date)} · {shortPrice(event.price)}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section aria-labelledby="the-plan">
+            <h2 id="the-plan" className={`${H2} mb-5`}>
+              the plan
+            </h2>
             {included.length > 0 && (
-              <ul className="mb-7 space-y-3">
+              <ul className="mb-6 space-y-3">
                 {included.map((item) => (
-                  <li key={item} className="flex items-center gap-3 text-lg font-semibold text-dark">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lync-light text-lync">
+                  <li key={item} className="flex items-center gap-3 text-lg font-semibold text-ink">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lync-light text-lync-dark">
                       <Check size={16} strokeWidth={3} />
                     </span>
                     {item}
@@ -331,74 +256,106 @@ export default async function EventPage({ params }: Props) {
                 ))}
               </ul>
             )}
-            {description && (
-              <p className="whitespace-pre-line leading-relaxed text-muted">{description}</p>
-            )}
-          </ScrollReveal>
+            {description && <p className="leading-relaxed whitespace-pre-line text-slate">{description}</p>}
+            <p className="mt-4 leading-relaxed text-slate">
+              {content.whoFor || 'Women only, from all over the world. Most girls are 18 to 30.'} We welcome you when you
+              arrive and introduce you to the others.
+            </p>
+          </section>
 
-          <ScrollReveal delay={0.08} className="space-y-4">
-            {where && (
-              <div className="flex gap-4 rounded-3xl bg-cream p-6">
-                <MapPin size={22} className="mt-0.5 shrink-0 text-lync" />
-                <div>
-                  <h3 className="font-body font-bold text-dark">Where</h3>
-                  <p className="text-muted">{where}</p>
-                </div>
-              </div>
-            )}
-            <div className="flex gap-4 rounded-3xl bg-cream p-6">
-              <Users size={22} className="mt-0.5 shrink-0 text-lync" />
-              <div>
-                <h3 className="font-body font-bold text-dark">Who it&apos;s for</h3>
-                <p className="text-muted">
-                  {content.whoFor || 'Women only, from all over the world. Most girls are 18 to 30.'}
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-4 rounded-3xl bg-lync p-6 text-white">
-              <Heart size={22} fill="currentColor" className="mt-0.5 shrink-0" />
-              <div>
-                <h3 className="font-body font-bold">Coming alone?</h3>
-                <p className="text-white/90">
-                  Most girls do. We welcome you when you arrive and introduce you to the others.
-                </p>
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
+          {groupFacts && (
+            <WhosComing facts={groupFacts} when={dates.length > 1 ? shortDay(next.date) : undefined} />
+          )}
 
-      {/* ── 6. FAQ ────────────────────────────────────────── */}
-      <section className="bg-cream py-14 md:py-24" aria-labelledby="event-faq-heading">
-        <div className={SHELL}>
-          <h2 id="event-faq-heading" className={`${H2} mb-7 text-center md:mb-10`}>
-            Good to know
-          </h2>
-          <div className="mx-auto flex max-w-3xl flex-col gap-2.5 md:gap-3">
-            {questions.map((item) => (
-              <FaqItem key={item.question} question={item.question} answer={item.answer} />
-            ))}
-          </div>
-        </div>
-      </section>
+          {videos.length > 0 && (
+            <section aria-labelledby="what-its-like">
+              <h2 id="what-its-like" className={`${H2} mb-5`}>
+                what it&apos;s like
+              </h2>
+              <ul
+                tabIndex={0}
+                aria-label="Videos"
+                className="-mx-5 flex snap-x scroll-px-5 gap-3.5 overflow-x-auto px-5 pb-2 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:px-0"
+              >
+                {videos.map((video) => (
+                  <li key={video.src ?? video.url} className="w-[56vw] max-w-[228px] shrink-0 snap-start">
+                    <VideoTile video={video} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-      {/* ── 7. Other events ───────────────────────────────── */}
-      {others.length > 0 && (
-        <section className="bg-white py-14 md:py-24">
-          <div className={SHELL}>
-            <h2 className={`${H2} mb-7 md:mb-12 md:text-center`}>More with the girls</h2>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {others.map((event) => (
-                <EventCard key={event.id} event={event} />
+          {/* Only real, allowed quotes */}
+          {testimonials.length > 0 && (
+            <section aria-labelledby="loved-it">
+              <h2 id="loved-it" className={`${H2} mb-5`}>
+                why girls loved it
+              </h2>
+              <ul className="grid gap-3.5 md:grid-cols-2">
+                {testimonials.map((t, i) => (
+                  <li key={i} className={CARD}>
+                    {t.video && isPlayable(t.video) && (
+                      <div className="mb-4 max-w-[228px]">
+                        <VideoTile video={t.video} />
+                      </div>
+                    )}
+                    {t.quote && <p className="mb-3 leading-relaxed text-ink">{t.quote}</p>}
+                    <p className="text-sm font-semibold text-lync-dark">
+                      {t.name}
+                      {t.country && <span className="font-normal text-slate"> · {t.country}</span>}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section aria-labelledby="event-faq">
+            <h2 id="event-faq" className={`${H2} mb-5`}>
+              good to know
+            </h2>
+            <div className="flex flex-col gap-2.5">
+              {questions.map((item) => (
+                <FaqItem key={item.question} question={item.question} answer={item.answer} />
               ))}
             </div>
-          </div>
+          </section>
+        </div>
+      </div>
+
+      {photos.length > 0 && (
+        <section className={`${SHELL} mt-14 lg:mt-20 ${photos.every(inTop) ? 'md:hidden' : ''}`} aria-labelledby="photos">
+          <h2 id="photos" className={`${H2} mb-5 lowercase`}>
+            {content.photosTitle || 'last time'}
+          </h2>
+          <PhotoWall photos={photos.filter((p) => p.src !== top[0]?.src)} onDesktop={photos.filter((p) => !inTop(p))} />
         </section>
       )}
 
+      <section className={`${SHELL} mt-14 lg:mt-20`} aria-labelledby="goes-well-with">
+        <h2 id="goes-well-with" className={`${H2} mb-5`}>
+          goes well with
+        </h2>
+        <div className="grid grid-cols-2 items-start gap-x-[18px] gap-y-8 lg:grid-cols-4">
+          {others.map((event) => (
+            <EventTile
+              key={event.id}
+              event={event}
+              media="h-[210px] sm:h-[326px]"
+              sizes="(max-width: 1023px) 50vw, 280px"
+              small
+            />
+          ))}
+          {[starterPack, madridGuide].map((guide) => (
+            <GuideTile key={guide.slug} guide={guide} sizes="(max-width: 1023px) 50vw, 280px" />
+          ))}
+        </div>
+      </section>
+
       {bookingUrl && (
-        <StickyBookBar href={bookingUrl} price={next.price} when={formatDate(next.date)} />
+        <StickyBookBar href={bookingUrl} price={shortPrice(next.price)} when={shortDay(next.date)} />
       )}
-    </>
+    </div>
   )
 }

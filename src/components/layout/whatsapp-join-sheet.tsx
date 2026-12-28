@@ -9,7 +9,7 @@ const INPUT_CLASS =
   'w-full rounded-full border border-border bg-white px-4 py-3 text-base text-dark shadow-sm outline-none transition-all placeholder:text-muted/60 focus:border-lync focus:ring-2 focus:ring-lync/20 aria-invalid:border-red-600'
 const LABEL_CLASS = 'mb-1 block pl-4 text-xs font-semibold text-muted'
 const PRIMARY_CLASS =
-  'flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-6 py-3.5 text-base font-semibold text-white shadow-sm transition-shadow hover:shadow-md disabled:opacity-60'
+  'flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#3a78da] to-lync-dark px-6 py-3.5 text-base font-semibold text-white shadow-sm transition-shadow hover:shadow-md disabled:opacity-60'
 const GENERIC_ERROR = 'Something went wrong. Please try again.'
 
 /**
@@ -92,7 +92,7 @@ export function WhatsAppJoinSheet() {
           id="whatsapp-join-title"
           ref={titleRef}
           tabIndex={-1}
-          className="pr-8 font-display text-3xl font-semibold leading-tight outline-none"
+          className="headline pr-8 text-[32px] leading-[1.05] text-ink lowercase outline-none"
         >
           {inviteUrl ? 'You’re in!' : 'Come say hi in the group'}
         </h2>

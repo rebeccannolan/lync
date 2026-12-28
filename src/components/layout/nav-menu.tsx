@@ -158,7 +158,7 @@ export function NavPanel({ id, eventDates, onNavigate }: { id: MenuId; eventDate
                 className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-lync focus-visible:ring-offset-4 focus-visible:ring-offset-cream"
               >
                 <span
-                  className={`relative block overflow-hidden rounded-2xl bg-[#e5dccd] ${isGuides ? 'aspect-[2/3]' : 'h-[170px]'}`}
+                  className={`relative block overflow-hidden rounded-2xl bg-[#e5dccd] ${isGuides ? 'aspect-[4/5]' : 'h-[170px]'}`}
                 >
                   <Image
                     src={item.image}
@@ -168,7 +168,7 @@ export function NavPanel({ id, eventDates, onNavigate }: { id: MenuId; eventDate
                     className={isGuides ? 'object-contain' : 'object-cover'}
                   />
                 </span>
-                <span className="mt-2.5 block font-display text-xl leading-tight font-semibold group-hover:text-lync-dark xl:text-[1.4rem]">
+                <span className="headline mt-3 block text-xl leading-[1.1] text-ink group-hover:text-lync-dark">
                   {item.title}
                   <NewTabHint href={item.href} />
                 </span>

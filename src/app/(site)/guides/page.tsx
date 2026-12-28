@@ -1,144 +1,111 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { ArrowRight, ShoppingBag } from 'lucide-react'
-import { ScrollReveal } from '@/components/ui/scroll-reveal'
-import { CtaMotionLink, CtaMotionA } from '@/components/ui/cta-hover'
-import { HighlightStroke } from '@/components/ui/highlight-stroke'
-import { guides } from '@/data/guides'
+import Link from 'next/link'
+import { GuideTile } from '@/components/guides/guide-tile'
+import { Kicker } from '@/components/ui/kicker'
+import { PILL_WHITE, SHELL } from '@/components/ui/pill'
+import { bundle, GUIDE_COVER, guides, madridGuide, starterPack } from '@/data/guides'
+import { SHOW_GUIDE_BUNDLE } from '@/lib/switches'
 
 export const metadata: Metadata = {
   title: 'Guides',
   description:
     'Practical, community-curated ebooks to help you move to, live in, and thrive in Madrid. From relocation checklists to restaurant guides.',
   openGraph: {
-    images: [{ url: '/brand/GUIDES/cover-madrid-guide.webp', width: 1024, height: 1536, alt: 'LYNC Madrid Guides' }],
+    images: [{ url: madridGuide.image, ...GUIDE_COVER, alt: 'LYNC Madrid Guides' }],
   },
 }
+
+const TEXT_LINK =
+  'rounded font-semibold text-lync-dark underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-lync-dark'
 
 export default function GuidesPage() {
   return (
     <>
-      {/* ── Hero ──────────────────────────────────────── */}
-      <section className="bg-cream pb-10 pt-28 md:pb-14 md:pt-32">
-        <div className="mx-auto max-w-4xl px-5 text-center sm:px-8">
-          <ScrollReveal>
-            <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-lync">
-              Ebooks &amp; Guides
-            </p>
-            <h1 className="mb-5 font-display text-5xl font-semibold uppercase tracking-normal md:text-6xl">
-              Your Madrid{' '}
-              <span className="relative inline-block">
-                Playbook
-                <HighlightStroke
-                  className="absolute -bottom-1 left-0 w-full"
-                  strokeWidth={5}
+      <section className={`${SHELL} pt-[100px] pb-14 lg:pb-20`}>
+        <h1 className="headline text-[48px] text-ink lg:text-[84px]">your madrid shortcuts</h1>
+        <p className="mt-3 mb-7 text-lg leading-normal text-slate">
+          Everything we wish someone had told us. Yours right after you pay.
+        </p>
+        <div className="grid grid-cols-2 items-start gap-x-[18px] gap-y-7 lg:grid-cols-4">
+          {guides.map((guide, i) => (
+            <GuideTile
+              key={guide.slug}
+              guide={guide}
+              sizes="(max-width: 1023px) 50vw, 280px"
+              priority={i < 2}
+            />
+          ))}
+        </div>
+
+        {SHOW_GUIDE_BUNDLE && bundle.href && (
+          <div className="mt-11 grid items-center gap-8 rounded-[26px] bg-navy p-6 text-white md:p-10 lg:grid-cols-[1fr_420px]">
+            <div>
+              <Kicker tone="butter">moving soon?</Kicker>
+              <h2 className="headline my-3 text-[36px] lg:text-[52px]">the moving to madrid bundle</h2>
+              <p className="mb-6 text-white/85">
+                {starterPack.cardTitle} + {madridGuide.cardTitle} together, {bundle.price}.
+              </p>
+              <a href={bundle.href} target="_blank" rel="noopener noreferrer" className={PILL_WHITE}>
+                Get both
+              </a>
+            </div>
+            <div className="relative hidden h-[270px] lg:block">
+              {[starterPack, madridGuide].map((guide, i) => (
+                <Image
+                  key={guide.slug}
+                  src={guide.image}
+                  alt=""
+                  {...GUIDE_COVER}
+                  sizes="180px"
+                  className={`absolute top-5 h-auto w-[180px] rounded-[14px] ${i ? 'left-[200px] rotate-6' : 'left-10 -rotate-[7deg]'}`}
                 />
-              </span>
-            </h1>
-            <p className="mx-auto max-w-2xl text-lg text-muted md:text-xl">
-              Practical, community-curated ebooks packed with insider
-              knowledge to help you move to, live in, and thrive in Madrid.
-            </p>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* ── Guide Cards ───────────────────────────────── */}
-      <section className="py-16 md:py-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div className="flex flex-col gap-16 md:gap-20">
-            {guides.map((guide, i) => {
-              const reversed = i % 2 !== 0
-              return (
-                <ScrollReveal key={guide.title} delay={0.05}>
-                  <div
-                    id={guide.slug}
-                    className={`flex scroll-mt-28 flex-col items-center gap-8 md:gap-12 lg:gap-16 ${
-                      reversed ? 'md:flex-row-reverse' : 'md:flex-row'
-                    }`}
-                  >
-                    {/* Image */}
-                    <div className="w-full md:w-1/2">
-                      <div className="relative mx-auto aspect-[2/3] max-w-sm overflow-hidden rounded-2xl bg-surface shadow-sm">
-                        <Image
-                          src={guide.image}
-                          alt={guide.title}
-                          fill
-                          sizes="(max-width: 424px) 90vw, 384px"
-                          className="object-cover"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="w-full md:w-1/2">
-                      <h2 className="mb-3 font-display text-3xl font-semibold uppercase tracking-normal md:text-4xl">
-                        {guide.title}
-                      </h2>
-                      <p className="mb-5 leading-relaxed text-muted">
-                        {guide.description}
-                      </p>
-
-                      <ul className="mb-6 space-y-2.5">
-                        {guide.highlights.map((h) => (
-                          <li
-                            key={h}
-                            className="flex items-center gap-2.5 text-sm text-dark"
-                          >
-                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-lync" />
-                            {h}
-                          </li>
-                        ))}
-                      </ul>
-
-                      {/* Pricing */}
-                      <div className="mb-6 flex items-baseline gap-3">
-                        <span className="text-2xl font-bold text-dark">
-                          {guide.price}
-                        </span>
-                        {guide.compareAt ? (
-                          <span className="text-base text-muted line-through">
-                            {guide.compareAt}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <CtaMotionA
-                        href={guide.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-7 py-3.5 text-base font-semibold text-white shadow-sm transition-shadow hover:shadow-md"
-                      >
-                        <ShoppingBag size={18} />
-                        Get the Guide
-                      </CtaMotionA>
-                    </div>
-                  </div>
-                </ScrollReveal>
-              )
-            })}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
-      {/* ── CTA ───────────────────────────────────────── */}
-      <section className="bg-dark py-16 text-center text-white md:py-24">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <ScrollReveal>
-            <h2 className="mb-6 font-display text-4xl font-semibold uppercase tracking-normal md:text-5xl">
-              Want More Than a Guide?
-            </h2>
-            <p className="mx-auto mb-8 max-w-2xl text-xl text-white/70">
-              From curated events to retreat getaways, we&apos;ll match you
-              with the perfect Madrid experience.
+      <section className="bg-cream py-11">
+        <ul className={`${SHELL} grid gap-7 md:grid-cols-3 md:gap-[18px]`}>
+          <li>
+            <h2 className="headline text-[28px] text-ink">look inside</h2>
+            <p className="mt-2 text-[15px]">
+              <a href="#look-inside" className={TEXT_LINK}>
+                See what each guide covers
+              </a>
             </p>
-            <CtaMotionLink
-              href="/quiz"
-              className="inline-flex items-center gap-2 rounded-full bg-lync px-8 py-4 text-lg font-semibold text-white transition-colors hover:bg-lync-dark"
-            >
-              Sign Up <ArrowRight size={20} />
-            </CtaMotionLink>
-          </ScrollReveal>
+          </li>
+          <li>
+            <h2 className="headline text-[28px] text-ink">written by Rebecca</h2>
+            <p className="mt-2 text-[15px] text-slate">She moved to Madrid alone too</p>
+          </li>
+          <li>
+            <h2 className="headline text-[28px] text-ink">members get it</h2>
+            <p className="mt-2 text-[15px] text-slate">
+              The Starter Pack is in the{' '}
+              <Link href="/membership" className={TEXT_LINK}>
+                membership
+              </Link>
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section id="look-inside" className={`${SHELL} scroll-mt-20 py-14 lg:py-20`}>
+        <h2 className="headline mb-7 text-[40px] text-ink lg:text-[52px]">what&apos;s inside</h2>
+        <div className="grid gap-[18px] md:grid-cols-2">
+          {guides.map((guide) => (
+            <article key={guide.slug} className="rounded-[22px] border border-slate/25 p-6">
+              <h3 className="headline text-[26px] text-ink">{guide.cardTitle}</h3>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-slate">{guide.description}</p>
+              <ul className="mt-4 list-disc space-y-1.5 pl-5 text-[15px] text-ink marker:text-lync-dark">
+                {guide.highlights.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
         </div>
       </section>
     </>

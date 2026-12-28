@@ -7,6 +7,9 @@
  */
 export const MEMBER_COUNT = 4200
 
+/** Average event rating, as shown on the site before the redesign. */
+export const EVENT_RATING = '4.9/5'
+
 /** 4200 -> "4,200+" */
 export const plus = (n: number) => `${n.toLocaleString('en-US')}+`
 

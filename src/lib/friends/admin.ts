@@ -103,7 +103,7 @@ export async function overview() {
   const [waiting, reports, members, emails, invites, log, helper, daily, messages, restricted, open] = await Promise.all([
     waitingList({ photos: true }),
     openReports(),
-    q(`select ${PROFILE} from friend_members m where m.status = 'approved' order by m.paused_at nulls last, m.approved_at desc limit 500`),
+    q(`select ${PROFILE}, exists (select 1 from friend_sent s where s.key = 'once:auto:' || m.id) as auto from friend_members m where m.status = 'approved' order by m.paused_at nulls last, m.approved_at desc limit 500`),
     test ? q('select id::int, email, subject, html, created_at from friend_test_emails order by id desc limit 10') : [],
     q('select email, created_at from friend_invites order by created_at desc, email limit 500'),
     q(`select id::int, email, action, about, created_at from friend_team_log order by id desc limit 50`),

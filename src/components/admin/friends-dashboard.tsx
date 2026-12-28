@@ -230,6 +230,7 @@ export function FriendsDashboard() {
               )}
               <section className={panel}>
                 <h2 className={title}>Early access <span className="text-muted">({data.invites.length})</span></h2>
+                <p className="px-4 pt-4 text-sm">{data.access === 'invite' ? 'Girls on this list are approved automatically when they send their profile.' : 'Approved automatically only during early access. Now a person checks every profile.'}</p>
                 <form className="space-y-3 p-4" onSubmit={async (e) => { e.preventDefault(); if (await act('invite', undefined, { note: invite })) setInvite('') }}>
                   <label htmlFor="invite" className="block text-sm text-muted">Who may come in before we open? One or more emails.</label>
                   <textarea id="invite" rows={2} required className="w-full rounded-lg border border-border px-3 py-2 text-base" value={invite} onChange={(e) => setInvite(e.target.value)} />
@@ -250,7 +251,7 @@ export function FriendsDashboard() {
                 <ul className="divide-y divide-border text-sm">
                   {members.map((m) => (
                     <li key={m.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                      <span className="min-w-0"><span className="block font-semibold">{m.first_name}{m.hidden && <span className="font-medium text-muted"> · hidden</span>}{m.paused && <span className="font-medium text-red-700"> · paused</span>}</span><span className="block truncate text-xs text-muted">{m.email}</span></span>
+                      <span className="min-w-0"><span className="block font-semibold">{m.first_name}{m.hidden && <span className="font-medium text-muted"> · hidden</span>}{m.paused && <span className="font-medium text-red-700"> · paused</span>}</span><span className="block truncate text-xs text-muted">{m.email}</span>{m.auto && <span className="block text-xs text-muted">Approved automatically</span>}</span>
                       <button type="button" aria-label={`${m.first_name} has the ${m.plan} plan. Change it`} className="ml-auto py-1 text-xs font-semibold text-lync-dark underline"
                         onClick={() => act(m.plan === 'plus' ? 'plan-free' : 'plan-plus', m.id, { confirm: m.plan === 'plus' ? `Set ${m.first_name} back to the free plan?` : `Give ${m.first_name} Plus? She can meet new girls without a limit.` })}>{m.plan === 'plus' ? 'Plus' : 'Free'}</button>
                       <button type="button" aria-label={`${m.paused ? 'End the pause of' : 'Pause'} ${m.first_name}`} className="py-1 text-xs font-semibold text-lync-dark underline"

@@ -49,12 +49,16 @@ const MET = `exists (select 1 from friend_picks p where p.member_id = m.id) and 
 const WAITS_FOR_FIRST = () => `${ON_SHOW} and ${mayUse()} and m.consent_version = $1 and m.mail_fresh and not ${sentLine(FIRST)} and not (${MET})
   and not exists (select 1 from friend_hellos h where h.from_id = m.id)`
 
+/** She is looking at the app right now: what she sees there doesn't replace the email about her first match. */
+export const matchIsNews = (id: string) =>
+  q(`insert into friend_sent (key) values ('first-due:' || $1::text) on conflict (key) do update set created_at = now()`, [id])
+
 /** Finds her first match and tells her. False when there is none yet, or she was told before. */
 async function firstMatch(id: string, justIn = false): Promise<boolean> {
   const [reader] = await q<Reader>(`select ${READER} from friend_members m where m.id = $2 and ${WAITS_FOR_FIRST()}`, [consentVersion(), id])
   if (!reader) return false
   // Before looking: if the email fails, tomorrow's job still knows she has to hear about it.
-  await q(`insert into friend_sent (key) values ('first-due:' || $1::text) on conflict (key) do update set created_at = now()`, [id])
+  await matchIsNews(id)
   const { best } = await matches(id)
   const sent = best !== null && (await sendOnce(`once:first:${id}`, reader.email, firstMatchLetter(reader, best, justIn)))
   // Dates the email, so "new matches" stays quiet for some days after it.

@@ -2,6 +2,10 @@
 
 ## December 27, 2026
 
+### Session — Early access girls come in by themselves
+
+- While `FRIENDS_ACCESS` is `invite`, a girl on the Early access list is approved when she sends her profile. Rules: `docs/friends.md`, code: `src/lib/friends/auto.ts`. Set to `open`, a person checks every profile again.
+
 ### Session — DJ day party page
 
 - `/events/dj-day-party`, with photos of the party of 13 December 2026 at Good Açaí (Drive: LYNC ASSETS, "12/13 AÇAI & DJ"). There is no video of that party. The automatic address `/events/day-party-with-a-live-dj` redirects.

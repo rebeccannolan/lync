@@ -1,17 +1,24 @@
 import { cache } from 'react'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { memberIdForToken, SESSION_DAYS } from './auth'
+import { letIn } from './auto'
 import { getMe, type Me } from './members'
 
 const COOKIE = 'lync_friends'
 
 export const sessionToken = async () => (await cookies()).get(COOKIE)?.value
 
-/** The signed-in member, looked up fresh on every request. */
+/** Emails and lookups happen once she has her answer. If one fails, what she did still counts. */
+export const later = (work: () => Promise<unknown>) =>
+  after(() => work().then(() => {}, (error) => console.error('[friends] afterwards:', error instanceof Error ? error.message : 'unknown')))
+
+/** The signed-in member, looked up fresh on every request. An invited girl who still waits comes in here. */
 export const currentMe = cache(async (): Promise<Me | null> => {
   const id = await memberIdForToken(await sessionToken())
-  return id ? getMe(id) : null
+  const me = id ? await getMe(id) : null
+  return me?.status === 'pending' && (await letIn(me.id, later)) ? getMe(me.id) : me
 })
 
 /** For the inner pages: anyone who isn't an approved member goes to the start. */

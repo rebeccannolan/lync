@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
-import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { SITE_URL } from '@/lib/constants'
+import { SiteAnalytics } from '@/components/layout/site-analytics'
 import { BackToApp } from '@/components/app/back-to-app'
 
 export const metadata: Metadata = {
@@ -40,7 +40,7 @@ export default function RootLayout({
       <body>
         {children}
         <BackToApp />
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   )

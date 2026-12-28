@@ -24,7 +24,7 @@ export function HousingSearch() {
         <div
           className={cn(
             'relative bg-[#e9fbf1]',
-            loaded ? 'h-[1530px] @min-[350px]:h-[1450px] @min-[390px]:h-[1375px] @min-[600px]:h-[1290px]' : 'h-[420px]'
+            loaded ? 'h-[1530px] @min-[345px]:h-[1460px] @min-[390px]:h-[1375px] @min-[600px]:h-[1290px]' : 'h-[420px]'
           )}
         >
           {!loaded && (

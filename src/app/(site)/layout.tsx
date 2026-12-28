@@ -1,5 +1,6 @@
 import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
+import { CookieConsent } from '@/components/layout/cookie-consent'
 import { EventPopup } from '@/components/layout/event-popup'
 import { WhatsAppJoinSheet } from '@/components/layout/whatsapp-join-sheet'
 import { getUpcomingEvents } from '@/lib/acuity'
@@ -32,6 +33,7 @@ export default async function SiteLayout({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <CookieConsent />
       <Navbar eventDates={eventDates} />
       <main>{children}</main>
       <Footer />

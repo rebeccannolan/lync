@@ -28,6 +28,7 @@ function JoinButton({ className }: { className: string }) {
   return (
     <CtaMotionLink
       href={CHECKOUT_URL}
+      data-payment="membership"
       target="_blank"
       rel="noopener noreferrer"
       className={`inline-flex items-center gap-2 rounded-full px-8 py-4 text-lg font-semibold transition-colors ${className}`}

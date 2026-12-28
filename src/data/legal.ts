@@ -1,3 +1,5 @@
+import { META_PIXEL_ID } from '@/lib/constants'
+
 /**
  * Facts for /privacy and /cookies that only the owner can confirm.
  *
@@ -37,13 +39,13 @@ export const LEGAL_LABELS: Record<LegalField, string> = {
 
 /** Confirmed by the owner as the public contact address. */
 export const LEGAL_CONTACT_EMAIL = 'lynccommunity@gmail.com'
-export const LEGAL_UPDATED = '27 December 2026'
+export const LEGAL_UPDATED = '28 December 2026'
 
 /**
  * Sections for features that are built but not live yet. Each follows the same
  * setting that switches the feature on, so page and feature go live together.
  */
-export const metaPixelOn = Boolean(process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim())
+export const metaPixelOn = Boolean(META_PIXEL_ID)
 export const textsOn = process.env.MESSAGING_ENABLED?.trim() === 'on'
 
 export const legalIsDraft = Object.entries(legalDetails).some(

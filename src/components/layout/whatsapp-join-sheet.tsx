@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, Check, MessageCircle, X } from 'lucide-react'
 import { OPEN_JOIN_EVENT } from '@/lib/open-join'
+import { track } from '@/lib/track'
 
 const INPUT_CLASS =
   'w-full rounded-full border border-border bg-white px-4 py-3 text-base text-dark shadow-sm outline-none transition-all placeholder:text-muted/60 focus:border-lync focus:ring-2 focus:ring-lync/20 aria-invalid:border-red-600'
@@ -64,6 +65,7 @@ export function WhatsAppJoinSheet() {
         setError(body.error ?? GENERIC_ERROR)
         return
       }
+      track('Lead', { content_name: 'whatsapp' })
       setInviteUrl(body.inviteUrl)
       titleRef.current?.focus()
     } catch {

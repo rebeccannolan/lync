@@ -109,8 +109,10 @@ export default function PrivacyPage() {
         <LegalSection id="meta" title="Meta ads">
           <p>
             If you accept marketing cookies, the Meta pixel tells Meta (Facebook and Instagram) which
-            pages you view and whether you start a booking or sign up. We do not send Meta your name or
-            email this way. We use it to see whether our ads work and to show them to the right people.
+            pages you view, when you click to book or pay, and when you sign up. Meta also receives your
+            IP address and details about your browser and device. We do not send Meta your name, email
+            or phone number this way. We use it to see whether our ads work and to show them to the
+            right people. It never runs on member card pages.
             Legal reason: your consent. If you say no, nothing loads from Meta. You can change your mind
             with “Cookie settings” at the bottom of any page.
           </p>
@@ -136,6 +138,9 @@ export default function PrivacyPage() {
           <li><strong>Acuity Scheduling</strong>, part of Squarespace: event bookings.</li>
           <li><strong>Stripe</strong>: payments for memberships and retreats.</li>
           <li><strong>Vercel</strong>: runs this website and counts visits.</li>
+          {metaPixelOn && (
+            <li><strong>Meta</strong> (Facebook and Instagram): our ads, only if you accept marketing cookies.</li>
+          )}
           <li><strong>Our database</strong>, for member card scans: <Fill field="databaseHost" />.</li>
           <li>
             <strong>WhatsApp</strong>: our group chat. WhatsApp Ireland Limited runs it under its own

@@ -2,6 +2,14 @@
 
 ## December 28, 2026
 
+### Session — Meta Pixel and cookie banner
+
+- Pixel "Lync Events" (`META_PIXEL_ID` in `src/lib/constants.ts`, public). It loads only on lyncevents.com and only after Accept, so previews and `npm run dev` show the banner but never contact Meta. Empty ID = pixel, banner and the Meta parts of `/privacy` and `/cookies` all off.
+- Consent and events: `src/lib/track.ts`; banner and click events: `src/components/layout/cookie-consent.tsx`. Never on `/member/...` or `/app/...` (add paths in `isPrivate`).
+- Events: PageView, ViewContent (events, retreats), Lead (newsletter, retreat list, WhatsApp invite), InitiateCheckout (Acuity, Stripe and guide links). Never pass names, emails, phone numbers or form answers.
+- `autoConfig` is off on purpose: it also stops Meta's automatic advanced matching. Keep that setting off in Events Manager too.
+- To change the choice: "Cookie settings" in the footer.
+
 ### Session — Four pieces live together (`release-4`)
 
 - New menu, neighbourhood next to the pin, new About page and the app at `/app` went live in one release. The app is not linked from the site and is noindex.

@@ -9,3 +9,7 @@ export const RETREATS_URL = 'https://www.lyncretreats.com/'
  * itself always opens at /study-abroad.
  */
 export const SHOW_STUDY_ABROAD: boolean = false
+
+/** Meta Pixel "Lync Events" (public, not a secret). Loads only on lyncevents.com, only after
+ *  Accept; see lib/track.ts. Empty = no pixel, no cookie banner, no Meta parts in the legal pages. */
+export const META_PIXEL_ID: string = '1713582710161151'

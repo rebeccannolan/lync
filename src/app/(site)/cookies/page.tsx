@@ -48,7 +48,7 @@ export default function CookiesPage() {
       {metaPixelOn && (
         <LegalSection id="meta" title="Marketing cookies from Meta">
           <p>
-            If you accept, Meta saves _fbp and _fbc cookies and a few notes in your browser’s storage
+            If you accept, Meta saves _fbp and _fbc cookies for up to 90 days, and a few notes in your browser’s storage
             (lastExternalReferrer, lastExternalReferrerTime and multiFbc). They help us see whether our
             ads work. If you say no, they are not saved. You can change your choice with “Cookie
             settings” at the bottom of any page.

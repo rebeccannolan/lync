@@ -53,6 +53,8 @@ export function CookieConsent() {
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('storage', sync)
       window.removeEventListener('pageshow', sync)
+      // Off to pages without this component, such as /app: sync() then takes Meta's script out.
+      setTimeout(sync)
     }
   }, [])
 

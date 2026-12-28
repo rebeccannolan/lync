@@ -113,7 +113,7 @@ export default function PrivacyPage() {
             IP address and details about your browser and device. We do not send Meta your name, email
             or phone number this way. We use it to see whether our ads work and to show them to the
             right people. It never runs on member card pages.
-            Legal reason: your consent. If you say no, nothing loads from Meta. You can change your mind
+            Legal reason: your consent. If you say no, the pixel does not load. You can change your mind
             with “Cookie settings” at the bottom of any page.
           </p>
         </LegalSection>

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description:
     'Practical, community-curated ebooks to help you move to, live in, and thrive in Madrid. From relocation checklists to restaurant guides.',
   openGraph: {
-    images: [{ url: '/brand/GUIDES/madrid-guide.png', width: 1200, height: 630, alt: 'LYNC Madrid Guides' }],
+    images: [{ url: '/brand/GUIDES/cover-madrid-guide.webp', width: 1024, height: 1536, alt: 'LYNC Madrid Guides' }],
   },
 }
 
@@ -59,11 +59,12 @@ export default function GuidesPage() {
                   >
                     {/* Image */}
                     <div className="w-full md:w-1/2">
-                      <div className="relative aspect-square overflow-hidden rounded-2xl bg-surface shadow-sm">
+                      <div className="relative mx-auto aspect-[2/3] max-w-sm overflow-hidden rounded-2xl bg-surface shadow-sm">
                         <Image
                           src={guide.image}
                           alt={guide.title}
                           fill
+                          sizes="(max-width: 424px) 90vw, 384px"
                           className="object-cover"
                         />
                       </div>

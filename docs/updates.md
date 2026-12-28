@@ -9,6 +9,7 @@
 - Beauty Glow Up shows "Malasaña, Madrid" (`where` in `src/data/event-pages.ts`). The app shows the same place as the site.
 - `/about`: the title photo is Rebecca (`public/brand/about-rebecca.webp`); the big group photo moved to the photo group at the end.
 - The Guides menu says "Madrid Starter Pack", the same guide members get. `/membership` is in the sitemap.
+- New covers for all four guides (`public/brand/GUIDES/cover-*.webp`), shown whole at 2:3 on `/guides` and in the menu. The old files are kept. The IE photo is CC0 (Wikimedia Commons, Zarateman); no credit needed.
 
 ### Session — New menu
 

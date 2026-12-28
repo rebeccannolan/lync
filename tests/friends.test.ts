@@ -18,6 +18,7 @@ import * as g from '../src/lib/friends/groups'
 import { GOOD_FIT, match, POINTS, type Matchable } from '../src/lib/friends/match'
 import { matches } from '../src/lib/friends/matches'
 import { GROUPS, HOBBIES, LOOKING_FOR, TYPES } from '../src/lib/friends/options'
+import { ANSWERS, LEARNING, QUESTION_SECTIONS, QUESTIONS, starters } from '../src/lib/friends/questions'
 import * as auth from '../src/lib/friends/auth'
 import { friendsOn, q } from '../src/lib/friends/db'
 import * as m from '../src/lib/friends/members'
@@ -30,6 +31,7 @@ const NOBODY = '00000000-0000-4000-8000-000000000000'
 const profile = {
   first_name: 'Ana', country: 'ES', neighbourhood: 'Malasaña', here_from: '2026-09', here_until: '', types: ['Studying abroad'],
   hobbies: ['Coffee', 'Books'], looking_for: ['Coffee'], about: 'Hello!', events: [] as string[],
+  answers: [{ q: 'dream', a: 'A tiny bookshop' }, { q: 'karaoke', a: 'Dancing Queen' }], learning: [] as string[],
 }
 const picture = (colour = '#3679F1') => sharp({ create: { width: 900, height: 700, channels: 3, background: colour } }).jpeg().toBuffer()
 
@@ -168,7 +170,7 @@ test('cards never carry an email or anything else beyond the profile', async () 
   await member('Eva')
   const [card] = await m.browse(ana)
   assert.deepEqual(Object.keys(card).sort(), [
-    'about', 'country', 'events', 'first_name', 'here_from', 'here_until', 'hobbies', 'id', 'looking_for', 'neighbourhood',
+    'about', 'answers', 'country', 'events', 'first_name', 'here_from', 'here_until', 'hobbies', 'id', 'learning', 'looking_for', 'neighbourhood',
     'photo_id', 'said_hi', 'types',
   ])
   assert.ok(!JSON.stringify(card).includes('@'))
@@ -761,7 +763,7 @@ test('dates read naturally', () => {
 
 const NOW = '2026-12'
 const girl = (extra: Partial<Matchable> = {}): Matchable => ({
-  types: ['Local'], hobbies: ['Dogs'], looking_for: ['Flatmate'], here_from: '2026-01', here_until: null, neighbourhood: null, country: 'ES', ...extra,
+  types: ['Local'], hobbies: ['Dogs'], learning: [], looking_for: ['Flatmate'], here_from: '2026-01', here_until: null, neighbourhood: null, country: 'ES', ...extra,
 })
 const other = (extra: Partial<Matchable> = {}) =>
   girl({ types: ['Entrepreneur'], hobbies: ['Wine'], looking_for: ['Coffee'], country: 'FR', ...extra })
@@ -937,4 +939,125 @@ test('groups are off by default: no call and no team button reaches them, and no
   await m.giveConsent(ana, { adult: true, rules: true, privacy: true })
   assert.deepEqual(await bodies(ana), ['hello'])
   delete process.env.FRIENDS_GROUPS
+})
+
+// ── Get to know me ──────────────────────────────────────────
+
+const qa = (q: string, a: string) => ({ q, a })
+const edit = (id: string, answers: unknown, extra = {}) => m.saveProfile(id, { ...profile, answers, ...extra }, [])
+
+test('questions: ids are unique, every section has some, and examples fit and pass the filters', () => {
+  assert.equal(new Set(QUESTIONS.map((x) => x.id)).size, QUESTIONS.length)
+  for (const s of QUESTION_SECTIONS) assert.ok(QUESTIONS.some((x) => x.section === s))
+  for (const x of QUESTIONS) {
+    assert.ok(x.example.length <= ANSWERS.length && !hasContactDetails(x.example))
+    // Every suggested message can really be sent, also around the longest answer.
+    const [idea] = starters('Ana', [qa(x.id, 'x'.repeat(ANSWERS.length))])
+    assert.ok(idea.message.length < 1000 && !hasLink(idea.message))
+  }
+})
+
+test('answers: two to five, one short line each, only real questions, and she can change them', async () => {
+  const ana = await member('Ana')
+  const five = ['dream', 'fear', 'teleport', 'karaoke', 'day'].map((q) => qa(q, 'x'))
+  await assert.rejects(edit(ana, undefined), /at least two/)
+  await assert.rejects(edit(ana, 'nonsense'), /at least two/)
+  await assert.rejects(edit(ana, [qa('dream', 'x'), qa('dream', 'y')]), /at least two/, 'the same question twice is one')
+  await assert.rejects(edit(ana, [qa('dream', 'x'), qa('politics', 'y'), null]), /at least two/)
+  await assert.rejects(edit(ana, [qa('dream', 'x'), qa('fear', '  \u200b ')]), /at least two/)
+  await assert.rejects(edit(ana, [...five, qa('hill', 'x')]), /up to 5/)
+  await assert.rejects(edit(ana, [qa('dream', 'x'.repeat(121)), qa('fear', 'x')]), /under 120/)
+  await edit(ana, five)
+  await edit(ana, [{ ...qa('fear', ' Pigeons\n and geese '), extra: 'x' }, qa('dream', 'x'.repeat(120))])
+  assert.deepEqual((await m.getMe(ana))!.answers, [qa('fear', 'Pigeons and geese'), qa('dream', 'x'.repeat(120))])
+})
+
+test('answers: no links, phone numbers, emails or usernames; selling words get a label', async () => {
+  const ana = await member('Ana')
+  for (const bad of ['see www.trips.com', 'call 612 345 678', 'ana@example.com', 'find me @ana_madrid', 'ana at gmail dot com']) {
+    await assert.rejects(edit(ana, [qa('dream', bad), qa('fear', 'x')]), /leave phone numbers/, bad)
+  }
+  assert.deepEqual(reasonsToLook({ hasPhoto: true, about: '', answers: ['Pigeons', 'I sell candles'], othersAbout: [] }), ['May be selling something'])
+  assert.deepEqual(reasonsToLook({ hasPhoto: true, about: '', answers: ['add me on Telegram'], othersAbout: [] }), ['Mentions a link, another app or contact details'])
+})
+
+test('answers: quick picks belong to the learning question', async () => {
+  const ana = await member('Ana')
+  await edit(ana, [qa('learn', 'Art'), qa('fear', 'x')], { learning: ['Art', 'Art', 'Politics', ...LEARNING] })
+  const saved = (await m.getMe(ana))!.learning
+  assert.equal(saved.length, ANSWERS.learning)
+  assert.ok(saved.includes('Art') && !saved.includes('Politics'))
+  await edit(ana, profile.answers, { learning: ['Art'] })
+  assert.deepEqual((await m.getMe(ana))!.learning, [])
+})
+
+test('matching: a shared topic counts like a hobby, and once if it is also a hobby', () => {
+  const plain = match(girl(), other(), NOW)!.score
+  const shared = match(girl({ learning: ['Art'] }), other({ learning: ['Art'] }), NOW)!
+  assert.equal(shared.score - plain, POINTS.hobby)
+  assert.equal(shared.reasons[0], 'you both love learning about art')
+  const twice = match(girl({ hobbies: ['Wine'], learning: ['Wine'] }), other({ hobbies: ['Wine'], learning: ['Wine'] }), NOW)!
+  assert.equal(twice.score - plain, POINTS.hobby)
+  assert.equal(twice.reasons.filter((r) => r.includes('wine')).length, 1)
+})
+
+test('matching: what she writes in her own words never counts', async () => {
+  const ana = await member('Ana')
+  const eva = await member('Eva')
+  const before = (await matches(ana)).picks[0].reasons
+  await edit(ana, [qa('dream', 'Living in Japan'), qa('fear', 'Pigeons')])
+  await edit(eva, [qa('dream', 'Living in Japan'), qa('fear', 'Pigeons')], { first_name: 'Eva' })
+  const { picks } = await matches(ana)
+  assert.deepEqual(picks[0].reasons, before)
+  assert.deepEqual(picks[0].card.answers[0], qa('dream', 'Living in Japan'), 'but her answer is there to talk about')
+})
+
+test('answers: a change after approval gets a label until the team has looked', async () => {
+  const eva = await member('Eva')
+  const queue = async () => (await admin.overview()).waiting
+  assert.equal((await queue()).length, 0)
+  await edit(eva, [...profile.answers].reverse(), { first_name: 'Eva' })
+  assert.equal((await queue()).length, 0, 'only the order changed')
+  await edit(eva, [profile.answers[0], qa('karaoke', 'ask me about crypto'), qa('fear', 'Geese')], { first_name: 'Eva' })
+  await joined('Bea', { about: 'Hello, this is a longer text about me' })
+  const [row] = (await queue()).filter((w) => w.id === eva)
+  assert.deepEqual(row.changed, [{ q: 'karaoke', before: 'Dancing Queen' }, { q: 'fear', before: null }])
+  assert.deepEqual(row.reasons, ['May be selling something'])
+  await admin.adminSendBack(eva, 'No selling, please')
+  assert.deepEqual((await m.getMe(eva))!.answers, profile.answers, 'back to the approved ones')
+  assert.equal((await m.getMe(eva))!.status, 'approved')
+  await edit(eva, [profile.answers[0], qa('fear', 'Geese')], { first_name: 'Eva' })
+  await admin.adminApprove(eva)
+  assert.ok(!(await queue()).some((w) => w.id === eva))
+  await assert.rejects(admin.adminSendBack(eva, 'x'), /Not found/)
+})
+
+test('first messages: her exact words in quotes, at most two, a fear last', () => {
+  const ideas = starters('Aoife', [qa('fear', 'Pigeons'), qa('teleport', 'Japan, for "real" noodles'), qa('karaoke', 'Wannabe')])
+  assert.deepEqual(ideas.map((i) => i.label), ['Ask Aoife about where she’d teleport', 'Ask Aoife about her karaoke song'])
+  assert.equal(ideas[0].quote, 'Japan, for "real" noodles')
+  assert.equal(ideas[0].message, 'About where you’d teleport, “Japan, for ’real’ noodles”: what would you do there first?')
+  assert.deepEqual(starters('Aoife', [qa('gone', 'x')]), [])
+  assert.deepEqual(starters('Aoife', []), [])
+})
+
+test('first messages: only for the two in the chat, only until someone writes, never sent by themselves', async () => {
+  const [ana, eva, zoe] = [await member('Ana'), await member('Eva'), await member('Zoe')]
+  const chat = await chatting(ana, eva)
+  assert.equal((await m.firstMessages(ana, chat)).length, 2)
+  assert.deepEqual(await m.firstMessages(zoe, chat), [])
+  assert.deepEqual((await m.readChat(eva, chat))!.messages, [])
+  await m.setHidden(eva, true)
+  assert.deepEqual(await m.firstMessages(ana, chat), [], 'a hidden profile isn’t quoted')
+  await m.setHidden(eva, false)
+  await m.sendMessage(eva, chat, 'hi')
+  assert.deepEqual(await m.firstMessages(ana, chat), [])
+})
+
+test('a report carries her text and answers as they were then', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  await m.report(ana, eva, 'Inappropriate photo or text', '')
+  await edit(eva, [qa('dream', 'something nicer'), qa('fear', 'x')], { first_name: 'Eva' })
+  const [report] = (await admin.overview()).reports as { profile: unknown }[]
+  assert.deepEqual(report.profile, { about: 'Hello!', answers: profile.answers })
 })

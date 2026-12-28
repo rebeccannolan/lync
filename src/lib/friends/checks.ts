@@ -11,11 +11,12 @@ export const plainText = (text: string) => text.toLowerCase().normalize('NFKD').
  * Plain reasons for a person to look closer. Only hints: nothing is refused
  * because of them. Never add anything guessed from a photo, a name or a country.
  */
-export function reasonsToLook(p: { hasPhoto: boolean; about: string; othersAbout: string[] }): string[] {
+export function reasonsToLook(p: { hasPhoto: boolean; about: string; answers?: string[]; othersAbout: string[] }): string[] {
   const reasons: string[] = []
   if (!p.hasPhoto) reasons.push('No photo')
-  if (hasContactDetails(p.about) || OTHER_APPS.test(p.about)) reasons.push('Mentions a link, another app or contact details')
-  if (SELLING.test(p.about)) reasons.push('May be selling something')
+  const texts = [p.about, ...(p.answers ?? [])]
+  if (texts.some((t) => hasContactDetails(t) || OTHER_APPS.test(t))) reasons.push('Mentions a link, another app or contact details')
+  if (texts.some((t) => SELLING.test(t))) reasons.push('May be selling something')
   const mine = plainText(p.about)
   if (mine.length >= 20 && p.othersAbout.some((other) => plainText(other) === mine)) reasons.push('Same text as another profile')
   return reasons

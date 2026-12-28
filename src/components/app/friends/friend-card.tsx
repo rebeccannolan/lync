@@ -8,6 +8,7 @@ import { answer } from '@/lib/friends/actions'
 import { stay } from '@/lib/friends/dates'
 import type { Card } from '@/lib/friends/members'
 import { countryFlag, countryName } from '@/lib/friends/options'
+import { Answers } from './answers'
 import { SafetyMenu } from './safety-menu'
 import { card as cardClass, ErrorText, FriendPhoto, primary, secondary } from './ui'
 
@@ -86,6 +87,18 @@ export function FriendCard({ card, myHobbies, sent }: {
       </ul>
 
       {card.about && <p className="mt-4 text-[15px] leading-relaxed break-words whitespace-pre-line">{card.about}</p>}
+
+      {/* All of them on her profile, the first one in Browse. */}
+      {card.answers.length > 0 && (
+        <div className="mt-4">
+          <Answers answers={sent === undefined ? card.answers.slice(0, 1) : card.answers} learning={card.learning} />
+          {sent === undefined && card.answers.length > 1 && (
+            <Link href={`/app/friends/people/${card.id}`} className="inline-block py-2.5 text-sm font-semibold text-lync-dark underline">
+              Get to know {card.first_name}
+            </Link>
+          )}
+        </div>
+      )}
 
       {shared.length > 0 && (
         <p className="mt-4 text-sm font-semibold text-lync-dark">You both like {list.format(shared.map((h) => h.toLowerCase()))}</p>

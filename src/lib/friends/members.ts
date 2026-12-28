@@ -4,6 +4,7 @@ import { onOurList } from './known'
 import { limit } from './limits'
 import { cleanPhoto } from './photos'
 import { CONSENT_VERSION, HOBBIES, isCountry, LOOKING_FOR, MAX, REPORT_REASONS, TYPES } from './options'
+import { type Answer, ANSWERS, findQuestion, LEARN, LEARNING, starters } from './questions'
 import { clean, FriendlyError, hasContactDetails, hasLink } from './text'
 
 /*
@@ -30,6 +31,9 @@ export type Me = {
   hobbies: string[]
   looking_for: string[]
   about: string
+  /** "Get to know me", in her order. The first one is on her match card. */
+  answers: Answer[]
+  learning: string[]
   events: string[]
   photo_id: string | null
   new_photo_id: string | null
@@ -48,6 +52,9 @@ export type Card = {
   hobbies: string[]
   looking_for: string[]
   about: string
+  /** "Get to know me", in her order. The first one is on her match card. */
+  answers: Answer[]
+  learning: string[]
   events: string[]
   said_hi: boolean
 }
@@ -74,7 +81,7 @@ export async function getMe(me: string): Promise<Me | null> {
   const [row] = await q<Me>(
     `select id, email, status, hidden, coalesce(consented_at is not null and consent_version = $2, false) as consented,
        says_whatsapp, team_note, first_name, country, neighbourhood, to_char(here_from, 'YYYY-MM') as here_from,
-       to_char(here_until, 'YYYY-MM') as here_until, types, hobbies, looking_for, about, events, photo_id, new_photo_id
+       to_char(here_until, 'YYYY-MM') as here_until, types, hobbies, looking_for, about, answers, learning, events, photo_id, new_photo_id
      from friend_members where id = $1`,
     [me, consentVersion()]
   )
@@ -98,6 +105,22 @@ export async function giveConsent(me: string, ticks: { adult: unknown; rules: un
 
 const pick = (value: unknown, allowed: readonly string[], max: number) =>
   Array.isArray(value) ? [...new Set(value)].filter((v): v is string => allowed.includes(v as string)).slice(0, max) : []
+
+/** Two to five answers, each one short line, with the same checks as her other text. */
+function readAnswers(input: unknown): Answer[] {
+  const answers: Answer[] = []
+  for (const item of Array.isArray(input) ? input.slice(0, 50) : []) {
+    const question = findQuestion(item?.q)
+    const a = clean(item?.a).replace(/\s+/g, ' ')
+    if (!question || !a || answers.some((x) => x.q === question.id)) continue
+    if (a.length > ANSWERS.length) throw new FriendlyError(`Keep each answer under ${ANSWERS.length} characters.`)
+    if (hasContactDetails(a)) throw new FriendlyError('For your safety, leave phone numbers, emails, usernames and links out of your answers.')
+    answers.push({ q: question.id, a })
+  }
+  if (answers.length < ANSWERS.min) throw new FriendlyError('Answer at least two “Get to know me” questions. One short line is enough.')
+  if (answers.length > ANSWERS.max) throw new FriendlyError(`Pick up to ${ANSWERS.max} questions.`)
+  return answers
+}
 
 const MONTH = /^20\d\d-(0[1-9]|1[0-2])$/
 
@@ -135,28 +158,32 @@ export async function saveProfile(me: string, input: Record<string, unknown>, ev
   if (hasContactDetails(about) || hasContactDetails(neighbourhood)) {
     throw new FriendlyError('For your safety, leave out phone numbers, emails, usernames and links.')
   }
+  const answers = readAnswers(input.answers)
+  const learning = answers.some((x) => x.q === LEARN) ? pick(input.learning, LEARNING, ANSWERS.learning) : []
   const going = events ? pick(input.events, events, MAX.events) : row.events
   if (!row.photo_id && !row.new_photo_id) throw new FriendlyError('Add a photo so people know it’s you.')
 
   const [saved] = await q<{ status: Me['status'] }>(
     `update friend_members set first_name = $2, country = $3, neighbourhood = $4, here_from = to_date($5, 'YYYY-MM'),
        here_until = to_date($6, 'YYYY-MM'), types = $7, hobbies = $8, looking_for = $9, about = $10, events = $11,
-       says_whatsapp = $12, status = case when status = 'new' then 'pending' else status end, team_note = null
+       says_whatsapp = $12, answers = $13::text::jsonb, learning = $14, status = case when status = 'new' then 'pending' else status end, team_note = null
      where id = $1 returning status`,
-    [me, firstName, country, neighbourhood || null, from, until || null, types, hobbies, lookingFor, about, going, row.status === 'approved' ? row.says_whatsapp : input.says_whatsapp === true]
+    [me, firstName, country, neighbourhood || null, from, until || null, types, hobbies, lookingFor, about, going, row.status === 'approved' ? row.says_whatsapp : input.says_whatsapp === true,
+      JSON.stringify(answers), learning]
   )
   // With the setting off, only a girl on our list with nothing to look at goes straight in.
   if (saved.status === 'pending' && !approvalNeeded() && onOurList(row.email)) {
     const others = await q<{ about: string }>(`select about from friend_members where id <> $1 and about <> ''`, [me])
-    if (!reasonsToLook({ hasPhoto: true, about, othersAbout: others.map((o) => o.about) }).length) await approve(me)
+    if (!reasonsToLook({ hasPhoto: true, about, answers: answers.map((x) => x.a), othersAbout: others.map((o) => o.about) }).length) await approve(me)
   }
 }
 
-/** Makes a profile (and any waiting photo) visible to members. */
+/** Makes a profile (and any waiting photo) visible to members, and marks her answers as looked at. */
 export async function approve(id: string) {
   const [row] = await q<{ email: string }>(
     `update friend_members set status = 'approved', approved_at = coalesce(approved_at, now()), team_note = null,
-       photo_id = coalesce(new_photo_id, photo_id), new_photo_id = null
+       photo_id = coalesce(new_photo_id, photo_id), new_photo_id = null,
+       checked_answers = answers
      where id = $1 and status in ('pending', 'approved') and first_name is not null returning email`,
     [id]
   )
@@ -217,7 +244,7 @@ export type Filters = { type?: string; hobby?: string; country?: string; overlap
 export const PAGE_SIZE = 30
 
 export const CARD = `m.id, m.first_name, m.photo_id, m.country, m.neighbourhood, to_char(m.here_from, 'YYYY-MM') as here_from,
-  to_char(m.here_until, 'YYYY-MM') as here_until, m.types, m.hobbies, m.looking_for, m.about, m.events,
+  to_char(m.here_until, 'YYYY-MM') as here_until, m.types, m.hobbies, m.looking_for, m.about, m.answers, m.learning, m.events,
   exists (select 1 from friend_hellos h where h.from_id = m.id and h.to_id = $1 and h.kind = 'hi') as said_hi`
 
 /** One profile, opened from her matches (or a group). The same people as in Browse, plus those
@@ -348,6 +375,18 @@ export async function readChat(me: string, chatId: string): Promise<(OpenChat & 
   return { ...chat, messages }
 }
 
+/** Ideas for a first message, only while nobody has written and her profile is on show. */
+export async function firstMessages(me: string, chatId: string) {
+  const chat = await findChat(me, chatId)
+  if (!chat) return []
+  const [her] = await q<{ answers: Answer[] }>(
+    `select m.answers from friend_members m where m.id = $1 and ${ON_SHOW}
+       and not exists (select 1 from friend_messages where chat_id = $2)`,
+    [chat.other, chat.id]
+  )
+  return her ? starters(chat.name, her.answers) : []
+}
+
 export async function sendMessage(me: string, chatId: string, text: unknown) {
   const chat = await findChat(me, chatId)
   if (!chat) throw new FriendlyError('This chat isn’t available any more.')
@@ -384,7 +423,7 @@ export const myBlocks = (me: string) =>
 
 type Extra = { transcript: object[] | null; group?: string; message?: number }
 
-/** Saves a report for the team and blocks her. The caller has checked that `me` may see her. */
+/** Saves a report for the team, with a copy of her text and answers, and blocks her. The caller has checked that `me` may see her. */
 export async function fileReport(
   my: Me, her: { id: string; first_name: string; email: string }, reasonInput: unknown, detailsInput: unknown, extra: Extra
 ) {
@@ -392,8 +431,9 @@ export async function fileReport(
   if (!(REPORT_REASONS as readonly string[]).includes(reason)) throw new FriendlyError('Pick a reason so we know what happened.')
   await limit(`report:${my.id}`, 10, 24 * 60)
   await q(
-    `insert into friend_reports (reporter_id, reported_id, reporter_name, reported_name, reported_email, reason, details, transcript, group_slug, message_id)
-     values ($1, $2, $3, $4, $5, $6, $7, $8::text::jsonb, $9, $10)`,
+    `insert into friend_reports (reporter_id, reported_id, reporter_name, reported_name, reported_email, reason, details, transcript, group_slug, message_id, profile)
+     values ($1, $2, $3, $4, $5, $6, $7, $8::text::jsonb, $9, $10,
+       (select jsonb_build_object('about', about, 'answers', answers) from friend_members where id = $2))`,
     [my.id, her.id, my.first_name, her.first_name, her.email, reason, clean(detailsInput).slice(0, MAX.details),
       extra.transcript && JSON.stringify(extra.transcript), extra.group ?? null, extra.message ?? null]
   )

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ADMIN_HEADER, ADMIN_STORAGE_KEY } from '@/lib/admin-auth'
 import { stay } from '@/lib/friends/dates'
 import { countryName, GROUPS } from '@/lib/friends/options'
+import { type Answer, findQuestion } from '@/lib/friends/questions'
 import { NAME } from '@/lib/friends/words'
 
 interface Profile {
@@ -26,6 +27,10 @@ interface Profile {
   says_whatsapp?: boolean
   on_list?: string | null
   reasons?: string[]
+  answers?: Answer[]
+  learning?: string[]
+  /** Answers that are new or different since she was approved. */
+  changed?: { q: string; before: string | null }[]
 }
 
 interface Report {
@@ -37,6 +42,7 @@ interface Report {
   reason: string
   details: string
   transcript: { from: string; body: string; at: string }[] | null
+  profile: { about: string; answers: Answer[] } | null
   created_at: string
   group_slug: string | null
   message_id: number | null
@@ -58,6 +64,8 @@ interface Overview {
   members: Profile[]
   emails: { id: number; email: string; subject: string; created_at: string }[]
 }
+
+const questionText = (id: string) => findQuestion(id)?.text ?? id
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { timeZone: 'Europe/Madrid', dateStyle: 'medium', timeStyle: 'short' })
@@ -164,6 +172,15 @@ export function FriendsDashboard() {
                       ) : (
                         <p className="text-muted">They had no messages.</p>
                       )}
+                      {r.profile && (r.profile.about || r.profile.answers.length > 0) && (
+                        <details className="rounded-xl bg-cream p-4">
+                          <summary className="cursor-pointer font-semibold">Read her profile as it was then</summary>
+                          {r.profile.about && <p className="mt-3 break-words whitespace-pre-line">{r.profile.about}</p>}
+                          <ul className="mt-3 space-y-2">
+                            {r.profile.answers.map(({ q, a }) => <li key={q} className="break-words"><span className="font-semibold">{questionText(q)}</span> {a}</li>)}
+                          </ul>
+                        </details>
+                      )}
                       <div className="flex flex-wrap gap-2">
                         {data.groups && r.group_slug && groupButtons(r.group_slug, r.message_id, r.reported_id, r.reported_name)}
                         <button type="button" className={plain} onClick={() => act('close-report', r.id)}>Close report</button>
@@ -176,7 +193,7 @@ export function FriendsDashboard() {
 
               <section className={panel}>
                 <h2 className={title}>Waiting for you <span className="text-muted">({data.waiting.length})</span></h2>
-                <p className="px-5 pt-4 text-sm text-muted">Labels are hints, not decisions. Clear ones come first, the ones to check after.</p>
+                <p className="px-5 pt-4 text-sm text-muted">Labels are hints, not decisions. A changed answer already shows in the app; “Ask for a change” puts the old one back. Clear ones come first, the ones to check after.</p>
                 {data.waiting.length === 0 && <p className="px-5 py-6 text-muted">Nobody is waiting.</p>}
                 <ul className="divide-y divide-border">
                   {data.waiting.map((p) => (
@@ -186,8 +203,15 @@ export function FriendsDashboard() {
                         <img src={`data:image/webp;base64,${p.photo}`} alt={`Photo of ${p.first_name}`} className="size-28 shrink-0 rounded-2xl object-cover" />
                       )}
                       <div className="min-w-0 space-y-1.5">
-                        <p className="text-base font-semibold">{p.first_name} {p.status === 'approved' && <span className="text-sm font-medium text-lync-dark">· new photo only</span>}</p>
+                        <p className="text-base font-semibold">{p.first_name} {p.status === 'approved' && <span className="text-sm font-medium text-lync-dark">· already a member</span>}</p>
                         <p className="break-all text-muted">{p.email} · {fmt(p.created_at)}</p>
+                        {p.status === 'approved' && (
+                          <ul className="flex flex-wrap gap-1.5 py-1 text-xs font-bold">
+                            {p.photo && <li className="rounded-full bg-lync-light px-3 py-1 text-lync-dark">New photo</li>}
+                            {!!p.changed?.length && <li className="rounded-full bg-lync-light px-3 py-1 text-lync-dark">Answer changed</li>}
+                            {p.reasons?.map((r) => <li key={r} className="rounded-full bg-red-100 px-3 py-1 text-red-900">{r}</li>)}
+                          </ul>
+                        )}
                         {p.status === 'pending' && (
                           <>
                             <ul className="flex flex-wrap gap-1.5 py-1 text-xs font-bold">
@@ -203,6 +227,20 @@ export function FriendsDashboard() {
                             {p.about && <p className="whitespace-pre-line">“{p.about}”</p>}
                             <p className="text-muted">Likes {p.hobbies.join(', ')}. Looking for {p.looking_for.join(', ')}.</p>
                           </>
+                        )}
+                        {(p.status === 'pending' || !!p.changed?.length) && (
+                          <ul className="space-y-1.5 rounded-xl bg-cream p-4">
+                            {p.answers?.map(({ q, a }) => {
+                              const change = p.changed?.find((c) => c.q === q)
+                              return (
+                                <li key={q} className="break-words">
+                                  <span className="text-muted">{questionText(q)}</span> <span className="font-semibold">{a}</span>
+                                  {change && <span className="text-lync-dark"> ({change.before ? `changed, was “${change.before}”` : 'new'})</span>}
+                                </li>
+                              )
+                            })}
+                            {!!p.learning?.length && <li className="text-muted">Loves learning about {p.learning.join(', ')}.</li>}
+                          </ul>
                         )}
                         <div className="flex flex-wrap gap-2 pt-2">
                           <button type="button" className={main} onClick={() => act('approve', p.id)}>Approve</button>

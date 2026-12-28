@@ -2,7 +2,7 @@
 
 Shown to members as "Find your girls". The name, subtitle and tab are in `src/lib/friends/words.ts`.
 
-Four rounds so far, **test mode only**. Off everywhere unless `FRIENDS_MODE=test`; when off the tab is hidden and the pages
+Five rounds so far, **test mode only**. Off everywhere unless `FRIENDS_MODE=test`; when off the tab is hidden and the pages
 answer "not found". Test mode refuses to run on Vercel and never reads `DATABASE_URL`: it uses a local file database
 (`.friends-test/`, not in git).
 
@@ -19,6 +19,7 @@ Sign in as `emma@example.com`, or `hannah@example.com` for the "few matches" scr
 ## Where things are
 
 - `src/lib/friends/members.ts`: every permission rule, checked on the server on each call. Start here.
+- `src/lib/friends/questions.ts`: the "Get to know me" questions, quick picks and first message ideas. Never change an `id`.
 - `src/lib/friends/match.ts`: how two profiles are compared: points and reasons. Change the balance in `POINTS`.
 - `src/lib/friends/matches.ts`: the three weekly picks and who may be picked.
 - `src/lib/friends/groups.ts`: the same for group chats. **Switched off** unless `FRIENDS_GROUPS=on`: no tab, no page, no
@@ -39,6 +40,12 @@ Sign in as `emma@example.com`, or `hannah@example.com` for the "few matches" scr
 - A girl who was passed on never comes back in matches. Browse shows her again after 14 days.
 - Never picked: blocked, hidden, removed or unapproved girls, girls never in Madrid at the same time, and girls who
   haven't agreed to the current rules. Reasons only come from fields both filled in. The score never leaves the server.
+- "Get to know me": 2 to 5 answers of at most 120 characters. The first is on her match card. Answers are never scored; only
+  the quick picks under "What do you love learning about?" count, like a hobby.
+- A changed answer shows at once and puts her back in the admin queue with "Answer changed" and the old words.
+  "Ask for a change" puts back the answers as last approved (`checked_answers`). Changes to "A little about you" have no label yet.
+- First message ideas repeat one or two answers exactly, between quote marks, and only fill the message box. A fear comes last.
+- Every report keeps a copy of the reported girl's text and answers.
 - Group chat stays on WhatsApp. The line under matches and chats opens the website's own join step
   (`whatsapp-join-sheet.tsx` and `open-join.ts`, copied unchanged from `main`). It hands out the invite only once this
   branch is joined with `main`, because `/api/leads` there does that part.

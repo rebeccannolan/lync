@@ -7,6 +7,7 @@ import { Check } from 'lucide-react'
 import { answer } from '@/lib/friends/actions'
 import type { Pick } from '@/lib/friends/matches'
 import { countryFlag, countryName } from '@/lib/friends/options'
+import { Answers } from './answers'
 import { SafetyMenu } from './safety-menu'
 import { card as cardClass, ErrorText, FriendPhoto, primary, secondary } from './ui'
 
@@ -54,6 +55,7 @@ export function MatchCard({ pick: { card, reasons, sent } }: { pick: Pick }) {
           </li>
         ))}
       </ul>
+      {card.answers.length > 0 && <div className="mt-4"><Answers answers={card.answers.slice(0, 1)} learning={[]} /></div>}
       {sent?.chat ? (
         <div className="mt-5 space-y-3">
           <p className="rounded-full bg-lync-light px-4 py-2.5 text-center font-semibold text-lync-dark">You both said hi! 🎉</p>

@@ -123,7 +123,7 @@ export default async function FriendsPage() {
                   {picks.map((pick) => <MatchCard key={pick.card.id} pick={pick} />)}
                 </div>
                 <p className="px-4 pt-1 text-center text-sm text-dark/75">
-                  Picked from what you both wrote in your profiles, never from photos.{' '}
+                  Picked from what you both chose in your profiles, never from photos.{' '}
                   <Link href="/app/friends/me" className="font-semibold text-lync-dark underline">Update mine</Link>
                 </p>
               </>

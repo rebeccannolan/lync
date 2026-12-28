@@ -65,7 +65,7 @@ export function SafetyMenu({ id, name, onBlue, message }: {
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); act(() => (message ? reportGroupMessage(message, reason, details) : report(id, reason, details)), false) }}>
             <h2 className="font-display text-2xl font-semibold uppercase">Report {what}</h2>
             <p className="text-[15px] text-dark/75">
-              The Lync team will read this. {message ? 'They get a copy of the message.' : 'If you two have a private chat, they also get a copy of its latest messages.'} We’ll block {name} for you, and she won’t be told.
+              The Lync team will read this. {message ? 'They get a copy of the message.' : 'They get a copy of her profile text and answers, and of your latest messages if you two have a chat.'} We’ll block {name} for you, and she won’t be told.
             </p>
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">What happened?</span>
               <select className={selectField} required value={reason} onChange={(e) => setReason(e.target.value)}>

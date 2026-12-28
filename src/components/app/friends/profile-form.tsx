@@ -8,6 +8,8 @@ import type { EventChoice } from '@/lib/friends/events'
 import type { Me } from '@/lib/friends/members'
 import { HOBBIES, LOOKING_FOR, MAX, TYPES } from '@/lib/friends/options'
 import { cn } from '@/lib/utils'
+import { Chips } from './chips'
+import { GetToKnow } from './get-to-know'
 import { card, ErrorText, field, FriendPhoto, primary, selectField } from './ui'
 
 /** Makes the photo small before it leaves the phone. The server cleans it again. */
@@ -20,30 +22,6 @@ async function shrink(file: File): Promise<Blob> {
   canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('no image'))), 'image/jpeg', 0.88)
-  )
-}
-
-function Chips({ name, options, value, max, onChange }: {
-  name: string; options: readonly string[]; value: string[]; max: number; onChange: (v: string[]) => void
-}) {
-  return (
-    <div role="group" aria-label={name} className="flex flex-wrap gap-2">
-      {options.map((option) => {
-        const on = value.includes(option)
-        return (
-          <button
-            key={option} type="button" aria-pressed={on} disabled={!on && value.length >= max}
-            onClick={() => onChange(on ? value.filter((v) => v !== option) : [...value, option])}
-            className={cn(
-              'min-h-11 rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-45',
-              on ? 'border-lync-dark bg-lync-dark text-white' : 'border-dark/20 bg-white text-dark/80'
-            )}
-          >
-            {option}
-          </button>
-        )
-      })}
-    </div>
   )
 }
 
@@ -82,7 +60,7 @@ export function ProfileForm({ me, countries, events }: {
   const [form, setForm] = useState({
     first_name: me.first_name ?? '', country: me.country ?? '', neighbourhood: me.neighbourhood ?? '',
     here_from: me.here_from ?? '', here_until: me.here_until ?? '', types: me.types,
-    hobbies: me.hobbies, looking_for: me.looking_for, about: me.about, events: me.events, says_whatsapp: me.says_whatsapp,
+    hobbies: me.hobbies, looking_for: me.looking_for, about: me.about, answers: me.answers, learning: me.learning, events: me.events, says_whatsapp: me.says_whatsapp,
   })
   const [moving, setMoving] = useState(() => (me.here_from ?? '') > new Date().toISOString().slice(0, 7))
   const [photo, setPhoto] = useState(me.new_photo_id ?? me.photo_id)
@@ -195,6 +173,8 @@ export function ProfileForm({ me, countries, events }: {
         <p className="text-sm text-dark/75">Pick all you like. This helps us find your girls.</p>
         <Chips name="Looking for" options={LOOKING_FOR} value={form.looking_for} max={LOOKING_FOR.length} onChange={(looking_for) => set({ looking_for })} />
       </section>
+
+      <GetToKnow answers={form.answers} learning={form.learning} onChange={set} />
 
       <section className={`${card} space-y-3`}>
         <label htmlFor="about" className={`${heading} block`}>A little about you</label>

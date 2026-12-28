@@ -6,11 +6,15 @@ import { hash } from './auth'
 import { sendEmail } from './mail'
 import { approve, dropOldPhotos } from './members'
 import { findGroup, openGroups } from './groups'
+import { type Answer, LEARN } from './questions'
 import { clean, FriendlyError } from './text'
 
 /* Used only by the admin API, after the admin password check. Nothing here
  * reads friend_messages: the team sees the copy inside a report, never a
  * private chat. Group chats are different, and girls are told so when they join. */
+
+/** m has an answer the team hasn't seen: new or changed since she was approved. */
+const NEW_ANSWERS = `exists (select 1 from jsonb_array_elements(m.answers) e where not m.checked_answers @> jsonb_build_array(e))`
 
 export async function overview() {
   const PROFILE = `m.id, m.email, m.status, m.hidden, m.first_name, m.country, m.neighbourhood, m.about, m.types,
@@ -18,9 +22,9 @@ export async function overview() {
     m.created_at`
   const [waiting, reports, members, emails, messages, restricted, abouts, open] = await Promise.all([
     // The photo travels inside the answer, so there is no photo address to leak.
-    q<Waiting>(`select ${PROFILE}, m.says_whatsapp, encode(p.image, 'base64') as photo from friend_members m left join friend_photos p on p.id = m.new_photo_id
-       where m.status = 'pending' or (m.status = 'approved' and m.new_photo_id is not null) order by m.created_at limit 50`),
-    q(`select id, reported_id, reporter_name, reported_name, reported_email, reason, details, transcript, group_slug, message_id::int, created_at
+    q<Waiting>(`select ${PROFILE}, m.says_whatsapp, m.answers, m.checked_answers, m.learning, encode(p.image, 'base64') as photo from friend_members m left join friend_photos p on p.id = m.new_photo_id
+       where m.status = 'pending' or (m.status = 'approved' and (m.new_photo_id is not null or ${NEW_ANSWERS})) order by m.created_at limit 50`),
+    q(`select id, reported_id, reporter_name, reported_name, reported_email, reason, details, transcript, profile, group_slug, message_id::int, created_at
        from friend_reports where closed_at is null order by created_at limit 50`),
     q(`select ${PROFILE} from friend_members m where m.status = 'approved' order by m.approved_at desc limit 500`),
     q(`select id::int, email, subject, created_at from friend_test_emails order by id desc limit 10`),
@@ -34,18 +38,31 @@ export async function overview() {
     openGroups(),
   ])
   const queue = waiting
-    .map((p) => ({
-      ...p,
-      on_list: onOurList(p.email),
-      reasons: reasonsToLook({ hasPhoto: Boolean(p.photo), about: p.about, othersAbout: abouts.filter((a) => a.id !== p.id).map((a) => a.about) }),
-    }))
+    .map(({ checked_answers, ...p }) => {
+      const member = p.status === 'approved'
+      const fresh = member ? p.answers.filter(({ q, a }) => !checked_answers.some((x) => x.q === q && x.a === a)) : p.answers
+      return {
+        ...p,
+        // For a girl already approved: which answers changed, and what they said before.
+        changed: member ? fresh.map(({ q }) => ({ q, before: checked_answers.find((x) => x.q === q)?.a ?? null })) : [],
+        on_list: onOurList(p.email),
+        // Her other text was looked at when she joined, so then only the changed answers count.
+        reasons: reasonsToLook({
+          hasPhoto: member || Boolean(p.photo), about: member ? '' : p.about, answers: fresh.map((x) => x.a),
+          othersAbout: abouts.filter((a) => a.id !== p.id).map((a) => a.about),
+        }),
+      }
+    })
     // Clear cases first, the check pile after.
-    .sort((a, b) => Number(!a.on_list || a.reasons.length > 0) - Number(!b.on_list || b.reasons.length > 0))
+    .sort((a, b) => unclear(a) - unclear(b))
   const groups = groupsOn()
   return { waiting: queue, reports, members, emails, groups, ...(groups ? { messages, restricted, open } : { messages: [], restricted: [], open: [] }) }
 }
 
-type Waiting = { id: string; email: string; about: string; photo: string | null; status: string; says_whatsapp: boolean }
+const unclear = (p: { status: string; on_list: string | null; reasons: string[] }) =>
+  Number((p.status === 'pending' && !p.on_list) || p.reasons.length > 0)
+
+type Waiting = { answers: Answer[]; checked_answers: Answer[]; learning: string[]; id: string; email: string; about: string; photo: string | null; status: string; says_whatsapp: boolean }
 
 const NOT_FOUND = 'Not found. Refresh the page and try again.'
 
@@ -58,15 +75,18 @@ export async function adminApprove(id: string) {
   }
 }
 
-/** Sends a new profile back with a note, or turns down a replacement photo. */
+/** Sends a new profile back with a note. For an approved girl it turns down the new
+ *  photo and puts her answers back as they were when last approved. */
 export async function adminSendBack(id: string, noteInput: unknown) {
   const note = clean(noteInput).slice(0, 300)
   if (!note) throw new FriendlyError('Write a short note so she knows what to change.')
   const [row] = await q<{ email: string }>(
-    `update friend_members set team_note = $2,
+    `update friend_members m set team_note = $2,
+       answers = case when status = 'approved' then checked_answers else answers end,
+       learning = case when status = 'approved' and not checked_answers @> '[{"q": "${LEARN}"}]' then '{}' else learning end,
        new_photo_id = case when status = 'approved' then null else new_photo_id end,
        status = case when status = 'pending' then 'new' else status end
-     where id = $1 and (status = 'pending' or new_photo_id is not null) returning email`,
+     where id = $1 and (status = 'pending' or new_photo_id is not null or (status = 'approved' and ${NEW_ANSWERS})) returning email`,
     [id, note]
   )
   if (!row) throw new FriendlyError(NOT_FOUND)

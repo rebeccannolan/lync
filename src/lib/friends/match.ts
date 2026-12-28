@@ -8,6 +8,8 @@ import { countryWithThe } from './options'
 export type Matchable = {
   types: string[]
   hobbies: string[]
+  /** The quick picks under "What do you love learning about?". Her written answers are never used here. */
+  learning: string[]
   looking_for: string[]
   here_from: string // 'YYYY-MM'
   here_until: string | null
@@ -18,7 +20,7 @@ export type Matchable = {
 /** What each thing they share is worth. Change the balance here. */
 export const POINTS = {
   lookingFor: 3, // each, two at most
-  hobby: 2, // each, three at most
+  hobby: 2, // each hobby or thing they love learning about, three at most together
   longTogether: 3, // three months or more in Madrid at the same time
   shortTogether: 1,
   type: 2,
@@ -78,6 +80,8 @@ export function match(me: Matchable, her: Matchable, now: string): Match | null 
   const time = together(me, her, now)
   if (!time) return null
   const hobbies = both(me.hobbies, her.hobbies)
+  // The same thing as a hobby and as a topic counts once.
+  const learning = both(me.learning, her.learning).filter((x) => !hobbies.includes(x))
   const wants = both(me.looking_for, her.looking_for)
   const types = both(me.types, her.types)
   const sameArea = plain(me.neighbourhood) !== '' && plain(me.neighbourhood) === plain(her.neighbourhood)
@@ -85,7 +89,7 @@ export function match(me: Matchable, her: Matchable, now: string): Match | null 
 
   const score =
     Math.min(wants.length, 2) * POINTS.lookingFor +
-    Math.min(hobbies.length, 3) * POINTS.hobby +
+    Math.min(hobbies.length + learning.length, 3) * POINTS.hobby +
     (time.months >= LONG ? POINTS.longTogether : POINTS.shortTogether) +
     (types.length ? POINTS.type : 0) +
     (sameArea ? POINTS.neighbourhood : 0) +
@@ -94,6 +98,7 @@ export function match(me: Matchable, her: Matchable, now: string): Match | null 
   const reasons: string[] = []
   const loves = hobbies.slice(0, 2)
   if (loves.length) reasons.push(`you both love ${loves.map(hobbyWord).join(' and ')}`)
+  if (learning.length) reasons.push(`you both love learning about ${learning[0].toLowerCase()}`)
   // Not coffee twice, if they share something else as well.
   const want = wants.find((w) => !loves.includes(w)) ?? (loves.length > 0 && wants[0] === 'Coffee' ? undefined : wants[0])
   if (want) reasons.push(WANTS[want] ?? `you both picked “${want}”`)
@@ -106,5 +111,5 @@ export function match(me: Matchable, her: Matchable, now: string): Match | null 
   } else reasons.push(time.until ? `both here until ${month(time.until, now)}` : 'you’re both in Madrid now')
 
   // Time in Madrid alone never makes a good fit: they need something to do together.
-  return { score, good: score >= GOOD_FIT && hobbies.length + wants.length > 0, reasons: reasons.slice(0, MAX_REASONS) }
+  return { score, good: score >= GOOD_FIT && hobbies.length + learning.length + wants.length > 0, reasons: reasons.slice(0, MAX_REASONS) }
 }

@@ -5,19 +5,23 @@ import Link from 'next/link'
 import { SendHorizontal } from 'lucide-react'
 import type { Result } from '@/lib/friends/actions'
 import { MAX } from '@/lib/friends/options'
+import type { Starter } from '@/lib/friends/questions'
 import { cn } from '@/lib/utils'
 import { SafetyMenu } from './safety-menu'
 import { ErrorText, field, FriendPhoto } from './ui'
 
 /** `sender` is only there in groups, where it isn't obvious who wrote. */
 type Bubble = { id: number; mine: boolean; body: string; at: string; sender?: { id: string; name: string; photo_id: string } }
-type Props = { name: string; note: string; send: (text: string) => Promise<Result>; messages: Bubble[] }
+type Props = { name: string; note: string; send: (text: string) => Promise<Result>; messages: Bubble[]; /** Ideas for a first message. Tapping one only fills the box: she edits and sends it herself. */ ideas?: Starter[] }
 
-export function ChatRoom({ name, note, send, messages }: Props) {
+export function ChatRoom({ name, note, send, messages, ideas = [] }: Props) {
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const end = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
+  // Gone once she writes something of her own, so a tap never wipes her words.
+  const showIdeas = messages.length === 0 && ideas.length > 0 && (!text.trim() || ideas.some((i) => i.message === text))
   const lastId = messages[messages.length - 1]?.id
 
   useEffect(() => {
@@ -40,6 +44,22 @@ export function ChatRoom({ name, note, send, messages }: Props) {
       <p className="mx-auto mb-5 max-w-sm rounded-2xl bg-lync-light px-4 py-3 text-center text-sm text-lync-dark">
         {note}
       </p>
+      {showIdeas && (
+        <section aria-label="Ideas for your first message" className="mb-5">
+          <p className="mb-2 text-center text-sm font-semibold text-dark/75">Not sure how to start? Tap one, then make it yours.</p>
+          <ul className="space-y-2.5">
+            {ideas.map((idea) => (
+              <li key={idea.message}>
+                <button type="button" aria-pressed={text === idea.message} onClick={() => { setText(idea.message); box.current?.focus() }}
+                  className={cn('w-full rounded-3xl border bg-white px-5 py-3.5 text-left shadow-sm', text === idea.message ? 'border-lync-dark' : 'border-transparent')}>
+                  <span className="block font-semibold text-lync-dark">{idea.label}</span>
+                  <span className="mt-0.5 block text-[15px] leading-snug break-words text-dark/80">“{idea.quote}”</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ol aria-label={`Messages with ${name}`} className="space-y-2">
         {messages.map((m) => (
           <li key={m.id} className={cn('flex flex-col', m.mine ? 'items-end' : 'items-start')}>
@@ -71,6 +91,7 @@ export function ChatRoom({ name, note, send, messages }: Props) {
           <div className="px-3"><ErrorText>{error}</ErrorText></div>
           <div className="flex items-end gap-2">
             <textarea
+              ref={box}
               rows={1} aria-label={`Message to ${name}`} placeholder="Write a message" maxLength={MAX.message}
               className={cn(field, 'field-sizing-content max-h-32 resize-none')} value={text}
               onChange={(e) => setText(e.target.value)}

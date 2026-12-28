@@ -8,7 +8,7 @@ import { SafetyMenu } from '@/components/app/friends/safety-menu'
 import { FriendPhoto } from '@/components/app/friends/ui'
 import { sendMessage } from '@/lib/friends/actions'
 import { chatTime } from '@/lib/friends/dates'
-import { readChat } from '@/lib/friends/members'
+import { firstMessages, readChat } from '@/lib/friends/members'
 import { requireApproved } from '@/lib/friends/session'
 
 export const metadata: Metadata = { title: 'Chat' }
@@ -18,6 +18,7 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
   const chat = await readChat(me.id, (await params).id)
   // Not hers, blocked, or deleted: the same answer for all three.
   if (!chat) redirect('/app/friends/chats')
+  const ideas = chat.messages.length ? [] : await firstMessages(me.id, chat.id)
   return (
     <>
       <header className="sticky top-0 z-30 rounded-b-3xl bg-lync px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 text-white">
@@ -35,6 +36,7 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
         name={chat.name}
         note="You both said hi! Meet the first time in a public place, and never send money."
         send={sendMessage.bind(null, chat.id)}
+        ideas={ideas}
         messages={chat.messages.map((m) => ({ ...m, at: chatTime(m.at) }))}
       />
     </>

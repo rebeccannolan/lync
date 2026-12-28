@@ -25,6 +25,11 @@ create table if not exists friend_members (
   looking_for text[] not null default '{}',
   about text not null default '',
   events text[] not null default '{}',
+  -- "Get to know me": [{"q": question id, "a": her answer}], in her order.
+  answers jsonb not null default '[]',
+  -- The answers as the team last approved them, to point out what changed since.
+  checked_answers jsonb not null default '[]',
+  learning text[] not null default '{}',
   -- photo_id is what members see; a replacement waits in new_photo_id.
   photo_id uuid,
   new_photo_id uuid,
@@ -144,6 +149,8 @@ create table if not exists friend_reports (
   reason text not null,
   details text not null default '',
   transcript jsonb,
+  -- Copy of her text and answers at that moment.
+  profile jsonb,
   -- Only for a reported group message.
   group_slug text,
   message_id bigint,

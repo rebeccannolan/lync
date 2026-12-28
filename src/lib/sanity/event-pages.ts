@@ -18,7 +18,7 @@ const EVENT_PAGE_QUERY = groq`
     "testimonials": testimonials[]->[permission == true] {
       name, country, quote, permission, "video": video-> ${VIDEO}
     },
-    photos[] { ..., alt },
+    photosTitle, photos[] { ..., alt },
     included, where, whoFor, faqs[] { question, answer }
   }
 `
@@ -71,6 +71,7 @@ function mapPage(doc: any): EventPageContent {
         permission: t.permission === true,
       })
     ),
+    photosTitle: doc.photosTitle ?? undefined,
     photos: (doc.photos ?? [])
       .map((p: any) => ({ src: image(p, 1000) ?? '', alt: p.alt || doc.title }))
       .filter((p: { src: string }) => p.src),

@@ -1,8 +1,10 @@
+import { saveEventWish } from '@/lib/event-wishes'
 import { NextResponse } from 'next/server'
 
 const MAILERLITE_API = 'https://connect.mailerlite.com/api'
 
 type Body = {
+  wish?: unknown
   email?: unknown
   name?: unknown
   list?: unknown
@@ -49,6 +51,21 @@ export async function POST(req: Request) {
       { error: 'Please enter a valid email address.' },
       { status: 400 }
     )
+  }
+
+  // "I want this" on /events: the event name is saved with the email.
+  if (body.list === 'wishes') {
+    const wish = isNonEmptyString(body.wish) ? body.wish.replace(/[\s|]+/g, ' ').trim().slice(0, 200) : ''
+    if (!wish) {
+      return NextResponse.json({ error: 'Tell us what you would like.' }, { status: 400 })
+    }
+    // Preview links are for looking around: nothing reaches the real list.
+    if (process.env.VERCEL_ENV === 'preview') {
+      return NextResponse.json({ ok: true, test: true })
+    }
+    return (await saveEventWish(key, email, wish))
+      ? NextResponse.json({ ok: true })
+      : NextResponse.json({ error: 'We could not save that just now. Please try again.' }, { status: 502 })
   }
 
   // MailerLite upserts on email, so a repeat signup is a no-op rather than an

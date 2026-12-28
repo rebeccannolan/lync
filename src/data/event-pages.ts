@@ -38,6 +38,8 @@ export interface EventPageContent {
   shareImage?: string
   videos?: EventVideo[]
   testimonials?: EventTestimonial[]
+  /** Heading above the photos. "Last time" when empty. */
+  photosTitle?: string
   photos?: { src: string; alt: string }[]
   included?: string[]
   where?: string
@@ -46,6 +48,10 @@ export interface EventPageContent {
 }
 
 const COFFEE = '/brand/EVENTS/coffee-crawl'
+const VISION = '/brand/EVENTS/vision-board'
+const GINGER = '/brand/EVENTS/gingerbread'
+const GLOW = '/brand/EVENTS/beauty-glow-up'
+const YOGA = '/brand/EVENTS/yoga'
 const CLIPS = '/brand/EVENTS'
 const PHOTOS = '/brand/COMMUNITY'
 
@@ -97,14 +103,26 @@ export const eventPages: EventPageContent[] = [
     slug: 'vision-board-night',
     title: 'Vision Board & Wine Night',
     tagline: 'Your year ahead, on paper, with wine.',
-    heroVideo: { src: `${CLIPS}/vision-board/hero.mp4`, poster: `${CLIPS}/vision-board/hero-poster.webp` },
+    heroVideo: { src: `${VISION}/hero.mp4`, poster: `${VISION}/hero-poster.webp` },
+    shareImage: `${VISION}/share.jpg`,
     videos: [
-      { title: 'Girls night, vision boards out', src: `${CLIPS}/vision-board/clip.mp4`, poster: `${CLIPS}/vision-board/clip-poster.webp` },
+      { title: 'Girls night, vision boards out', src: `${VISION}/clip.mp4`, poster: `${VISION}/clip-poster.webp` },
+      { title: 'Wine, cheese and a lot of magazines', src: `${VISION}/clip-2.mp4`, poster: `${VISION}/clip-2-poster.webp` },
     ],
     photos: [
-      { src: `${PHOTOS}/vision-board-two-girls-showing.webp`, alt: 'Two girls holding up their vision boards' },
-      { src: `${PHOTOS}/vision-board-three-girls-showing.webp`, alt: 'Three girls showing their vision boards' },
-      { src: `${PHOTOS}/vision-board-supplies-closeup.webp`, alt: 'Magazines and supplies for vision boards' },
+      { src: `${VISION}/girls-laughing-over-wine.webp`, alt: 'Two girls laughing over their vision boards and wine' },
+      { src: `${VISION}/long-table-of-girls.webp`, alt: 'A long table of girls cutting out pictures' },
+      { src: `${VISION}/cheers-over-magazines.webp`, alt: 'Girls raising a glass over the magazines' },
+      { src: `${VISION}/magazines-and-drinks.webp`, alt: 'Drinks, glue sticks and magazines' },
+      { src: `${VISION}/smiling-with-cut-outs.webp`, alt: 'Three girls smiling at the table' },
+      { src: `${VISION}/holding-up-a-page.webp`, alt: 'A girl holding up a magazine page' },
+      { src: `${VISION}/girls-chatting-by-window.webp`, alt: 'Girls chatting by the window' },
+      { src: `${VISION}/group-with-boards.webp`, alt: 'Girls holding up their finished vision boards' },
+      { src: `${VISION}/table-full-of-magazines.webp`, alt: 'A table covered in magazines and ribbon' },
+      { src: `${VISION}/two-girls-gluing.webp`, alt: 'Two girls smiling while they glue' },
+      { src: `${VISION}/whole-group-with-boards.webp`, alt: 'The whole group with their vision boards' },
+      { src: `${VISION}/choosing-pictures.webp`, alt: 'Choosing pictures together' },
+      { src: `${VISION}/cutting-and-laughing.webp`, alt: 'Cutting and laughing around the table' },
     ],
     included: ['Your own vision board', 'Traditional Rioja wine', 'A chat about visualization'],
     where: 'Malasaña, Madrid',
@@ -113,8 +131,26 @@ export const eventPages: EventPageContent[] = [
     slug: 'gingerbread-house-night',
     title: 'Gingerbread House Night',
     tagline: 'Build it, decorate it, eat half of it.',
+    heroImage: `${GINGER}/laughing-over-cookies.webp`,
+    shareImage: `${GINGER}/share.jpg`,
     videos: [
-      { title: 'Icing night with the girls', src: `${CLIPS}/gingerbread/clip.mp4`, poster: `${CLIPS}/gingerbread/clip-poster.webp` },
+      { title: 'Icing night with the girls', src: `${GINGER}/clip.mp4`, poster: `${GINGER}/clip-poster.webp` },
+    ],
+    photosTitle: 'Our cookie nights',
+    photos: [
+      { src: `${GINGER}/laughing-over-cookies.webp`, alt: 'Two girls laughing over plates of cookies' },
+      { src: `${GINGER}/iced-gingerbread-man.webp`, alt: 'An iced gingerbread man on a plate' },
+      { src: `${GINGER}/girls-chatting.webp`, alt: 'Girls chatting at the table' },
+      { src: `${GINGER}/plate-of-cookies.webp`, alt: 'A plate of cookies ready to decorate' },
+      { src: `${GINGER}/friends-at-the-table.webp`, alt: 'Friends laughing around a festive table' },
+      { src: `${GINGER}/two-girls-smiling.webp`, alt: 'Two girls smiling at the camera' },
+      { src: `${GINGER}/piping-icing.webp`, alt: 'Hands piping icing on cookies' },
+      { src: `${GINGER}/full-table-group.webp`, alt: 'A long table full of girls' },
+      { src: `${GINGER}/decorating-together.webp`, alt: 'A row of girls decorating cookies' },
+      { src: `${GINGER}/laughing-with-friends.webp`, alt: 'A girl laughing with her friends' },
+      { src: `${GINGER}/festive-table.webp`, alt: 'Two girls at the table with wine and cookies' },
+      { src: `${GINGER}/icing-and-lights.webp`, alt: 'Icing cookies under fairy lights' },
+      { src: `${GINGER}/cookies-and-wine.webp`, alt: 'Cookies, icing and wine' },
     ],
     included: ['Your own homemade kit', 'Icing, candy & decorations', 'A table full of girls to build with'],
     where: 'Malasaña, Madrid',
@@ -130,14 +166,52 @@ export const eventPages: EventPageContent[] = [
     slug: 'beauty-glow-up',
     title: 'Beauty Glow Up',
     tagline: 'Get pampered, meet your girls.',
-    heroImage: `${PHOTOS}/wellness-lash-beauty-salon.webp`,
+    heroVideo: { src: `${GLOW}/hero.mp4`, poster: `${GLOW}/hero-poster.webp` },
+    shareImage: `${GLOW}/share.jpg`,
+    videos: [
+      { title: 'Threading, lashes and good company', src: `${GLOW}/clip.mp4`, poster: `${GLOW}/clip-poster.webp` },
+    ],
+    photos: [
+      { src: `${GLOW}/girls-laughing-in-salon.webp`, alt: 'Girls laughing together in the salon' },
+      { src: `${GLOW}/smiling-while-waiting.webp`, alt: 'A girl smiling while she waits for her turn' },
+      { src: `${GLOW}/mirror-brow-threading.webp`, alt: 'Eyebrow threading seen in a round mirror' },
+      { src: `${GLOW}/wine-and-treats.webp`, alt: 'Wine and pastries on the salon table' },
+      { src: `${GLOW}/checking-the-mirror.webp`, alt: 'A girl checking her new look in a mirror' },
+      { src: `${GLOW}/chatting-in-the-salon.webp`, alt: 'Girls chatting in the salon' },
+      { src: `${GLOW}/girls-with-drinks.webp`, alt: 'Two girls with a drink in the salon' },
+      { src: `${GLOW}/brow-threading.webp`, alt: 'A close look at eyebrow threading' },
+      { src: `${GLOW}/rose-and-fruit-cups.webp`, alt: 'Drinks and fruit cups' },
+      { src: `${GLOW}/getting-brows-done.webp`, alt: 'A girl getting her eyebrows done' },
+      { src: `${GLOW}/salon-full-of-girls.webp`, alt: 'The salon full of girls' },
+      { src: `${GLOW}/lash-treatment.webp`, alt: 'A lash treatment' },
+      { src: `${GLOW}/lash-lift.webp`, alt: 'A girl lying back for her treatment' },
+    ],
     included: ['Lash lift', 'Eyebrow & upper lip threading', 'Music, drinks & mini treats'],
   },
   {
     slug: 'yoga-in-the-park',
     title: 'Morning Yoga',
     tagline: 'Slow flow, then coffee together.',
-    heroImage: 'https://cdn-s.acuityscheduling.com/appointmentType-thumb-85570671.png',
+    heroVideo: { src: `${YOGA}/hero.mp4`, poster: `${YOGA}/hero-poster.webp` },
+    shareImage: `${YOGA}/share.jpg`,
+    videos: [
+      { title: 'Autumn yoga in Retiro', src: `${YOGA}/clip.mp4`, poster: `${YOGA}/clip-poster.webp` },
+    ],
+    photos: [
+      { src: `${YOGA}/girls-smiling-on-grass.webp`, alt: 'Girls smiling together on the grass' },
+      { src: `${YOGA}/smiling-on-the-mat.webp`, alt: 'Girls sitting on their mats in the park' },
+      { src: `${YOGA}/mats-in-autumn.webp`, alt: 'Girls on their mats under autumn trees' },
+      { src: `${YOGA}/goodie-bags.webp`, alt: 'A row of colorful goodie bags on the grass' },
+      { src: `${YOGA}/stretching-in-the-park.webp`, alt: 'Girls stretching in the park' },
+      { src: `${YOGA}/autumn-flow.webp`, alt: 'A yoga pose among autumn leaves' },
+      { src: `${YOGA}/affirmation-cards.webp`, alt: 'A card that says: I choose to romanticize the little moments today' },
+      { src: `${YOGA}/chatting-after-class.webp`, alt: 'Three girls chatting after class' },
+      { src: `${YOGA}/arms-up-in-retiro.webp`, alt: 'Arms up under the big trees' },
+      { src: `${YOGA}/rolling-the-mat.webp`, alt: 'Two girls rolling out their mats' },
+      { src: `${YOGA}/circle-on-the-grass.webp`, alt: 'Girls sitting in a circle on the grass' },
+      { src: `${YOGA}/final-rest.webp`, alt: 'Lying down for the final rest' },
+      { src: `${YOGA}/reach-up.webp`, alt: 'Reaching up under the trees' },
+    ],
     included: ['A gentle class for all levels'],
     where: 'Retiro Park, Madrid',
     faqs: [

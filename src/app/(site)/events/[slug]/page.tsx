@@ -1,10 +1,10 @@
 import { cache } from 'react'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { ArrowRight, CalendarDays, Check, Heart, MapPin, Users } from 'lucide-react'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
-import { CtaMotionA, CtaMotionLink } from '@/components/ui/cta-hover'
+import { CtaMotionA } from '@/components/ui/cta-hover'
 import { HighlightStroke } from '@/components/ui/highlight-stroke'
 import { FaqItem } from '@/components/ui/faq'
 import { EventCard } from '@/components/events/event-card'
@@ -40,14 +40,14 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await loadPage((await params).slug)
-  if (!page) return { title: 'Event Not Found' }
+  if (!page) return {}
 
   const { content, dates } = page
   const next = dates[0]
   const title = content.where ? `${content.title}, ${content.where}` : content.title
   const description = [
     content.tagline,
-    next && `Next date: ${formatDate(next.date)}, ${formatTime(next.date)}, ${next.price}.`,
+    `Next date: ${formatDate(next.date)}, ${formatTime(next.date)}, ${next.price}.`,
     'Women-only events by LYNC.',
   ]
     .filter(Boolean)
@@ -104,21 +104,22 @@ function eventJsonLd(page: Page, event: Event) {
 
 export default async function EventPage({ params }: Props) {
   const page = await loadPage((await params).slug)
-  if (!page) notFound()
+  // Not on sale right now. Temporary, because the page returns with the next date.
+  if (!page) redirect('/events')
 
   const { content, dates, others } = page
-  const next = dates.at(0)
-  const bookingUrl = next?.schedulingUrl
-  const heroImage = content.heroImage || next?.image || FALLBACK_IMAGE
-  const where = content.where || next?.location
+  const next = dates[0]
+  const bookingUrl = next.schedulingUrl
+  const heroImage = content.heroImage || next.image || FALLBACK_IMAGE
+  const where = content.where || next.location
   const videos = (content.videos ?? []).filter(isPlayable)
   const testimonials = content.testimonials ?? []
   const photos = content.photos ?? []
   const included = content.included ?? []
   // Acuity texts often end with their own "what's included" list; the ticks already say it.
   const description = included.length > 0
-    ? next?.description.split(/\n[^\n]*what.s included/i)[0].trim()
-    : next?.description
+    ? next.description.split(/\n[^\n]*what.s included/i)[0].trim()
+    : next.description
   // The page's own questions first, then the ones every new girl asks.
   const questions = [...(content.faqs ?? []), faqs[0], faqs[1], faqs[3]]
 
@@ -161,40 +162,29 @@ export default async function EventPage({ params }: Props) {
               <p className="mb-5 text-lg text-white/85 md:mb-8 md:text-xl md:text-muted">{content.tagline}</p>
             )}
 
-            {next ? (
-              <>
-                <p className="mb-1 flex items-center gap-2 text-base font-semibold md:text-lg">
-                  <CalendarDays size={18} className="shrink-0 md:text-lync" />
-                  {formatDate(next.date)} · {formatTime(next.date)}
-                </p>
-                <p className="mb-5 flex items-center gap-2 text-base font-semibold md:mb-8 md:text-lg">
-                  <MapPin size={18} className="shrink-0 md:text-lync" />
-                  {where}
-                </p>
-                <div id="book" className="flex items-center gap-5">
-                  {bookingUrl && (
-                    <CtaMotionA href={bookingUrl} target="_blank" rel="noopener noreferrer" className={BUTTON}>
-                      Book <ArrowRight size={20} />
-                    </CtaMotionA>
-                  )}
-                  <p className="leading-tight">
-                    <span className="block text-2xl font-bold">{next.price}</span>
-                    {next.spotsLeft > 0 && (
-                      <span className="text-sm text-white/80 md:text-muted">
-                        {next.spotsLeft} {next.spotsLeft === 1 ? 'spot' : 'spots'} left
-                      </span>
-                    )}
-                  </p>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="mb-5 text-base font-semibold md:text-lg">Next date coming soon.</p>
-                <CtaMotionLink href="/quiz" className={BUTTON}>
-                  Tell me first <ArrowRight size={20} />
-                </CtaMotionLink>
-              </>
-            )}
+            <p className="mb-1 flex items-center gap-2 text-base font-semibold md:text-lg">
+              <CalendarDays size={18} className="shrink-0 md:text-lync" />
+              {formatDate(next.date)} · {formatTime(next.date)}
+            </p>
+            <p className="mb-5 flex items-center gap-2 text-base font-semibold md:mb-8 md:text-lg">
+              <MapPin size={18} className="shrink-0 md:text-lync" />
+              {where}
+            </p>
+            <div id="book" className="flex items-center gap-5">
+              {bookingUrl && (
+                <CtaMotionA href={bookingUrl} target="_blank" rel="noopener noreferrer" className={BUTTON}>
+                  Book <ArrowRight size={20} />
+                </CtaMotionA>
+              )}
+              <p className="leading-tight">
+                <span className="block text-2xl font-bold">{next.price}</span>
+                {next.spotsLeft > 0 && (
+                  <span className="text-sm text-white/80 md:text-muted">
+                    {next.spotsLeft} {next.spotsLeft === 1 ? 'spot' : 'spots'} left
+                  </span>
+                )}
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -281,7 +271,7 @@ export default async function EventPage({ params }: Props) {
       {photos.length > 0 && (
         <section className={`py-14 md:py-24 ${videos.length > 0 ? 'bg-cream' : 'bg-white'}`}>
           <div className={SHELL}>
-            <h2 className={`${H2} mb-7 md:mb-12 md:text-center`}>Last time</h2>
+            <h2 className={`${H2} mb-7 md:mb-12 md:text-center`}>{content.photosTitle || 'Last time'}</h2>
             <PhotoWall photos={photos} />
           </div>
         </section>
@@ -306,9 +296,6 @@ export default async function EventPage({ params }: Props) {
             )}
             {description && (
               <p className="whitespace-pre-line leading-relaxed text-muted">{description}</p>
-            )}
-            {!next && included.length === 0 && (
-              <p className="leading-relaxed text-muted">Details come with the next date.</p>
             )}
           </ScrollReveal>
 
@@ -372,7 +359,7 @@ export default async function EventPage({ params }: Props) {
         </section>
       )}
 
-      {bookingUrl && next && (
+      {bookingUrl && (
         <StickyBookBar href={bookingUrl} price={next.price} when={formatDate(next.date)} />
       )}
     </>

@@ -10,6 +10,14 @@ One page per type of event. Dates, price, spots and the booking link come from A
 
 Other parts of the site get the link from `withPageLinks(events)` in `src/lib/event-pages.ts`, which fills `event.pageHref`.
 
+## When a page exists
+
+Only while at least one date of that kind is published and upcoming in Acuity. Otherwise the page leaves the lists and the sitemap, and its address sends visitors to `/events` (a temporary redirect). With the next date it comes back by itself, with its videos and photos. If Acuity can't be reached, pages stay as they were.
+
+## "Want one of these back?"
+
+The section at the bottom of `/events` lists past events from `src/data/past-favourites.ts`. One that is bookable again hides itself. "I want this" and "Got another idea?" go through `/api/leads` into the MailerLite text field **event wish** (`event_wish`), which must be created once in MailerLite. Without it visitors see an error instead of a false thank-you. They are not added to the newsletter. Preview deployments never save anything.
+
 ## Content
 
 Starting content lives in `src/data/event-pages.ts`. A published **Event Page** in Sanity with the same address replaces all of it, so fill in the whole page before publishing.

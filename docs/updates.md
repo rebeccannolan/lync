@@ -5,6 +5,8 @@
 ### Session — A page for every event
 
 - New `/events/[slug]` pages; event cards and the popup open them instead of Acuity. See `docs/event-pages.md`.
+- A page is only there while its event is bookable in Acuity; otherwise its address goes to `/events`.
+- New section on `/events`: "Want one of these back?", saved in MailerLite (needs the text field "event wish").
 - New Sanity types: Event Page, Event Video, Testimonial.
 - Event times now always show in Madrid time (they were showing one hour early in winter).
 

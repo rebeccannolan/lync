@@ -5,6 +5,8 @@ import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { HighlightStroke } from '@/components/ui/highlight-stroke'
 import { CtaMotionA } from '@/components/ui/cta-hover'
 import { EventsGrid } from '@/components/events/events-grid'
+import { BringItBack } from '@/components/events/bring-it-back'
+import { favouritesNotScheduled } from '@/data/past-favourites'
 import { getLinkedEvents } from '@/lib/event-pages'
 
 export const metadata: Metadata = {
@@ -18,6 +20,7 @@ export const metadata: Metadata = {
 
 export default async function EventsPage() {
   const events = await getLinkedEvents()
+  const favourites = favouritesNotScheduled(events.map((e) => e.title))
 
   return (
     <>
@@ -59,6 +62,16 @@ export default async function EventsPage() {
       <section className="bg-cream pt-6 pb-10 md:pt-8 md:pb-14">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <EventsGrid events={events} />
+        </div>
+      </section>
+
+      {/* ── Past favourites ───────────────────────────── */}
+      <section id="bring-it-back" className="bg-white py-14 md:py-24">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <h2 className="mb-7 font-display text-3xl font-semibold uppercase tracking-normal md:mb-12 md:text-center md:text-4xl">
+            Want one of these back?
+          </h2>
+          <BringItBack favourites={favourites} />
         </div>
       </section>
 

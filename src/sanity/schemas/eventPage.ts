@@ -60,6 +60,12 @@ export const eventPage = defineType({
       of: [{ type: 'reference', to: [{ type: 'testimonial' }] }],
     }),
     defineField({
+      name: 'photosTitle',
+      title: 'Heading above the photos (optional)',
+      description: 'Says "Last time" when empty.',
+      type: 'string',
+    }),
+    defineField({
       name: 'photos',
       title: 'Photos',
       description: '6 to 14 from past events.',

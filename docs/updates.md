@@ -1,5 +1,11 @@
 # LYNC — Updates
 
+## December 28, 2026
+
+### Session — Fonts from our own site
+
+- Inter and Plus Jakarta Sans come from `public/fonts/` instead of Google Fonts. The page used to stay blank while Google did not answer. Stand-in fonts in `globals.css` have the same size, so the text does not jump.
+
 ## December 27, 2026
 
 ### Session — Ready for many sign-ups at once

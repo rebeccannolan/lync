@@ -60,6 +60,8 @@ export const codeLetter = (code: string, minutes: number) =>
     subject: `${code} is your LYNC code`, title: 'Here’s your code', lines: [`Type it in the app to sign in to “${NAME}”. It works for ${minutes} minutes.`], code,
     why: 'Didn’t ask for it? You can ignore this email. Never share your code with anyone, not even us.',
   })
+/** 10% off a first event. Kept in the server's settings, because this repository is public. Empty: no line about it. */
+const welcomeCode = () => process.env.FRIENDS_WELCOME_CODE?.trim()
 /** The owner's own words, lowercase on purpose. `matched`: her first match is there already, so this is that email as well. */
 export const welcomeLetter = (to: To, matched: boolean) =>
   letter({
@@ -69,6 +71,7 @@ export const welcomeLetter = (to: To, matched: boolean) =>
       "here's how to find your girls:",
       '1. look at your matches and say hi to one\n2. when she says hi back, your chat opens\n3. plan something easy, like a coffee',
       { before: 'want to meet a few girls at once? come to our next event: ', link: 'lyncevents.com/events', href: `${SITE_URL}/events` },
+      ...(welcomeCode() ? [`here's 10% off your first event: type ${welcomeCode()} when you book 🤍 (not for trips)`] : []),
       'see you soon,\nrebecca 🤍',
     ],
     button: open('Open Lync'), why: MEMBER, ...(matched && { off: { kind: 'fresh' as const, token: to.token } }),

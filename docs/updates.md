@@ -2,6 +2,10 @@
 
 ## December 27, 2026
 
+### Session — Discount code in the welcome email
+
+- The welcome email has a line with 10% off a first event when `FRIENDS_WELCOME_CODE` is set. `/hi` now writes "hi lync!".
+
 ### Session — Notifications on her phone
 
 - Web push for a new match, a hi, an open chat and a new message. A card on her matches asks, a switch in Me. See `docs/friends.md`.

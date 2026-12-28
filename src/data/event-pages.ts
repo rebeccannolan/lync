@@ -294,7 +294,7 @@ export const eventPages: EventPageContent[] = [
   {
     slug: 'dj-day-party',
     title: 'Day Party with a Live DJ',
-    tagline: 'All the fun of a party, home before dinner. Free, and made for coming alone.',
+    tagline: 'All the fun of a party, home before dinner. Made for coming alone.',
     what: 'A live DJ and an açaí and smoothie bar',
     topPhotos: [
       { src: `${DJ}/girls-chatting-under-the-lights.webp`, alt: 'Girls chatting under the round ceiling lights' },
@@ -319,12 +319,12 @@ export const eventPages: EventPageContent[] = [
       { src: `${DJ}/chatting-with-the-menu.webp`, alt: 'Girls chatting over the menu' },
       { src: `${DJ}/dj-and-neon-sign.webp`, alt: 'The DJ at work under the neon sign' },
     ],
-    included: ['Free entry', 'A live DJ', 'A Lync discount at the açaí & smoothie bar'],
+    included: ['Entry', 'A live DJ', 'A Lync discount at the açaí & smoothie bar'],
     where: 'Good Açaí, Calle de Fuencarral 116, Madrid',
     faqs: [
       {
-        question: 'Is it really free?',
-        answer: 'Yes, your spot is free. Just book it, because spots are limited. Lync guests also get a discount at the açaí and smoothie bar.',
+        question: 'What does my ticket cover?',
+        answer: 'Entry, a live DJ and a Lync discount at the açaí & smoothie bar.',
       },
       { question: 'Where is it?', answer: 'At Good Açaí, Calle de Fuencarral 116, Madrid.' },
     ],

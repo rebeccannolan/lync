@@ -52,7 +52,8 @@ export default function GuidesPage() {
               return (
                 <ScrollReveal key={guide.title} delay={0.05}>
                   <div
-                    className={`flex flex-col items-center gap-8 md:gap-12 lg:gap-16 ${
+                    id={guide.slug}
+                    className={`flex scroll-mt-28 flex-col items-center gap-8 md:gap-12 lg:gap-16 ${
                       reversed ? 'md:flex-row-reverse' : 'md:flex-row'
                     }`}
                   >

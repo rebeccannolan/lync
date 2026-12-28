@@ -38,7 +38,7 @@ export function Welcome({ test }: { test: boolean }) {
       </figure>
       <button type="button" onClick={() => setStarted(true)} className={`${primary} w-full py-4 text-lg`}>Find your girls</button>
       <p className="text-center text-sm text-dark/75">
-        Girls only, 18 or older. A person checks every photo.{' '}
+        It’s free. Girls only, 18 or older. A person checks every photo.{' '}
         <Link href="/app/rules" className="font-semibold text-lync-dark underline">Rules and privacy</Link>
       </p>
     </>

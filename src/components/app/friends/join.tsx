@@ -103,7 +103,7 @@ function Sent({ name, now, children }: { name: string | null; now: boolean; chil
           </ol>
         </section>
         <section aria-labelledby="meanwhile" className="rounded-3xl bg-white p-2 shadow-sm">
-          <h2 id="meanwhile" className="px-4 pt-3 pb-1 font-semibold">While you wait</h2>
+          <h2 id="meanwhile" className="px-4 pt-3 pb-1 font-semibold [font-family:var(--font-body)]">While you wait</h2>
           <ul>
             {MEANWHILE.map((m) => (
               <li key={m.href}>

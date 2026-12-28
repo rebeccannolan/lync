@@ -13,7 +13,7 @@ export function YouAreIn({ name, email }: { name: string | null; /** No match ye
     <section aria-labelledby="in" className="rounded-3xl bg-white px-6 py-8 text-center shadow-sm">
       <span className="mx-auto mb-4 flex size-20 items-center justify-center rounded-full bg-lync-dark text-white"><Check size={48} strokeWidth={3} aria-hidden /></span>
       <h2 id="in" className="font-display text-3xl leading-tight font-semibold uppercase">You’re in{name && `, ${name}`}!</h2>
-      <p className="mt-2 text-base leading-relaxed text-dark/75">Say hi to a girl you like the sound of. She says hi back, and your chat opens.</p>
+      <p className="mt-2 text-base leading-relaxed text-dark/75">Say hi to a girl you like the sound of. When she says hi back, your chat opens.</p>
       {email !== null && (
         <p className="mt-4 rounded-2xl bg-lync-light px-4 py-3 text-[15px] leading-relaxed text-lync-dark">
           No match for you yet, and that’s okay: we’re just getting started and new girls keep joining.{' '}

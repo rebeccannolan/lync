@@ -15,6 +15,3 @@ export const MATCHES = {
   /** New girls per `days` days. null: no limit. */
   newGirls: { free: 3, plus: null } satisfies Record<Plan, number | null>,
 }
-
-/** The button to ask for more. Off until the owner has chosen the price and how it is paid. */
-export const upgradeOn = () => process.env.FRIENDS_UPGRADE === 'on'

@@ -41,7 +41,6 @@ import { CAN_WAIT_UNTIL } from '../src/lib/friends/mail'
 import * as team from '../src/lib/friends/team'
 import { dailyJob, tidyUp } from '../src/lib/friends/daily'
 import { checkKnown, lookUp } from '../src/lib/friends/known'
-import { upgradeOn } from '../src/lib/friends/plans'
 import { liveUrl } from '../src/lib/friends/db'
 import * as letters from '../src/lib/friends/letters'
 import { isUrgent } from '../src/lib/friends/checks'
@@ -1084,7 +1083,6 @@ test('Plus: no limit, and only the team can give it', async () => {
   await admin.adminPlan(ana, 'free')
   assert.equal((await matches(ana)).left, 0)
   await assert.rejects(q(`update friend_members set plan = 'gold' where id = $1`, [ana]))
-  assert.equal(upgradeOn(), false, 'the upgrade button starts switched off')
 })
 
 test('matches: never blocked, hidden, removed, unapproved or not agreed to the current text', async () => {

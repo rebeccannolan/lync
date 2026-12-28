@@ -62,7 +62,7 @@ export function ChipGroups({ name, groups, value, max, search, onChange }: {
             const mine = options.filter((o) => value.includes(o))
             return (
               <div key={title}>
-                <h3>
+                <h3 className="[font-family:var(--font-body)]">
                   <button type="button" aria-expanded={on} aria-controls={`${id}-${i}`} onClick={() => setOpen(on ? open.filter((t) => t !== title) : [...open, title])}
                     className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left">
                     <span className="min-w-0">

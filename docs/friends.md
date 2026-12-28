@@ -40,7 +40,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 | `MAILERLITE_API_KEY`, `ACUITY_USER_ID`, `ACUITY_API_KEY` | Already there for the site. Read only here, to look up new girls |
 | `FRIENDS_EMAIL_FROM` | Optional. Default `LYNC <hello@lyncevents.com>` |
 | `FRIENDS_ASSISTANT_KEY` | Optional. Empty = the assistant can do nothing |
-| `FRIENDS_UPGRADE`, `FRIENDS_GROUPS` | Leave empty. `on` shows the Plus button, or brings back group chats |
+| `FRIENDS_GROUPS` | Leave empty. `on` brings back group chats |
 
 ## Where things are
 
@@ -65,10 +65,18 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 
 ## Decisions
 
+- Joining is one component, `join.tsx`: form, "Your profile is in!", "One small change". The new screen shows as soon as the
+  server says saved, never after a reload. A lost connection shows a message by the button; sending twice is safe.
+- "You're in!" shows on her matches until she taps "Got it" or says hi. Kept as a line in `friend_sent` (`once:in:<id>`).
+- First match email: once per girl, ever (`once:first:<id>`), in place of the "new matches" one. It goes out when the team
+  approves someone, to her (in one email with "You're in") and to girls still waiting; the daily job catches the rest.
+  Not to a girl who already saw her first match in the app. It never says who the other girl is or where she lives.
+- Resend sends 100 emails a day. Match emails stop at 60 in 24 hours (`CAN_WAIT_UNTIL` in `mail.ts`), so sign-in codes always fit.
+
 - Matches: two straight away and a new one after each answer, saved in `friend_picks`. Free: three new girls in any 7 days,
   "Not now" and hellos in Browse included. Never limited: saying hi back, open chats, blocking, reporting, deleting.
   Good fits first, then faces not shown in the last 12 weeks, then who shares most.
-- Plan `free` or `plus` is on the member, checked on the server and changed only by the team. No prices or payment anywhere.
+- Plan `free` or `plus` is on the member, checked on the server and changed only by the team. The app is free: no prices, payment or upgrade anywhere (owner, December 2026).
 - A girl who was passed on never comes back in matches. Browse shows her again after 14 days.
 - Never picked: blocked, hidden, removed or unapproved girls, girls never in Madrid at the same time, and girls who
   haven't agreed to the current rules. Reasons only come from fields both filled in. The score never leaves the server.
@@ -117,7 +125,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 | Rate-limit counters (fingerprint of email and IP) | 2 days |
 | Fingerprint of removed emails | 24 months |
 | Record of what the team and assistant did | 12 months |
-| "Already sent" lines for emails | 60 days |
+| "Already sent" lines for emails | 60 days. "First match" and "You're in!": as long as her account |
 | Unfinished sign-ups | 30 days |
 
 The daily job clears it. She gets an email a month before the 12 months are over.

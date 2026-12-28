@@ -94,7 +94,7 @@ type RowLink = { id: string; photo_id: string; href: string; text: string; small
 function Rows({ label, rows, title }: { label: string; rows: RowLink[]; title?: boolean }) {
   return (
     <section aria-label={label} className="rounded-3xl bg-white p-2 shadow-sm">
-      {title && <h2 className="px-2 pt-2 pb-1 text-sm font-semibold text-dark/75">{label}</h2>}
+      {title && <h2 className="px-2 pt-2 pb-1 text-sm font-semibold text-dark/75 [font-family:var(--font-body)]">{label}</h2>}
       <ul>
         {rows.map((r) => (
           <li key={r.id}>
@@ -121,7 +121,7 @@ async function Matches({ me }: { me: Me }) {
           <div className="space-y-4">
             {me.team_note && (
               <section className="rounded-3xl bg-white p-5 shadow-sm">
-                <h2 className="flex items-center gap-2 font-semibold"><PencilLine size={20} aria-hidden className="shrink-0 text-lync-dark" />One small change on your profile</h2>
+                <h2 className="flex items-center gap-2 font-semibold [font-family:var(--font-body)]"><PencilLine size={20} aria-hidden className="shrink-0 text-lync-dark" />One small change on your profile</h2>
                 <p className="mt-2 text-[15px] leading-relaxed break-words text-dark/75">{me.team_note}</p>
                 <Link href="/app/me/profile" className={`${primary} mt-4 block text-center`}>Fix my profile</Link>
               </section>

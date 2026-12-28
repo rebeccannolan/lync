@@ -2,6 +2,13 @@
 
 ## December 27, 2026
 
+### Session — Find your girls: more to pick, a clear "Your profile is in!", first match email
+
+- 8 headings of interests (up to 12) and 6 of kinds of friends (up to 8), folded, with a search box. Every older choice still works; no database change.
+- After sending a profile the new screen shows at once. Before, a slow phone jumped to the top of the old form first, and a lost connection left the button on "Saving…" for ever.
+- One email the first time a girl has a match, ever; approved with a match already there: one email for both. How it works: `docs/friends.md`.
+- The app is free. The paid matches that were being built are parked on the local branch `friends-payments` (not pushed).
+
 ### Session — Redesign (branch `redesign`)
 
 - New look for Home, Events, event pages, Guides, Find an Apartment and Membership, plus a new page `/booked` for after a booking (noindex, not in the sitemap). About, quiz, retreats and the legal pages keep their old look.

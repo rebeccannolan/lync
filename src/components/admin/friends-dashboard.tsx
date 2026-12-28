@@ -16,7 +16,7 @@ interface Profile {
   country: string
   neighbourhood: string | null
   about: string
-  occupation: string
+  types: string[]
   hobbies: string[]
   looking_for: string[]
   here_from: string
@@ -50,6 +50,7 @@ const groupName = (slug: string) => GROUPS.find((g) => g.slug === slug)?.name ??
 interface Overview {
   messages: GroupMessage[]
   restricted: Restricted[]
+  open: string[]
   waiting: Profile[]
   reports: Report[]
   members: Profile[]
@@ -196,7 +197,7 @@ export function FriendsDashboard() {
                               {p.says_whatsapp && <li className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">Says she’s in the WhatsApp group</li>}
                               {p.reasons?.map((r) => <li key={r} className="rounded-full bg-red-100 px-3 py-1 text-red-900">{r}</li>)}
                             </ul>
-                            <p>{[countryName(p.country), p.occupation, p.neighbourhood, stay(p.here_from, p.here_until)].filter(Boolean).join(' · ')}</p>
+                            <p>{[countryName(p.country), p.types.join(' + '), p.neighbourhood, stay(p.here_from, p.here_until)].filter(Boolean).join(' · ')}</p>
                             {p.about && <p className="whitespace-pre-line">“{p.about}”</p>}
                             <p className="text-muted">Likes {p.hobbies.join(', ')}. Looking for {p.looking_for.join(', ')}.</p>
                           </>
@@ -213,23 +214,36 @@ export function FriendsDashboard() {
               </section>
 
               <section className={panel}>
-                <h2 className={title}>Group chats <span className="text-muted">(latest {data.messages.length})</span></h2>
-                {GROUPS.map((g) => {
-                  const list = data.messages.filter((m) => m.group_slug === g.slug)
-                  return (
-                    <details key={g.slug} className="border-b border-border px-5 py-3 text-sm last:border-0">
-                      <summary className="cursor-pointer font-semibold">{g.name} <span className="text-muted">({list.length})</span></summary>
-                      <ul className="mt-3 space-y-4">
-                        {list.map((m) => (
-                          <li key={m.id}>
-                            <p className="break-words whitespace-pre-line"><span className="font-semibold">{m.name}:</span> {m.body} <span className="text-xs text-muted">{fmt(m.at)}</span></p>
-                            <div className="mt-2 flex flex-wrap gap-2">{groupButtons(m.group_slug, m.id, m.sender_id, m.name)}</div>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )
-                })}
+                <h2 className={title}>Groups <span className="text-muted">({data.open.length} of {GROUPS.length} open)</span></h2>
+                <p className="px-5 pt-4 text-sm text-muted">Nobody can see or reach a closed group. Its messages come back if you open it again. Each group shows its latest 30.</p>
+                <ul className="divide-y divide-border">
+                  {GROUPS.map((g) => {
+                    const list = data.messages.filter((m) => m.group_slug === g.slug)
+                    const open = data.open.includes(g.slug)
+                    return (
+                      <li key={g.slug} className="flex items-start gap-4 px-5 py-3 text-sm">
+                        <details className="min-w-0 flex-1 py-1">
+                          <summary className="cursor-pointer font-semibold">{g.emoji} {g.name} <span className="text-muted">({list.length})</span></summary>
+                          <ul className="mt-3 space-y-4">
+                            {list.map((m) => (
+                              <li key={m.id}>
+                                <p className="break-words whitespace-pre-line"><span className="font-semibold">{m.name}:</span> {m.body} <span className="text-xs text-muted">{fmt(m.at)}</span></p>
+                                <div className="mt-2 flex flex-wrap gap-2">{groupButtons(m.group_slug, m.id, m.sender_id, m.name)}</div>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                        <button
+                          type="button" role="switch" aria-checked={open} aria-label={`${g.name} open`}
+                          onClick={() => act(open ? 'close-group' : 'open-group', g.slug, open ? { confirm: `Close ${g.name}? Nobody will see it until you open it again.` } : {})}
+                          className={`w-20 shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${open ? 'bg-lync-dark text-white' : 'border border-dark/25 text-dark/65'}`}
+                        >
+                          {open ? 'Open' : 'Closed'}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
               </section>
             </div>
 

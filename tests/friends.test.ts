@@ -25,13 +25,14 @@ import * as adminRoute from '../src/app/api/admin/friends/route'
 
 const NOBODY = '00000000-0000-4000-8000-000000000000'
 const profile = {
-  first_name: 'Ana', country: 'ES', neighbourhood: 'Malasaña', here_from: '2026-09', here_until: '', occupation: 'Studying abroad',
+  first_name: 'Ana', country: 'ES', neighbourhood: 'Malasaña', here_from: '2026-09', here_until: '', types: ['Studying abroad'],
   hobbies: ['Coffee', 'Books'], looking_for: ['Coffee'], about: 'Hello!', events: [] as string[],
 }
 const picture = (colour = '#3679F1') => sharp({ create: { width: 900, height: 700, channels: 3, background: colour } }).jpeg().toBuffer()
 
 beforeEach(async () => {
   for (const t of ['members', 'codes', 'reports', 'banned', 'limits', 'test_emails', 'group_messages']) await q(`delete from friend_${t}`)
+  for (const { slug } of GROUPS) await admin.adminOpenGroup(slug, true)
 })
 
 async function joined(name: string, extra: Partial<typeof profile> = {}) {
@@ -158,7 +159,7 @@ test('cards never carry an email or anything else beyond the profile', async () 
   const [card] = await m.browse(ana)
   assert.deepEqual(Object.keys(card).sort(), [
     'about', 'country', 'events', 'first_name', 'here_from', 'here_until', 'hobbies', 'id', 'looking_for', 'neighbourhood',
-    'occupation', 'photo_id', 'said_hi',
+    'photo_id', 'said_hi', 'types',
   ])
   assert.ok(!JSON.stringify(card).includes('@'))
 })
@@ -404,12 +405,13 @@ test('filters: hobby, country and dates that overlap', async () => {
   const ana = await member('Ana', { here_from: '2026-09', here_until: '2027-01' })
   await member('Early', { here_from: '2025-01', here_until: '2026-08' })
   await member('Touch', { here_from: '2027-01', hobbies: ['Yoga'] })
-  await member('Late', { here_from: '2027-02', country: 'FR', occupation: 'Local' })
+  await member('Late', { here_from: '2027-02', country: 'FR', types: ['Entrepreneur', 'Local'] })
   await member('Stays', { here_from: '2020-01' })
   assert.deepEqual(await names(ana, { overlap: true }), ['Stays', 'Touch'])
   assert.deepEqual(await names(ana, { hobby: 'Yoga' }), ['Touch'])
   assert.deepEqual(await names(ana, { country: 'FR' }), ['Late'])
-  assert.deepEqual(await names(ana, { who: 'Local' }), ['Late'])
+  assert.deepEqual(await names(ana, { type: 'Local' }), ['Late'])
+  assert.deepEqual(await names(ana, { type: 'Entrepreneur' }), ['Late'], 'either of her two types counts')
   assert.equal((await names(ana)).length, 4)
 })
 
@@ -512,14 +514,13 @@ test('groups: blocked girls don’t see each other’s messages; everyone else d
   await assert.rejects(g.reportGroupMessage(eva, (await latest()) - 1, 'Something else', ''), /isn’t here/)
 })
 
-test('groups: no list of members, no emails, only a number and the suggested group first', async () => {
+test('groups: no list of members, no emails, only a number', async () => {
   const ana = await inGroup('Ana')
   await inGroup('Eva')
   await g.postToGroup(ana, A, 'hi')
   const list = await g.listGroups(ana)
-  assert.deepEqual([list[0].slug, list[0].suggested, list[0].joined, list[0].members], [A, true, true, 2])
-  assert.equal(list.filter((x) => x.suggested).length, 1)
-  assert.deepEqual(Object.keys(list[0]).sort(), ['about', 'emoji', 'fits', 'joined', 'members', 'name', 'slug', 'suggested', 'unread'])
+  assert.deepEqual([list[0].slug, list[0].suggested, list[0].joined, list[0].members], [A, false, true, 2])
+  assert.deepEqual(Object.keys(list[0]).sort(), ['about', 'emoji', 'fits', 'joined', 'members', 'name', 'section', 'slug', 'suggested', 'unread'])
   const [message] = (await g.readGroup(ana, A))!
   assert.deepEqual(Object.keys(message.sender).sort(), ['id', 'name', 'photo_id'])
   assert.ok(!JSON.stringify([list, message]).includes('@example'))
@@ -634,6 +635,81 @@ test('group messages go after 12 months, and with the account', async () => {
   await m.deleteAccount(ana)
   assert.equal((await q('select 1 from friend_group_messages')).length, 0)
   assert.equal((await q('select 1 from friend_group_members where member_id = $1', [ana])).length, 0)
+})
+
+test('groups: a closed group can’t be seen or reached, and comes back as it was', async () => {
+  const [ana, eva] = [await inGroup('Ana', A, B), await inGroup('Eva', B)]
+  await g.postToGroup(ana, A, 'before closing')
+  const id = await latest()
+  await admin.adminOpenGroup(A, false)
+  assert.ok(!(await g.listGroups(ana)).some((x) => x.slug === A))
+  assert.equal((await g.listGroups(ana)).length, GROUPS.length - 1)
+  assert.equal(await bodies(ana), null, 'not by link either')
+  await assert.rejects(g.postToGroup(ana, A, 'hello?'), notIn)
+  await assert.rejects(g.joinGroup(eva, A), /isn’t here/)
+  await assert.rejects(g.reportGroupMessage(ana, id, 'Something else', ''), /isn’t here/)
+  assert.deepEqual(await bodies(ana, B), [], 'the others stay open')
+  await admin.adminOpenGroup(A, true)
+  assert.deepEqual(await bodies(ana), ['before closing'])
+})
+
+test('groups: they start closed, and only the team can open them', async () => {
+  const ana = await member('Ana')
+  await q('delete from friend_open_groups')
+  assert.deepEqual(await g.listGroups(ana), [])
+  const post = (password: string, id: unknown) =>
+    adminRoute.POST(new Request('http://localhost/x', { method: 'POST', headers: { 'x-admin-password': password }, body: JSON.stringify({ action: 'open-group', id }) }))
+  assert.equal((await post('wrong', A)).status, 401)
+  assert.equal((await post('secret-for-tests', 'made-up')).status, 400)
+  assert.equal((await post('secret-for-tests', 7)).status, 400)
+  assert.deepEqual(await g.listGroups(ana), [])
+  assert.equal((await post('secret-for-tests', A)).status, 200)
+  assert.deepEqual((await g.listGroups(ana)).map((x) => x.slug), [A])
+})
+
+test('groups: every one of the twelve follows the same safety rules', async () => {
+  const [ana, eva, zoe] = [await member('Ana'), await member('Eva'), await member('Zoe')]
+  assert.equal(GROUPS.length, 12)
+  assert.equal(new Set(GROUPS.map((x) => x.slug)).size, 12)
+  for (const { slug } of GROUPS) {
+    await q('delete from friend_limits')
+    await g.joinGroup(ana, slug)
+    await g.postToGroup(ana, slug, 'before Eva')
+    await g.joinGroup(eva, slug)
+    await g.postToGroup(ana, slug, 'after Eva')
+    assert.deepEqual(await bodies(eva, slug), ['after Eva'], slug)
+    assert.equal(await bodies(zoe, slug), null, slug)
+    await assert.rejects(g.postToGroup(zoe, slug, 'hi'), notIn)
+    await assert.rejects(g.postToGroup(ana, slug, 'call 612 34 56 78'), /No links/)
+  }
+  await m.block(eva, ana)
+  for (const { slug } of GROUPS) assert.deepEqual(await bodies(eva, slug), [], slug)
+})
+
+test('groups: at most three are suggested, from her types, being new and her hobbies', async () => {
+  const now = new Date().toISOString().slice(0, 7)
+  const picks = async (id: string) => (await g.listGroups(id)).filter((x) => x.suggested).map((x) => x.slug)
+  const ana = await member('Ana', { types: ['Digital nomad', 'Entrepreneur'], here_from: now, hobbies: ['Coffee', 'Hiking', 'Dancing'] })
+  assert.deepEqual(await picks(ana), ['digital-nomads', 'entrepreneurs', 'new-here'])
+  const eva = await member('Eva', { types: ['Local'], here_from: '2020-01', hobbies: ['Coffee', 'Yoga', 'Hiking'] })
+  assert.deepEqual(await picks(eva), ['locals', 'coffee-brunch', 'fitness-hikes'])
+  await g.joinGroup(eva, 'locals')
+  await admin.adminOpenGroup('coffee-brunch', false)
+  assert.deepEqual(await picks(eva), ['fitness-hikes'], 'never one she is in, or a closed one')
+})
+
+test('going out and travel carry the meet safely line', () => {
+  assert.deepEqual(GROUPS.filter((x) => x.meetSafely).map((x) => x.slug), ['travel', 'going-out'])
+})
+
+test('a profile has one or two types, from the list', async () => {
+  const ana = await member('Ana')
+  const save = (types: unknown) => m.saveProfile(ana, { ...profile, types }, [])
+  await assert.rejects(save([]), /one or two/)
+  await assert.rejects(save(['Astronaut']), /one or two/)
+  await assert.rejects(save('Local'), /one or two/)
+  await save(['Local', 'Entrepreneur', 'Digital nomad'])
+  assert.deepEqual((await m.getMe(ana))!.types, ['Local', 'Entrepreneur'])
 })
 
 // ── Who can join ────────────────────────────────────────────

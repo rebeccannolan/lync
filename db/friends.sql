@@ -20,7 +20,7 @@ create table if not exists friend_members (
   neighbourhood text,
   here_from date,
   here_until date,
-  occupation text,
+  types text[] not null default '{}',
   hobbies text[] not null default '{}',
   looking_for text[] not null default '{}',
   about text not null default '',
@@ -94,6 +94,12 @@ create table if not exists friend_blocks (
 create index if not exists friend_blocks_blocked_idx on friend_blocks (blocked_id);
 
 -- Group chats. The list of groups itself is in src/lib/friends/options.ts.
+-- Which of them are open; no row means closed. The team's switches at /admin/friends.
+create table if not exists friend_open_groups (
+  group_slug text primary key,
+  opened_at timestamptz not null default now()
+);
+
 create table if not exists friend_group_members (
   group_slug text not null,
   member_id uuid not null references friend_members(id) on delete cascade,

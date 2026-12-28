@@ -75,7 +75,7 @@ export function FriendCard({ card, myHobbies, sent }: {
         {card.neighbourhood && <li className="flex items-center gap-2"><MapPin size={16} aria-hidden className="shrink-0 text-lync" /> {card.neighbourhood}</li>}
         <li className="flex items-center gap-2">
           <BriefcaseBusiness size={16} aria-hidden className="shrink-0 text-lync" />
-          {card.occupation}
+          {card.types.join(' + ')}
         </li>
         {card.events.map((title) => (
           <li key={title} className="flex items-center gap-2"><CalendarHeart size={16} aria-hidden className="shrink-0 text-lync" /> Going to {title}</li>

@@ -5,6 +5,7 @@ import { NAME } from './words'
 import { hash } from './auth'
 import { sendEmail } from './mail'
 import { approve, dropOldPhotos } from './members'
+import { findGroup, openGroups } from './groups'
 import { clean, FriendlyError } from './text'
 
 /* Used only by the admin API, after the admin password check. Nothing here
@@ -12,10 +13,10 @@ import { clean, FriendlyError } from './text'
  * private chat. Group chats are different, and girls are told so when they join. */
 
 export async function overview() {
-  const PROFILE = `m.id, m.email, m.status, m.hidden, m.first_name, m.country, m.neighbourhood, m.about, m.occupation,
+  const PROFILE = `m.id, m.email, m.status, m.hidden, m.first_name, m.country, m.neighbourhood, m.about, m.types,
     m.hobbies, m.looking_for, to_char(m.here_from, 'YYYY-MM') as here_from, to_char(m.here_until, 'YYYY-MM') as here_until,
     m.created_at`
-  const [waiting, reports, members, emails, messages, restricted, abouts] = await Promise.all([
+  const [waiting, reports, members, emails, messages, restricted, abouts, open] = await Promise.all([
     // The photo travels inside the answer, so there is no photo address to leak.
     q<Waiting>(`select ${PROFILE}, m.says_whatsapp, encode(p.image, 'base64') as photo from friend_members m left join friend_photos p on p.id = m.new_photo_id
        where m.status = 'pending' or (m.status = 'approved' and m.new_photo_id is not null) order by m.created_at limit 50`),
@@ -24,11 +25,13 @@ export async function overview() {
     q(`select ${PROFILE} from friend_members m where m.status = 'approved' order by m.approved_at desc limit 500`),
     q(`select id::int, email, subject, created_at from friend_test_emails order by id desc limit 10`),
     q(`select x.id::int, x.group_slug, x.body, x.created_at as at, m.id as sender_id, m.first_name as name
-       from friend_group_messages x join friend_members m on m.id = x.sender_id order by x.id desc limit 100`),
+       from (select *, row_number() over (partition by group_slug order by id desc) as n from friend_group_messages) x
+       join friend_members m on m.id = x.sender_id where x.n <= 30 order by x.id desc`),
     // One line per pause or removal the team can undo.
     q(`select id, first_name as name, null as group_slug, groups_muted_until as until from friend_members where groups_muted_until > now()
        union all select m.id, m.first_name, g.group_slug, null from friend_group_members g join friend_members m on m.id = g.member_id where g.removed`),
     q<{ id: string; about: string }>(`select id, about from friend_members where about <> '' and status <> 'new'`),
+    openGroups(),
   ])
   const queue = waiting
     .map((p) => ({
@@ -38,7 +41,7 @@ export async function overview() {
     }))
     // Clear cases first, the check pile after.
     .sort((a, b) => Number(!a.on_list || a.reasons.length > 0) - Number(!b.on_list || b.reasons.length > 0))
-  return { waiting: queue, reports, members, emails, messages, restricted }
+  return { waiting: queue, reports, members, emails, messages, restricted, open }
 }
 
 type Waiting = { id: string; email: string; about: string; photo: string | null; status: string; says_whatsapp: boolean }
@@ -95,6 +98,13 @@ export async function adminCloseReport(id: string, remove: boolean) {
 }
 
 // ── Groups ──────────────────────────────────────────────────
+
+/** Opens or closes a group. Closing hides it from everyone but keeps its members and messages. */
+export async function adminOpenGroup(slug: string, open: boolean) {
+  if (!findGroup(slug)) throw new FriendlyError(NOT_FOUND)
+  if (open) await q('insert into friend_open_groups (group_slug) values ($1) on conflict do nothing', [slug])
+  else await q('delete from friend_open_groups where group_slug = $1', [slug])
+}
 
 export async function adminRemoveMessage(messageId: number) {
   const rows = await q('delete from friend_group_messages where id = $1 returning id', [messageId])

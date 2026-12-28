@@ -12,7 +12,7 @@ import { SignInForm } from '@/components/app/friends/sign-in-form'
 import { Notice } from '@/components/app/friends/ui'
 import { eventChoices } from '@/lib/friends/events'
 import { browse, browseCountries, PAGE_SIZE } from '@/lib/friends/members'
-import { allCountries, countryName, HOBBIES, OCCUPATIONS } from '@/lib/friends/options'
+import { allCountries, countryName, HOBBIES, TYPES } from '@/lib/friends/options'
 import { currentMe } from '@/lib/friends/session'
 import { NAME, SUBTITLE } from '@/lib/friends/words'
 
@@ -83,7 +83,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Sear
 
   const search = await searchParams
   const filters = {
-    who: (OCCUPATIONS as readonly string[]).includes(one(search.who)) ? one(search.who) : '',
+    type: (TYPES as readonly string[]).includes(one(search.type)) ? one(search.type) : '',
     hobby: (HOBBIES as readonly string[]).includes(one(search.hobby)) ? one(search.hobby) : '',
     country: /^[A-Z]{2}$/.test(one(search.country)) ? one(search.country) : '',
     overlap: search.overlap === '1',
@@ -91,7 +91,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Sear
   const [cards, codes, events] = await Promise.all([browse(me.id, filters), browseCountries(me.id), eventChoices()])
   const countries = codes.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, 'en'))
   const eventTitle = new Map((events ?? []).map((e) => [e.id, e.title]))
-  const filtered = Boolean(filters.who || filters.hobby || filters.country || filters.overlap)
+  const filtered = Boolean(filters.type || filters.hobby || filters.country || filters.overlap)
 
   return (
     <>

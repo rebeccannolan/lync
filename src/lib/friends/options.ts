@@ -11,17 +11,42 @@ export const LOOKING_FOR = [
   'Language exchange', 'Study or work buddy',
 ] as const
 
-export const OCCUPATIONS = ['Studying abroad', 'Working in Madrid', 'Local', 'Moving soon'] as const
+/** She picks one or two. */
+export const TYPES = ['Studying abroad', 'Working in Madrid', 'Digital nomad', 'Entrepreneur', 'Local', 'Moving soon'] as const
 
-/** Group chats. Add, rename or remove lines here. Never change or reuse a
- *  `slug` once a group has messages: that is how they are filed. `fits` is the
- *  profile choice the group is suggested to (leave it out for none). */
-export type Group = { slug: string; name: string; emoji: string; about: string; fits?: (typeof OCCUPATIONS)[number] }
+/**
+ * Group chats, in the order they are shown. Add or rename lines here; the team
+ * opens and closes each one with the switches at /admin/friends (a new group
+ * starts closed). Never change or reuse a `slug` once a group has messages:
+ * that is how they are filed.
+ */
+export type Group = {
+  slug: string
+  section: (typeof SECTIONS)[number]
+  name: string
+  emoji: string
+  /** One short line, about 30 letters. */
+  about: string
+  /** Suggested to girls with this type, these hobbies, or who are new in town. */
+  fits: { type?: (typeof TYPES)[number]; hobbies?: (typeof HOBBIES)[number][]; newcomers?: boolean }
+  /** Adds the "meet safely" line to the join screen. */
+  meetSafely?: boolean
+}
+export const SECTIONS = ['Your life here', 'Things to do', 'Help'] as const
+export const MEET_SAFELY = 'Meeting up? Pick a public place the first time, and tell a friend where you are.'
 export const GROUPS: Group[] = [
-  { slug: 'study-abroad', name: 'Study abroad', emoji: '📚', about: 'classes, flats, weekend trips and everything Erasmus', fits: 'Studying abroad' },
-  { slug: 'working-in-madrid', name: 'Working in Madrid', emoji: '💼', about: 'after-work plans, office stories and paperwork help', fits: 'Working in Madrid' },
-  { slug: 'locals', name: 'Locals', emoji: '💛', about: 'girls who know the city, and love showing it off', fits: 'Local' },
-  { slug: 'moving-soon', name: 'Moving soon', emoji: '🧳', about: 'questions before you land, and friends for when you do', fits: 'Moving soon' },
+  { slug: 'study-abroad', section: 'Your life here', name: 'Study abroad', emoji: '📚', about: 'classes, flats and Erasmus life', fits: { type: 'Studying abroad' } },
+  { slug: 'working-in-madrid', section: 'Your life here', name: 'Working in Madrid', emoji: '💼', about: 'office stories and after-work', fits: { type: 'Working in Madrid' } },
+  { slug: 'digital-nomads', section: 'Your life here', name: 'Digital nomads', emoji: '💻', about: 'good wifi, better company', fits: { type: 'Digital nomad' } },
+  { slug: 'entrepreneurs', section: 'Your life here', name: 'Entrepreneurs', emoji: '💡', about: 'ideas, doubts and small wins', fits: { type: 'Entrepreneur' } },
+  { slug: 'locals', section: 'Your life here', name: 'Locals', emoji: '💛', about: 'girls who know the city', fits: { type: 'Local' } },
+  { slug: 'moving-soon', section: 'Your life here', name: 'Moving soon', emoji: '🧳', about: 'questions before you land', fits: { type: 'Moving soon' } },
+  { slug: 'travel', section: 'Things to do', name: 'Travel + weekend trips', emoji: '🚆', about: 'who’s in for Saturday?', fits: { hobbies: ['Day trips', 'Photography'] }, meetSafely: true },
+  { slug: 'going-out', section: 'Things to do', name: 'Going out', emoji: '🪩', about: 'dancing, concerts, late dinners', fits: { hobbies: ['Dancing', 'Live music', 'Wine'] }, meetSafely: true },
+  { slug: 'coffee-brunch', section: 'Things to do', name: 'Coffee + brunch', emoji: '🥐', about: 'slow mornings, good tostadas', fits: { hobbies: ['Coffee', 'Brunch'] } },
+  { slug: 'fitness-hikes', section: 'Things to do', name: 'Fitness + hikes', emoji: '👟', about: 'gym, pilates, runs, the sierra', fits: { hobbies: ['Gym', 'Pilates', 'Yoga', 'Running', 'Hiking', 'Padel'] } },
+  { slug: 'creative-girls', section: 'Things to do', name: 'Creative girls', emoji: '🎨', about: 'crafts, photos, books, ideas', fits: { hobbies: ['Crafts', 'Photography', 'Books'] } },
+  { slug: 'new-here', section: 'Help', name: 'New here, ask anything', emoji: '👋', about: 'no question is too small', fits: { newcomers: true } },
 ]
 
 export const REPORT_REASONS = [
@@ -29,7 +54,7 @@ export const REPORT_REASONS = [
   'May be under 18', 'Something else',
 ] as const
 
-export const MAX = { name: 20, neighbourhood: 40, about: 300, message: 1000, details: 500, hobbies: 8, events: 10 }
+export const MAX = { name: 20, neighbourhood: 40, about: 300, message: 1000, details: 500, types: 2, hobbies: 8, events: 10 }
 
 /** Change this when the rules or privacy text change in a way members must agree to again. */
 export const CONSENT_VERSION = '2026-12-draft-2'

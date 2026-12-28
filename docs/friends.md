@@ -1,8 +1,8 @@
 # Friends area (`/app/friends`)
 
-Shown to members as "Find your girls" (working title). The name, subtitle and tab are in `src/lib/friends/words.ts`.
+Shown to members as "Find your girls". The name, subtitle and tab are in `src/lib/friends/words.ts`.
 
-Two rounds so far, **test mode only**. Off everywhere unless `FRIENDS_MODE=test`; when off the tab is hidden and the pages
+Three rounds so far, **test mode only**. Off everywhere unless `FRIENDS_MODE=test`; when off the tab is hidden and the pages
 answer "not found". Test mode refuses to run on Vercel and never reads `DATABASE_URL`: it uses a local file database
 (`.friends-test/`, not in git).
 
@@ -20,7 +20,8 @@ Sign in as `emma@example.com`. Emails are recorded, not sent: read the code at `
 
 - `src/lib/friends/members.ts`: every permission rule, checked on the server on each call. Start here.
 - `src/lib/friends/groups.ts`: the same for group chats.
-- `src/lib/friends/options.ts`: the list of groups, profile choices and limits. Edit groups here; never change a `slug`.
+- `src/lib/friends/options.ts`: the list of groups, profile types and limits. Edit groups here; never change a `slug`.
+  Groups are opened and closed with the switches at `/admin/friends`; a new one starts closed.
 - `src/lib/friends/known.ts`: who is "on our list" (made-up list in test mode). `checks.ts`: reasons to look closer.
 - `src/lib/friends/admin.ts`: the team's actions. Never reads private chats, only the copy inside a report.
 - `src/lib/friends/auth.ts`: email codes, sessions, and `tidyUp()`, which deletes old data.
@@ -37,6 +38,8 @@ Sign in as `emma@example.com`. Emails are recorded, not sent: read the code at `
 - Groups: a girl sees messages from after she joined, also when she leaves and comes back. Hidden girls and their
   messages disappear from groups until they show themselves again. Five messages a minute and 30 an hour per person,
   over all groups. A report sends that one message and blocks its writer for the reporter.
+- A closed group can't be seen or reached, also not by link. Members and messages are kept and come back when it opens.
+- Up to three groups are suggested: her types first, then "New here" in her first months, then shared hobbies.
 - The team can remove a message, pause someone in all groups for 7 days, or take her out of one group. A pause or
   removal can't be undone by leaving and rejoining.
 - The queue labels are hints. No label comes from a photo, a name or a country, and nothing is refused by itself.

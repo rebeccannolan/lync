@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowLeft, Clock, Eye, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Clock, Eye, MapPin, ShieldCheck } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { AutoRefresh } from '@/components/app/friends/auto-refresh'
 import { ChatRoom } from '@/components/app/friends/chat-room'
@@ -9,6 +9,7 @@ import { JoinButton, LeaveGroup } from '@/components/app/friends/group-buttons'
 import { postToGroup } from '@/lib/friends/actions'
 import { chatTime } from '@/lib/friends/dates'
 import { listGroups, readGroup } from '@/lib/friends/groups'
+import { MEET_SAFELY } from '@/lib/friends/options'
 import { requireApproved } from '@/lib/friends/session'
 
 export const metadata: Metadata = { title: 'Group' }
@@ -37,7 +38,7 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
             <h2 className="font-display text-2xl font-semibold uppercase">Before you join</h2>
             <p className="mt-1 text-sm font-semibold text-lync-dark">{group.members ? `${size} inside` : 'be the first one in!'}</p>
             <ul className="mt-5 space-y-4">
-              {facts.map(({ icon: Icon, text }) => (
+              {(group.meetSafely ? [...facts, { icon: MapPin, text: MEET_SAFELY }] : facts).map(({ icon: Icon, text }) => (
                 <li key={text} className="flex gap-4 text-[15px] leading-relaxed">
                   <Icon size={22} aria-hidden className="mt-0.5 shrink-0 text-lync" /> {text}
                 </li>
@@ -60,7 +61,7 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
             <ArrowLeft size={22} aria-hidden />
           </Link>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-display text-xl leading-tight font-semibold uppercase">{group.name}</h1>
+            <h1 className="font-display text-xl leading-tight text-balance font-semibold uppercase">{group.name}</h1>
             <p className="text-sm text-white/90">{size}</p>
           </div>
           <LeaveGroup slug={slug} name={group.name} />

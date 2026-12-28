@@ -6,7 +6,7 @@ import { Camera } from 'lucide-react'
 import { saveProfile } from '@/lib/friends/actions'
 import type { EventChoice } from '@/lib/friends/events'
 import type { Me } from '@/lib/friends/members'
-import { HOBBIES, LOOKING_FOR, MAX, OCCUPATIONS } from '@/lib/friends/options'
+import { HOBBIES, LOOKING_FOR, MAX, TYPES } from '@/lib/friends/options'
 import { cn } from '@/lib/utils'
 import { card, ErrorText, field, FriendPhoto, primary, selectField } from './ui'
 
@@ -81,7 +81,7 @@ export function ProfileForm({ me, countries, events }: {
   const router = useRouter()
   const [form, setForm] = useState({
     first_name: me.first_name ?? '', country: me.country ?? '', neighbourhood: me.neighbourhood ?? '',
-    here_from: me.here_from ?? '', here_until: me.here_until ?? '', occupation: me.occupation ?? '',
+    here_from: me.here_from ?? '', here_until: me.here_until ?? '', types: me.types,
     hobbies: me.hobbies, looking_for: me.looking_for, about: me.about, events: me.events, says_whatsapp: me.says_whatsapp,
   })
   const [moving, setMoving] = useState(() => (me.here_from ?? '') > new Date().toISOString().slice(0, 7))
@@ -161,8 +161,8 @@ export function ProfileForm({ me, countries, events }: {
           </select>
         </div>
         <div>
-          <span className={small}>Which one are you?</span>
-          <Chips name="Which one are you?" options={OCCUPATIONS} value={form.occupation ? [form.occupation] : []} max={2} onChange={(v) => { const occupation = v[v.length - 1] ?? ''; set({ occupation }); if (occupation === 'Moving soon') setMoving(true) }} />
+          <span className={small}>Which one are you? Pick one or two</span>
+          <Chips name="Which one are you?" options={TYPES} value={form.types} max={MAX.types} onChange={(types) => { if (types.includes('Moving soon') && !form.types.includes('Moving soon')) setMoving(true); set({ types }) }} />
         </div>
       </section>
 

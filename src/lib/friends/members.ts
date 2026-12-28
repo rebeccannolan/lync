@@ -3,7 +3,7 @@ import { approvalNeeded, q } from './db'
 import { onOurList } from './known'
 import { limit } from './limits'
 import { cleanPhoto } from './photos'
-import { CONSENT_VERSION, HOBBIES, isCountry, LOOKING_FOR, MAX, OCCUPATIONS, REPORT_REASONS } from './options'
+import { CONSENT_VERSION, HOBBIES, isCountry, LOOKING_FOR, MAX, REPORT_REASONS, TYPES } from './options'
 import { clean, FriendlyError, hasContactDetails, hasLink } from './text'
 
 /*
@@ -26,7 +26,7 @@ export type Me = {
   neighbourhood: string | null
   here_from: string | null
   here_until: string | null
-  occupation: string | null
+  types: string[]
   hobbies: string[]
   looking_for: string[]
   about: string
@@ -44,7 +44,7 @@ export type Card = {
   neighbourhood: string | null
   here_from: string
   here_until: string | null
-  occupation: string
+  types: string[]
   hobbies: string[]
   looking_for: string[]
   about: string
@@ -71,7 +71,7 @@ export async function getMe(me: string): Promise<Me | null> {
   const [row] = await q<Me>(
     `select id, email, status, hidden, coalesce(consented_at is not null and consent_version = $2, false) as consented,
        says_whatsapp, team_note, first_name, country, neighbourhood, to_char(here_from, 'YYYY-MM') as here_from,
-       to_char(here_until, 'YYYY-MM') as here_until, occupation, hobbies, looking_for, about, events, photo_id, new_photo_id
+       to_char(here_until, 'YYYY-MM') as here_until, types, hobbies, looking_for, about, events, photo_id, new_photo_id
      from friend_members where id = $1`,
     [me, CONSENT_VERSION]
   )
@@ -121,8 +121,8 @@ export async function saveProfile(me: string, input: Record<string, unknown>, ev
   if (!MONTH.test(from)) throw new FriendlyError('When did you arrive, or when are you moving?')
   if (until && !MONTH.test(until)) throw new FriendlyError('Check the month you’re leaving.')
   if (until && until < from) throw new FriendlyError('You can’t leave before you arrive! Check your dates.')
-  const occupation = clean(input.occupation)
-  if (!(OCCUPATIONS as readonly string[]).includes(occupation)) throw new FriendlyError('Which one are you: studying abroad, working, local or moving soon?')
+  const types = pick(input.types, TYPES, MAX.types)
+  if (!types.length) throw new FriendlyError('Which one are you? Pick one or two.')
   const hobbies = pick(input.hobbies, HOBBIES, MAX.hobbies)
   if (!hobbies.length) throw new FriendlyError('Pick at least one hobby.')
   const lookingFor = pick(input.looking_for, LOOKING_FOR, LOOKING_FOR.length)
@@ -137,10 +137,10 @@ export async function saveProfile(me: string, input: Record<string, unknown>, ev
 
   const [saved] = await q<{ status: Me['status'] }>(
     `update friend_members set first_name = $2, country = $3, neighbourhood = $4, here_from = to_date($5, 'YYYY-MM'),
-       here_until = to_date($6, 'YYYY-MM'), occupation = $7, hobbies = $8, looking_for = $9, about = $10, events = $11,
+       here_until = to_date($6, 'YYYY-MM'), types = $7, hobbies = $8, looking_for = $9, about = $10, events = $11,
        says_whatsapp = $12, status = case when status = 'new' then 'pending' else status end, team_note = null
      where id = $1 returning status`,
-    [me, firstName, country, neighbourhood || null, from, until || null, occupation, hobbies, lookingFor, about, going, row.status === 'approved' ? row.says_whatsapp : input.says_whatsapp === true]
+    [me, firstName, country, neighbourhood || null, from, until || null, types, hobbies, lookingFor, about, going, row.status === 'approved' ? row.says_whatsapp : input.says_whatsapp === true]
   )
   // With the setting off, only a girl on our list with nothing to look at goes straight in.
   if (saved.status === 'pending' && !approvalNeeded() && onOurList(row.email)) {
@@ -210,11 +210,11 @@ export async function deleteAccount(me: string) {
 
 // ── Browsing and saying hi ──────────────────────────────────
 
-export type Filters = { who?: string; hobby?: string; country?: string; overlap?: boolean }
+export type Filters = { type?: string; hobby?: string; country?: string; overlap?: boolean }
 export const PAGE_SIZE = 30
 
 const CARD = `m.id, m.first_name, m.photo_id, m.country, m.neighbourhood, to_char(m.here_from, 'YYYY-MM') as here_from,
-  to_char(m.here_until, 'YYYY-MM') as here_until, m.occupation, m.hobbies, m.looking_for, m.about, m.events,
+  to_char(m.here_until, 'YYYY-MM') as here_until, m.types, m.hobbies, m.looking_for, m.about, m.events,
   exists (select 1 from friend_hellos h where h.from_id = m.id and h.to_id = $1 and h.kind = 'hi') as said_hi`
 
 /** One profile, opened from a group. The same people as in Browse, plus those
@@ -244,13 +244,13 @@ export async function browse(me: string, filters: Filters = {}): Promise<Card[]>
          and (h.kind = 'hi' or h.created_at > now() - make_interval(days => ${LATER_DAYS})))
        and ($2::text is null or $2 = any(m.hobbies))
        and ($3::text is null or m.country = $3)
-       and ($8::text is null or m.occupation = $8)
+       and ($8::text is null or $8 = any(m.types))
        and (not $4::boolean or (m.here_from <= coalesce(to_date($6, 'YYYY-MM'), 'infinity'::date)
          and coalesce(m.here_until, 'infinity'::date) >= to_date($5, 'YYYY-MM')))
      order by said_hi desc, cardinality(array(select unnest(m.hobbies) intersect select unnest($7::text[]))) desc,
        m.approved_at desc, m.id
      limit ${PAGE_SIZE}`,
-    [me, filters.hobby || null, filters.country || null, filters.overlap === true, my.here_from, my.here_until, my.hobbies, filters.who || null]
+    [me, filters.hobby || null, filters.country || null, filters.overlap === true, my.here_from, my.here_until, my.hobbies, filters.type || null]
   )
 }
 

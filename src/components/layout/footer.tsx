@@ -1,15 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { usePathname } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { CtaMotionA } from '@/components/ui/cta-hover'
 import { MessageCircle } from 'lucide-react'
 import { WHATSAPP_URL } from '@/lib/constants'
-import { pixelEnabled, setSettingsOpen } from '@/lib/track'
+import { bannerOpen, pixelEnabled, setSettingsOpen, subscribe } from '@/lib/track'
 
 function WhatsAppFab() {
   const [lifted, setLifted] = useState(false)
+  // On phones it would sit on the homepage hero buttons while the cookie banner is open.
+  const cookiesOpen = useSyncExternalStore(subscribe, bannerOpen, () => false)
+  const hideOnPhone = usePathname() === '/' && cookiesOpen
 
   useEffect(() => {
     const el = document.documentElement
@@ -27,7 +31,7 @@ function WhatsAppFab() {
       href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className="fixed right-6 z-40 rounded-full bg-[#25D366] p-3.5 text-white shadow-lg transition-all duration-300 hover:shadow-xl"
+      className={`fixed right-6 z-40 rounded-full bg-[#25D366] p-3.5 text-white shadow-lg transition-all duration-300 hover:shadow-xl ${hideOnPhone ? 'max-sm:hidden' : ''}`}
       style={{ bottom: `calc(${lifted ? 76 : 24}px + var(--cookie-h, 0px))` }}
       aria-label="WhatsApp"
     >

@@ -15,7 +15,7 @@ import {
 } from '@/lib/track'
 
 const BUTTON_CLASS =
-  'cursor-pointer rounded-full bg-lync-dark px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark'
+  'cursor-pointer rounded-full bg-lync-dark px-3.5 py-2.5 text-[13px] sm:px-5 sm:text-sm font-semibold text-white transition-colors hover:bg-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark'
 
 /** Asks before the Meta Pixel is used, and reports page views and booking clicks once accepted (see lib/track.ts). */
 export function CookieConsent() {
@@ -33,6 +33,11 @@ export function CookieConsent() {
       const link = e.target instanceof Element ? e.target.closest('a') : null
       if (link?.hostname === 'lyncevents.as.me') {
         track('InitiateCheckout', { content_category: 'booking' })
+      } else if (link?.hostname === 'buy.stripe.com') {
+        track('InitiateCheckout', {
+          content_category: link.dataset.payment ?? 'payment',
+          content_name: location.pathname.split('/').filter(Boolean).pop() ?? 'home',
+        })
       }
     }
     document.addEventListener('click', onClick, true)
@@ -45,7 +50,7 @@ export function CookieConsent() {
     }
   }, [])
 
-  // While the banner is open, the WhatsApp button and the end of the page make room for it (--cookie-h).
+  // While the banner is open, the page makes room for it (--cookie-h).
   useEffect(() => {
     const el = ref.current
     if (!open || !el) return
@@ -73,9 +78,12 @@ export function CookieConsent() {
         // Escape closes it only when there is already a choice to keep.
         if (e.key === 'Escape' && current) setSettingsOpen(false)
       }}
-      className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-xl rounded-2xl border border-border bg-cream p-3 text-dark shadow-lg sm:flex sm:items-center sm:gap-6 sm:pl-5 [html[data-sticky-cta='1']_&]:bottom-[calc(76px+env(safe-area-inset-bottom))]"
+      // On the homepage on phones it sits under the menu, clear of the hero buttons; everywhere else at the bottom.
+      className={`fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-border bg-cream p-2 pl-3.5 text-dark shadow-lg sm:gap-6 sm:p-3 sm:pl-5 [html[data-sticky-cta='1']_&]:bottom-[calc(76px+env(safe-area-inset-bottom))] ${
+        pathname === '/' ? 'max-sm:top-[70px] max-sm:bottom-auto' : ''
+      }`}
     >
-      <p className="text-center text-[13px] leading-snug sm:flex-1 sm:text-left sm:text-sm">
+      <p className="flex-1 text-xs leading-snug sm:text-sm">
         Can we use Meta (Facebook) cookies for our ads?
         {current && (
           <span className="mt-1 block text-muted">
@@ -83,7 +91,7 @@ export function CookieConsent() {
           </span>
         )}
       </p>
-      <div className="mt-2.5 grid grid-cols-2 gap-2 sm:mt-0">
+      <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
         <button type="button" autoFocus={Boolean(current)} onClick={() => choose('declined')} className={BUTTON_CLASS}>
           Decline
         </button>

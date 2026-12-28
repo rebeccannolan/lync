@@ -32,7 +32,7 @@ export function HeroSection() {
         <div className="absolute inset-0 bg-black/30" />
 
         <div
-          className={`relative z-10 grid min-h-dvh place-content-center gap-10 pb-24 pt-24 text-center sm:pt-28 md:gap-12 md:text-left lg:grid-cols-2 lg:items-center lg:gap-16 lg:pb-28 ${PAGE_SHELL}`}
+          className={`relative z-10 grid min-h-dvh place-content-center gap-10 pb-24 pt-24 text-center max-sm:pt-[max(6rem,calc(70px+var(--cookie-h,0px)))] sm:pt-28 md:gap-12 md:text-left lg:grid-cols-2 lg:items-center lg:gap-16 lg:pb-28 ${PAGE_SHELL}`}
         >
           <div className="flex flex-col items-center md:items-start">
             {/* Social proof badge — desktop only */}

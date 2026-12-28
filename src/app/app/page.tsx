@@ -3,6 +3,7 @@ import { ChevronRight, PauseCircle, PencilLine, Sparkles } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { LeaveButton } from '@/components/app/friends/account-buttons'
 import { ConsentForm } from '@/components/app/friends/consent-form'
+import { HelloRows } from '@/components/app/friends/hello-rows'
 import { HiddenNote } from '@/components/app/friends/hidden-note'
 import { Join } from '@/components/app/friends/join'
 import { LimitReached } from '@/components/app/friends/limit-reached'
@@ -93,10 +94,10 @@ function Paused({ me }: { me: Me }) {
 }
 
 type RowLink = { id: string; photo_id: string; href: string; text: string; small?: string }
-function Rows({ label, rows, title }: { label: string; rows: RowLink[]; title?: boolean }) {
+function Rows({ label, rows }: { label: string; rows: RowLink[] }) {
   return (
     <section aria-label={label} className="rounded-3xl bg-white p-2 shadow-sm">
-      {title && <h2 className="px-2 pt-2 pb-1 text-sm font-semibold text-dark/75 [font-family:var(--font-body)]">{label}</h2>}
+      <h2 className="px-2 pt-2 pb-1 text-sm font-semibold text-dark/75 [font-family:var(--font-body)]">{label}</h2>
       <ul>
         {rows.map((r) => (
           <li key={r.id}>
@@ -129,9 +130,7 @@ async function Matches({ me }: { me: Me }) {
               </section>
             )}
             {isNew && <YouAreIn name={me.first_name} email={nobodyYet ? me.mail_fresh : null} />}
-            {hellos.length > 0 && (
-              <Rows label="Said hi to you" rows={hellos.map((h) => ({ ...h, href: `/app/people/${h.id}`, text: `${h.name} said hi to you 👋` }))} />
-            )}
+            {hellos.length > 0 && <HelloRows hellos={hellos} />}
             {!isNew && pushKey && <PushCard publicKey={pushKey} />}
             {me.answers.length === 0 && (
               <Link href="/app/me/profile" className="flex items-center gap-3 rounded-3xl bg-lync-light px-5 py-4 text-lync-dark">
@@ -156,7 +155,7 @@ async function Matches({ me }: { me: Me }) {
               ))}
             </div>
             {sent.length > 0 && (
-              <Rows label="You said hi" title rows={sent.map((h) => ({ ...h, href: h.chat ? `/app/chats/${h.chat}` : `/app/people/${h.id}`, text: h.chat ? `You and ${h.name} both said hi 🎉` : h.name, small: h.chat ? 'Your chat is open' : 'If she says hi too, your chat opens' }))} />
+              <Rows label="You said hi" rows={sent.map((h) => ({ ...h, href: h.chat ? `/app/chats/${h.chat}` : `/app/people/${h.id}`, text: h.chat ? `You and ${h.name} both said hi 🎉` : h.name, small: h.chat ? 'Your chat is open' : 'If she says hi too, your chat opens' }))} />
             )}
             {picks.length > 0 && (
               <p className="px-4 pt-1 text-center text-sm text-dark/75">

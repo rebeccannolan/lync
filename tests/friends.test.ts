@@ -1535,7 +1535,7 @@ test('emails: the link switches off one kind, only by POST, and a made-up link d
 test('emails: names are made safe, and nothing private is in any of them', () => {
   const nasty = '<img src=x onerror=alert(1)>"'
   const to = { name: nasty, token: NOBODY }
-  const all = [letters.welcomeLetter(to, true), letters.welcomeLetter({ name: nasty, token: '' }, false), letters.changeLetter(nasty, nasty), letters.hiLetter(to, nasty), letters.matchLetter(to, nasty, NOBODY), letters.freshLetter(to, 2), letters.firstMatchLetter(to, { good: true, shared: [nasty] }), letters.goodbyeLetter(nasty), letters.reportLetter(true, nasty)]
+  const all = [letters.welcomeLetter(to, true), letters.welcomeLetter({ name: nasty, token: '' }, false), letters.changeLetter(nasty, nasty), letters.hiLetter(to, nasty), letters.waitingHiLetter(to, 2), letters.matchLetter(to, nasty, NOBODY), letters.freshLetter(to, 2), letters.firstMatchLetter(to, { good: true, shared: [nasty] }), letters.goodbyeLetter(nasty), letters.reportLetter(true, nasty)]
   for (const { html } of all) assert.ok(!html.includes('<img src=x') && !html.includes('onerror=alert(1)>"'))
   for (const { html } of all) for (const [, href] of html.matchAll(/href="([^"]+)"/g)) assert.ok(href.startsWith('https://lyncevents.com/'), href)
   assert.ok(!all.at(-1)!.text.includes('Ana'), 'a report alert has no names')
@@ -2339,4 +2339,95 @@ test('push: hidden without good keys or without the table, and everything else g
     }
     assert.equal(await pushReady(), PUSH_KEYS.FRIENDS_PUSH_PUBLIC_KEY, 'there as soon as the table is, without a new deployment')
   })
+})
+
+// ── One reminder about a hello ──────────────────────────────
+
+const AGAIN = 'Someone would love a hi back 👋'
+const helloAge = (hours: number) => q('update friend_hellos set created_at = now() - make_interval(hours => $1)', [hours])
+const reminders = async () => (await mails()).filter((x) => x.subject === AGAIN)
+
+test('a hello without an answer: one reminder after two days, one email for several, never again', async () => {
+  const [ana, eva, zoe, mia] = [await member('Ana'), await member('Eva'), await member('Zoe'), await member('Mia')]
+  await m.answer(ana, eva, 'hi')
+  await m.answer(zoe, eva, 'hi')
+  await helloAge(47)
+  assert.equal(await notify.remindHellos(), 0, 'not yet two days')
+  await helloAge(49)
+  await Promise.all([notify.remindHellos(), notify.remindHellos()])
+  await notify.remindHellos()
+  const [mail, ...more] = await reminders()
+  assert.deepEqual([mail.email, more.length], ['eva@example.com', 0])
+  assert.match(mail.body, /2 girls in Madrid said hi/)
+  assert.ok(!/Ana|Zoe|date|dating/.test(mail.body))
+  // Another hello is due the next day: that waits a little, and is only about her.
+  await m.answer(mia, eva, 'hi')
+  await helloAge(60)
+  assert.equal(await notify.remindHellos(), 0, 'she had one just now')
+  await q(`update friend_sent set created_at = now() - interval '3 days'`)
+  assert.equal(await notify.remindHellos(), 1)
+  assert.match((await reminders())[1].body, /A girl in Madrid said hi/)
+  await q(`update friend_sent set created_at = now() - interval '20 days'`)
+  assert.equal(await notify.remindHellos(), 0, 'each hello once')
+  // The lines are cleared after 60 days; by then the hellos are too old.
+  await q('delete from friend_sent')
+  await helloAge(31 * 24)
+  assert.equal(await notify.remindHellos(), 0)
+})
+
+test('no reminder: answered, "not now", hidden, paused, blocked, removed, old rules, or switched off', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  await m.answer(ana, eva, 'hi')
+  await helloAge(72)
+  const none = async (why: string) => assert.equal(await notify.remindHellos(), 0, why)
+  for (const [who, id] of [['her', eva], ['the other', ana]] as const) {
+    await m.setHidden(id, true); await none(`${who} hidden`); await m.setHidden(id, false)
+    await admin.adminPause(id, true); await none(`${who} paused`); await admin.adminPause(id, false)
+  }
+  await m.block(eva, ana); await none('blocked'); await m.unblock(eva, ana)
+  await m.block(ana, eva); await none('blocked by the other'); await m.unblock(ana, eva)
+  await q(`update friend_members set consent_version = 'old' where id = $1`, [eva]); await none('old rules')
+  await m.giveConsent(eva, { adult: true, rules: true, privacy: true })
+  await withEnv({ FRIENDS_ACCESS: 'invite' }, () => none('not invited'))
+  await notify.setMail(eva, 'hi', false); await none('no emails about hellos'); await notify.setMail(eva, 'hi', true)
+  await m.answer(eva, ana, 'later'); await none('not now'); await q('delete from friend_hellos where from_id = $1', [eva])
+  await m.answer(eva, ana, 'hi'); await none('she said hi back'); await q('delete from friend_hellos where from_id = $1', [eva])
+  assert.equal((await reminders()).length, 0)
+  assert.equal(await notify.remindHellos(), 1, 'nothing before used up her reminder')
+})
+
+test('reminders wait while today’s emails are used up, and go out the next day', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  await m.answer(ana, eva, 'hi')
+  await helloAge(50)
+  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [Math.floor(Date.now() / 3_600_000), CAN_WAIT_UNTIL])
+  assert.equal(await notify.remindHellos(), 0)
+  await q(`delete from friend_limits where key = 'mails/60'`)
+  assert.equal((await dailyJob()).done['hellos waiting for an answer'], '1')
+  assert.equal((await reminders()).length, 1)
+})
+
+test('a failed reminder is tried again the next day', { skip: !LIVE }, async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  await m.answer(ana, eva, 'hi')
+  await helloAge(50)
+  world.resend = 500
+  assert.equal(await notify.remindHellos(), 0)
+  world.resend = 200
+  assert.equal(await notify.remindHellos(), 1)
+  assert.match(world.mails.at(-1)!.headers['List-Unsubscribe'], /k=hi/)
+})
+
+pushTest('a reminder on her phone replaces the email, also when emails are used up or switched off', async () => {
+  const [ana, eva, zoe] = [await member('Ana'), await member('Eva'), await member('Zoe')]
+  const eves = await phone(eva)
+  await notify.setMail(eva, 'hi', false)
+  await m.answer(ana, eva, 'hi')
+  await m.answer(zoe, eva, 'hi')
+  await helloAge(50)
+  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [Math.floor(Date.now() / 3_600_000), CAN_WAIT_UNTIL])
+  assert.equal(await notify.remindHellos(), 1)
+  assert.equal(await notify.remindHellos(), 0)
+  assert.deepEqual(eves.read().map(({ title, url }) => [title, url]), [[AGAIN, '/app']])
+  assert.deepEqual(await reminders(), [])
 })

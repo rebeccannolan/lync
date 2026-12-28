@@ -71,6 +71,8 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
   (`stay-signed-in.tsx`, `api/friends/session`). It doesn't depend on a secret, a deploy or an internet address. Never rename the cookie.
 - Browsers inside Instagram, WhatsApp and so on, and the iPhone home screen app, each have their own memory, so she signs in once in each.
   `browser.ts` finds out where she is and the sign-in screen gives a tip.
+- A hello without an answer after two days: one reminder with the daily job (`remindHellos`), on her phone or else by email, about all
+  hellos that are due. Never twice for the same hello, two days apart per girl. "Not now" counts as an answer. The email follows her "says hi" switch.
 - Notifications (web push) show only with both `FRIENDS_PUSH_*` keys and the table `friend_push` (`npm run friends:setup`). Until then nothing
   about them is visible and everything goes by email. A push the phone's service accepted replaces the email about a hi, an open chat or a
   repeat match; the code, the welcome and the first match are always emailed too. "Accepted" is all we can know, not that she saw it.

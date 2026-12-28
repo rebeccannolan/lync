@@ -80,6 +80,11 @@ export function Footer() {
                   </button>
                 </li>
                 <li>
+                  <Link href="/quiz" className={COLUMN_LINK}>
+                    Join the email list
+                  </Link>
+                </li>
+                <li>
                   <a href="https://www.instagram.com/lyncevents/" target="_blank" rel="noopener noreferrer" className={COLUMN_LINK}>
                     Instagram
                   </a>

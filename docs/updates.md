@@ -5,7 +5,7 @@
 ### Session — Calmer menu
 
 - Top menu: Events (a short list: this month, membership, request an event), Retreats (`lyncretreats.com`, new tab), Housing, Guides, Creators and "Book an event". The phone menu also has "Match with friends". About is only in the footer, which has three columns now.
-- The green WhatsApp button is now a yellow "match with friends" button to `/app` (`src/components/layout/match-button.tsx`). Not on the member card, and hidden while a booking bar is at the bottom. On the page of an event it is only there on computers, on the left, so it never covers "Book my spot". The WhatsApp group is linked on the homepage and in the footer.
+- The green WhatsApp button is now a yellow "match with friends" button to `/app` (`src/components/layout/match-button.tsx`). Not on the member card or the page of a single event, and hidden while a booking bar is at the bottom. The WhatsApp group is linked on the homepage and in the footer. The footer also has "Join the email list" (`/quiz`), which brought about 500 sign-ups: keep it.
 - To change the words "Match with friends": `MATCH_LABEL` in `src/lib/constants.ts`.
 
 ### Session — Housing

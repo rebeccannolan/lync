@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { CtaMotionButton } from '@/components/ui/cta-hover'
 import { MessageCircle } from 'lucide-react'
+import { NewTabHint, newTabProps } from '@/components/ui/new-tab'
 import { RETREATS_URL } from '@/lib/constants'
 import { openJoinSheet } from '@/lib/open-join'
 
@@ -76,8 +77,13 @@ export function Footer() {
                     { href: '/membership', label: 'Membership' },
                   ].map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="text-sm text-white/60 transition-colors hover:text-white">
+                      <Link
+                        href={link.href}
+                        {...newTabProps(link.href)}
+                        className="text-sm text-white/60 transition-colors hover:text-white"
+                      >
                         {link.label}
+                        <NewTabHint href={link.href} />
                       </Link>
                     </li>
                   ))}

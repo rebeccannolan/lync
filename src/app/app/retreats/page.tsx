@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { CalendarDays, MapPin } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { AppMessage } from '@/components/app/app-event-list'
+import { NewTabHint, newTabProps } from '@/components/ui/new-tab'
 import { RETREATS_URL } from '@/lib/constants'
 import { getAllRetreats } from '@/lib/sanity/fetchers'
 
@@ -24,8 +25,7 @@ export default async function AppRetreatsPage() {
                 {/* Same address on the retreats website, where the site menu goes too. */}
                 <a
                   href={`${RETREATS_URL}retreats/${retreat.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  {...newTabProps(RETREATS_URL)}
                   className="flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-sm"
                 >
                   <div className="relative aspect-[3/2] bg-lync-light">
@@ -55,7 +55,10 @@ export default async function AppRetreatsPage() {
                     </p>
                     <div className="mt-auto flex items-center justify-between gap-3 pt-5">
                       <span className="text-sm font-medium text-dark/75">{retreat.spotsNote}</span>
-                      <span className="shrink-0 rounded-full bg-lync-dark px-6 py-3 text-base font-semibold text-white">See retreat</span>
+                      <span className="shrink-0 rounded-full bg-lync-dark px-6 py-3 text-base font-semibold text-white">
+                        See retreat
+                        <NewTabHint href={RETREATS_URL} />
+                      </span>
                     </div>
                   </div>
                 </a>

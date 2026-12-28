@@ -39,6 +39,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 | `CRON_SECRET` | The daily job. Without it nothing old is deleted |
 | `MAILERLITE_API_KEY`, `ACUITY_USER_ID`, `ACUITY_API_KEY` | Already there for the site. Read only here, to look up new girls |
 | `FRIENDS_EMAIL_FROM` | Optional. Default `LYNC <hello@lyncevents.com>` |
+| `FRIENDS_WELCOME_CODE` | Optional. The discount code in the welcome email. Empty = no line about it. That it works once per girl and not for trips is set at the booking system |
 | `FRIENDS_ASSISTANT_KEY` | Optional. Empty = the assistant can do nothing |
 | `FRIENDS_GROUPS` | Leave empty. `on` brings back group chats |
 

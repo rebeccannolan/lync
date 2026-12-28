@@ -54,6 +54,7 @@ import * as cronRoute from '../src/app/api/cron/friends/route'
 import * as sessionRoute from '../src/app/api/friends/session/route'
 import * as pushRoute from '../src/app/api/friends/push/route'
 import { isPushService, lookForTableAgain, pushKeys, pushReady } from '../src/lib/friends/push'
+import * as hiRoute from '../src/app/hi/route'
 import { whereIsShe } from '../src/lib/friends/browser'
 import * as emailsRoute from '../src/app/api/friends/emails/route'
 
@@ -1714,6 +1715,26 @@ Open Lync: https://lyncevents.com/app
   assert.ok(eva[0].body.startsWith(text('Eva', ' you already have your first match.')), eva[0].body)
   assert.match(ana[0].html, /<a href="https:\/\/lyncevents\.com\/events"[^>]*>lyncevents\.com\/events<\/a>/)
   assert.match(ana[0].html, /say hi to one<br>2\. when/)
+})
+
+test('the welcome email: the discount line only when the code is set, just before the goodbye', async () => {
+  const to = { name: 'Ana', token: NOBODY }
+  for (const empty of ['', '  ']) await withEnv({ FRIENDS_WELCOME_CODE: empty }, async () => assert.ok(!letters.welcomeLetter(to, false).text.includes('10%')))
+  await withEnv({ FRIENDS_WELCOME_CODE: ' MADE-UP ' }, async () => {
+    for (const matched of [true, false]) {
+      const { text, html } = letters.welcomeLetter(to, matched)
+      assert.ok(text.includes("lyncevents.com/events\n\nhere's 10% off your first event: type MADE-UP when you book 🤍 (not for trips)\n\nsee you soon,\nrebecca 🤍"), text)
+      assert.ok(html.includes('type MADE-UP when you book'))
+    }
+    assert.ok(!letters.firstMatchLetter(to, { good: true, shared: [] }).text.includes('MADE-UP'))
+  })
+})
+
+test('the short link /hi opens WhatsApp with the words its welcome message waits for', () => {
+  const res = hiRoute.GET()
+  const to = new URL(res.headers.get('location')!)
+  assert.deepEqual([res.status, to.origin + to.pathname, to.searchParams.get('text')], [307, 'https://wa.me/34623926253', 'hi lync! i just joined the lync group 🤍'])
+  assert.match(res.headers.get('x-robots-tag')!, /noindex/)
 })
 
 test('open: every new address gets a code that works, whoever she is', async () => {

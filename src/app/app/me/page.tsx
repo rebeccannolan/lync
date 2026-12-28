@@ -4,9 +4,11 @@ import { redirect } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { BlockedList, DeleteAccount, HideSwitch, LeaveButton, MailSwitches, WhatsAppRow } from '@/components/app/friends/account-buttons'
+import { PushSwitch } from '@/components/app/friends/push'
 import { FriendPhoto, Notice } from '@/components/app/friends/ui'
 import { LEGAL_CONTACT_EMAIL } from '@/data/legal'
 import { myBlocks } from '@/lib/friends/members'
+import { pushReady } from '@/lib/friends/push'
 import { currentMe } from '@/lib/friends/session'
 
 export const metadata: Metadata = { title: 'Me' }
@@ -17,7 +19,7 @@ const chevron = <ChevronRight size={18} aria-hidden className="shrink-0 text-lyn
 export default async function MePage() {
   const me = await currentMe()
   if (!me?.consented || me.status === 'new') redirect('/app')
-  const blocked = await myBlocks(me.id)
+  const [blocked, pushKey] = await Promise.all([myBlocks(me.id), me.status === 'approved' && !me.paused ? pushReady() : null])
   const photo = me.new_photo_id ?? me.photo_id
   return (
     <>
@@ -34,6 +36,7 @@ export default async function MePage() {
             {chevron}
           </Link>
         )}
+        {pushKey && <PushSwitch publicKey={pushKey} />}
         <MailSwitches on={{ hi: me.mail_hi, match: me.mail_match, fresh: me.mail_fresh }} />
         <ul className="divide-y divide-border overflow-hidden rounded-3xl bg-white shadow-sm">
           <li><WhatsAppRow className={`${row} w-full cursor-pointer`}>{chevron}</WhatsAppRow></li>

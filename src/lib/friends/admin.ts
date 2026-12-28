@@ -7,7 +7,8 @@ import { checkKnown, NOT_FOUND as UNKNOWN } from './known'
 import { changeLetter } from './letters'
 import { sendEmail } from './mail'
 import { approve, CHANGED, dropOldPhotos, noteWaiting } from './members'
-import { firstMatchEmails, welcomeEmail } from './notify'
+import { firstMatchEmails, freshPushes, welcomeEmail } from './notify'
+import { pushReady } from './push'
 import type { Plan } from './plans'
 import { type Answer, LEARN } from './questions'
 import { teamEmails } from './team'
@@ -89,18 +90,19 @@ export const openReports = () =>
      from friend_reports r left join friend_members m on m.id = r.reported_id where r.closed_at is null order by r.urgent desc, r.created_at limit 50`)
 
 /** Settings by name only. Never their values. */
-const setup = () => [
+const setup = (push: boolean) => [
   { name: 'FRIENDS_RESEND_KEY', what: 'sends the emails', ok: Boolean(process.env.FRIENDS_RESEND_KEY) },
   { name: 'CRON_SECRET', what: 'lets the daily job run', ok: Boolean(process.env.CRON_SECRET) },
   { name: 'MAILERLITE_API_KEY', what: 'looks girls up in the email list', ok: Boolean(process.env.MAILERLITE_API_KEY) },
   { name: 'ACUITY_USER_ID and ACUITY_API_KEY', what: 'look girls up in the bookings', ok: Boolean(process.env.ACUITY_USER_ID && process.env.ACUITY_API_KEY) },
+  { name: 'FRIENDS_PUSH_PUBLIC_KEY and FRIENDS_PUSH_PRIVATE_KEY', what: 'send notifications (needs “npm run friends:setup” once)', ok: push },
   { name: ASSISTANT, what: 'lets the assistant help', ok: assistantReady() },
 ]
 
 export async function overview() {
   const test = friendsMode() === 'test'
   const groups = groupsOn()
-  const [waiting, reports, members, emails, invites, log, helper, daily, messages, restricted, open] = await Promise.all([
+  const [waiting, reports, members, emails, invites, log, helper, daily, messages, restricted, open, phones] = await Promise.all([
     waitingList({ photos: true }),
     openReports(),
     q(`select ${PROFILE}, exists (select 1 from friend_sent s where s.key = 'once:auto:' || m.id) as auto from friend_members m where m.status = 'approved' order by m.paused_at nulls last, m.approved_at desc limit 500`),
@@ -116,9 +118,10 @@ export async function overview() {
     groups ? q(`select id, first_name as name, null as group_slug, groups_muted_until as until from friend_members where groups_muted_until > now()
        union all select m.id, m.first_name, g.group_slug, null from friend_group_members g join friend_members m on m.id = g.member_id where g.removed`) : [],
     groups ? openGroups() : ([] as string[]),
+    pushReady(),
   ])
   return {
-    waiting, reports, members, emails, invites, log, daily: daily[0] ?? null, assistant: { ready: assistantReady(), on: helper }, setup: setup(),
+    waiting, reports, members, emails, invites, log, daily: daily[0] ?? null, assistant: { ready: assistantReady(), on: helper }, setup: setup(phones !== null),
     test, access: access(), team: teamEmails(), groups, messages, restricted, open,
   }
 }
@@ -142,7 +145,7 @@ export async function adminApprove(id: string, rev: unknown, later: Later = atOn
   if (before.status !== 'pending') return
   const told = await tell(() => welcomeEmail(id, email, before.first_name))
   // She may be the first match of someone who was already waiting.
-  await later(() => firstMatchEmails().then(() => {}, (error) => console.error('[friends] first match emails:', error instanceof Error ? error.message : 'unknown')))
+  await later(() => firstMatchEmails().then(freshPushes).then(() => {}, (error) => console.error('[friends] first match emails:', error instanceof Error ? error.message : 'unknown')))
   return told
 }
 

@@ -2,7 +2,7 @@ import { letInWaiting } from './auto'
 import { q } from './db'
 import { checkKnown } from './known'
 import { KEEP_PICKS_WEEKS } from './matches'
-import { alertTeam, firstMatchEmails, freshEmails, goodbyeEmails, noteFirstMet, remindTeam, tellTeam } from './notify'
+import { alertTeam, firstMatchEmails, freshEmails, freshPushes, goodbyeEmails, noteFirstMet, remindTeam, tellTeam } from './notify'
 import { record } from './team'
 
 /** Deletes what we said we wouldn't keep. */
@@ -45,6 +45,7 @@ export async function dailyJob(): Promise<{ ok: boolean; done: Record<string, st
       await noteFirstMet()
       return firstMatchEmails()
     },
+    'new matches notifications': freshPushes,
     'new matches emails': freshEmails,
   }
   const done: Record<string, string> = {}

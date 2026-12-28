@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { stay } from '@/lib/friends/dates'
 import { countryName } from '@/lib/friends/options'
 import { findQuestion } from '@/lib/friends/questions'
-import { AssistantNote, Labels, TeamLogin, useTeam } from './friends-team'
+import { AppLink, AssistantNote, Labels, TeamLogin, useTeam } from './friends-team'
 
 const button = 'min-h-16 rounded-2xl text-lg font-bold disabled:opacity-50'
 
@@ -33,6 +33,7 @@ export function FriendsCheck() {
   return (
     <main className="min-h-dvh bg-cream px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(8rem+env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-md space-y-4">
+        <AppLink />
         <div className="flex items-center justify-between text-sm font-semibold">
           <Link href="/admin/friends" className="py-2 text-lync-dark underline">All of it</Link>
           <span>{data ? (queue.length ? `${queue.length} to look at` : '') : 'Loading…'}</span>

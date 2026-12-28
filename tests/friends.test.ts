@@ -5,6 +5,8 @@
  * fetch that never leaves this computer.
  */
 import assert from 'node:assert/strict'
+import { createECDH, randomBytes } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { after, before, beforeEach, test } from 'node:test'
 import sharp from 'sharp'
 import { fakeWorld, LIVE, startLiveDatabase } from './world'
@@ -32,7 +34,7 @@ import { FRIEND_GROUPS, GROUPS, HOBBIES, HOBBY_GROUPS, hobbyWord, LOOKING_FOR, T
 import { ANSWERS, LEARNING, QUESTION_SECTIONS, QUESTIONS, starters } from '../src/lib/friends/questions'
 import * as auth from '../src/lib/friends/auth'
 import { letIn, letInWaiting } from '../src/lib/friends/auto'
-import { friendsOn, q } from '../src/lib/friends/db'
+import { friendsOn, q, TABLES } from '../src/lib/friends/db'
 import * as m from '../src/lib/friends/members'
 import { cleanPhoto } from '../src/lib/friends/photos'
 import { stay } from '../src/lib/friends/dates'
@@ -50,6 +52,8 @@ import * as loginRoute from '../src/app/api/admin/friends/login/route'
 import * as assistantRoute from '../src/app/api/friends/assistant/route'
 import * as cronRoute from '../src/app/api/cron/friends/route'
 import * as sessionRoute from '../src/app/api/friends/session/route'
+import * as pushRoute from '../src/app/api/friends/push/route'
+import { isPushService, lookForTableAgain, pushKeys, pushReady } from '../src/lib/friends/push'
 import { whereIsShe } from '../src/lib/friends/browser'
 import * as emailsRoute from '../src/app/api/friends/emails/route'
 
@@ -2101,4 +2105,217 @@ test('attack: a member can’t approve herself or see the team’s words about h
   const eva = await member('Eva')
   const card = (await m.browse(eva))[0]
   assert.deepEqual(Object.keys(card).filter((k) => /mail|email|known|helper|token|rev|paused|checked/.test(k)), [])
+})
+
+// ── Notifications ───────────────────────────────────────────
+
+const vapid = createECDH('prime256v1')
+vapid.generateKeys()
+const PUSH_KEYS = { FRIENDS_PUSH_PUBLIC_KEY: vapid.getPublicKey('base64url'), FRIENDS_PUSH_PRIVATE_KEY: Buffer.concat([Buffer.alloc(32), vapid.getPrivateKey()]).subarray(-32).toString('base64url') }
+const pushTest = (name: string, work: () => Promise<void>) => test(name, () => withEnv(PUSH_KEYS, work))
+// The other half of the encryption, to read what a phone would read.
+const { decrypt } = createRequire(import.meta.url)('http_ece') as { decrypt: (body: Buffer, how: object) => Buffer }
+
+type TestPhone = { token: string; url: string; read: () => { title: string; url: string }[]; call: (method: 'POST' | 'DELETE', body?: unknown, headers?: Record<string, string>) => Promise<Response>; sub: object }
+/** Signs her in on a phone with a push address, and switches notifications on. */
+async function phone(id: string, host = 'fcm.googleapis.com/fcm/send'): Promise<TestPhone> {
+  const token = auth.newToken()
+  await q(`insert into friend_sessions (token_hash, member_id, expires_at) values ($1, $2, now() + interval '365 days')`, [auth.hash(token), id])
+  const key = createECDH('prime256v1')
+  key.generateKeys()
+  const secret = randomBytes(16)
+  const url = `https://${host}/${randomBytes(12).toString('hex')}`
+  const sub = { endpoint: url, expirationTime: null, keys: { p256dh: key.getPublicKey('base64url'), auth: secret.toString('base64url') } }
+  const call: TestPhone['call'] = (method, body, headers = {}) =>
+    pushRoute[method](new Request('http://localhost/api/friends/push', { method, headers: { cookie: `lync_friends=${token}`, ...headers }, ...(body !== undefined && { body: JSON.stringify(body) }) }))
+  assert.equal((await call('POST', sub)).status, 200)
+  const read = () => world.pushes.filter((p) => p.url === url).map((p) => JSON.parse(decrypt(p.body, { version: 'aes128gcm', privateKey: key, authSecret: secret }).toString()))
+  return { token, url, read, call, sub }
+}
+const addresses = async () => (await q<{ endpoint: string }>('select endpoint from friend_push')).map((r) => r.endpoint).sort()
+
+pushTest('push: hi and an open chat, private words, the right screen, and then no email', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  const eves = await phone(eva)
+  await Promise.all([notify.announceHi(ana, eva, null), notify.announceHi(ana, eva, null)])
+  const chat = await chatting(ana, eva)
+  await notify.announceHi(ana, eva, chat)
+  await notify.announceHi(ana, eva, chat)
+  assert.deepEqual(eves.read().map(({ title, url }) => [title, url]), [['Someone said hi 👋', `/app/people/${ana}`], ['Your chat is open 🎉', `/app/chats/${chat}`]])
+  assert.deepEqual(await mails(), [], 'the notification replaced both emails')
+  // Eva said hi to Ana, who has no phone here: by email, as before.
+  await notify.announceHi(eva, ana, chat)
+  assert.equal((await mailsTo('ana@example.com')).length, 1)
+  const [one] = world.pushes
+  assert.match(one.headers.authorization, /^vapid t=/)
+  assert.equal(one.headers['content-encoding'], 'aes128gcm')
+  assert.equal(one.redirect, 'manual')
+  assert.ok(!/Ana|Eva/.test(JSON.stringify(eves.read())))
+  assert.deepEqual(world.strangers, [])
+})
+
+pushTest('push: when it fails she gets the email, and an address that is gone is deleted', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  await phone(eva, 'web.push.apple.com')
+  world.push = 500
+  await notify.announceHi(ana, eva, null)
+  assert.equal((await mailsTo('eva@example.com')).length, 1)
+  assert.equal((await addresses()).length, 1, 'a broken service doesn’t cost her the switch')
+  world.push = 410
+  await notify.announceHi(ana, eva, await chatting(ana, eva))
+  assert.equal((await mailsTo('eva@example.com')).length, 2)
+  assert.deepEqual(await addresses(), [])
+})
+
+pushTest('push: none to someone hidden, paused, blocked or signed out; her email switches are only about emails', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  const eves = await phone(eva)
+  const tryIt = async () => {
+    await q('delete from friend_sent')
+    world.pushes = []
+    await notify.announceHi(ana, eva, null)
+    return world.pushes.length
+  }
+  await m.setHidden(eva, true); assert.equal(await tryIt(), 0, 'hidden'); await m.setHidden(eva, false)
+  await admin.adminPause(eva, true); assert.equal(await tryIt(), 0, 'paused'); await admin.adminPause(eva, false)
+  await m.block(eva, ana); assert.equal(await tryIt(), 0, 'blocked'); await m.unblock(eva, ana)
+  await notify.setMail(eva, 'hi', false); assert.equal(await tryIt(), 1, 'no emails, but notifications on')
+  await q(`update friend_sessions set expires_at = now() - interval '1 minute'`); assert.equal(await tryIt(), 0, 'session over')
+  await q(`update friend_sessions set expires_at = now() + interval '1 day'`)
+  await auth.signOut(eves.token); assert.equal(await tryIt(), 0, 'signed out')
+  assert.deepEqual(await addresses(), [])
+  assert.deepEqual(await mailsTo('eva@example.com'), [])
+})
+
+pushTest('push: the address goes with switching off, signing out, deleting, and being removed', async () => {
+  const [ana, eva, zoe] = [await member('Ana'), await member('Eva'), await member('Zoe')]
+  const [anas, tablet, eves] = [await phone(ana), await phone(ana), await phone(eva)]
+  await phone(zoe)
+  assert.equal((await addresses()).length, 4)
+  assert.equal((await tablet.call('DELETE')).status, 200)
+  assert.ok((await addresses()).includes(anas.url), 'her other phone stays on')
+  await m.deleteAccount(ana)
+  await admin.adminRemove(zoe)
+  assert.deepEqual(await addresses(), [eves.url])
+  await auth.signOut(eves.token)
+  assert.deepEqual(await addresses(), [])
+})
+
+pushTest('push: only real push services, only for herself, once per phone', async () => {
+  for (const good of ['https://fcm.googleapis.com/fcm/send/x', 'https://web.push.apple.com/x', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://wns2-par02p.notify.windows.com/w/?token=x']) assert.ok(isPushService(good), good)
+  for (const bad of ['http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.example/x', 'https://evil.example/fcm.googleapis.com', 'https://evilpush.apple.com/x', 'https://user@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8443/x',
+    'https://169.254.169.254/', 'https://localhost/x', 'file:///etc/passwd', 'https://fcm.googleapis.com@evil.example/x', `https://web.push.apple.com/${'x'.repeat(1000)}`, '', null, 7]) assert.equal(isPushService(bad), false, String(bad).slice(0, 60))
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  const anas = await phone(ana)
+  const { keys } = anas.sub as { keys: object }
+  for (const bad of [undefined, null, 'x', [], {}, { endpoint: 'https://evil.example/x', keys }, { endpoint: anas.url }, { endpoint: anas.url, keys: { p256dh: 'x', auth: 'y' } }, { ...anas.sub, more: 'x'.repeat(6000) }]) assert.equal((await anas.call('POST', bad)).status, 400)
+  assert.equal((await anas.call('POST', anas.sub, { origin: 'https://evil.example', host: 'localhost' })).status, 403)
+  assert.equal((await anas.call('POST', anas.sub, { cookie: 'lync_friends=made-up' })).status, 400)
+  const waiting = await joined('Mia')
+  await assert.rejects(phone(waiting))
+  // The same phone, now with Eva signed in: Ana's news no longer goes there.
+  const eves = await phone(eva)
+  assert.equal((await eves.call('POST', anas.sub)).status, 200)
+  assert.deepEqual(await q('select s.member_id as id from friend_push p join friend_sessions s on s.token_hash = p.session_hash'), [{ id: eva }])
+})
+
+pushTest('push: a message once per chat in ten minutes while unread, none when she reads it at once', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  const chat = await chatting(ana, eva)
+  const eves = await phone(eva)
+  const say = async (reads = false) => {
+    await m.sendMessage(ana, chat, 'Secret plan')
+    const telling = notify.announceMessage(ana, chat, reads ? 60 : 0)
+    if (reads) await m.readChat(eva, chat)
+    await telling
+    return eves.read().length
+  }
+  assert.equal(await say(true), 0, 'the chat is open on her screen')
+  assert.equal(await say(), 1)
+  assert.equal(await say(), 1, 'still unread')
+  await q(`update friend_sent set created_at = now() - interval '11 minutes' where key like 'chat-push:%'`)
+  assert.equal(await say(), 2, 'ten minutes later')
+  await m.readChat(eva, chat)
+  assert.equal(await say(), 3, 'she had read the others')
+  assert.deepEqual({ ...eves.read()[0], tag: 0 }, { title: 'You have a new message', url: `/app/chats/${chat}`, tag: 0 })
+  assert.ok(!JSON.stringify(eves.read()).includes('Secret'))
+  await m.readChat(eva, chat)
+  await m.setHidden(eva, true); assert.equal(await say(), 4, 'hidden girls keep their chats'); await m.setHidden(eva, false)
+  await m.readChat(eva, chat)
+  await admin.adminPause(eva, true); assert.equal(await say(), 4, 'paused'); await admin.adminPause(eva, false)
+  await m.sendMessage(ana, chat, 'Hello?')
+  await m.block(eva, ana)
+  await notify.announceMessage(ana, chat, 0)
+  await notify.announceMessage(await member('Zoe'), chat, 0)
+  assert.equal(eves.read().length, 4, 'blocked, or not in this chat')
+  assert.deepEqual(await mails(), [], 'messages are never emailed')
+})
+
+pushTest('push: the first match comes by email and on her phone, a later one on her phone only', async () => {
+  const ana = await member('Ana')
+  const anas = await phone(ana)
+  await notify.firstMatchEmails()
+  assert.deepEqual([(await mails()).length, world.pushes.length], [0, 0], 'nobody to match yet')
+  await member('Zoe')
+  await notify.firstMatchEmails()
+  await notify.freshPushes()
+  assert.equal((await mailsTo('ana@example.com')).length, 1)
+  assert.deepEqual(anas.read().map(({ title, url }) => [title, url]), [['You got a new match in Madrid 🤍', '/app']])
+  // Days later, someone new.
+  const later = (days: number) => Promise.all([
+    q(`update friend_sent set created_at = created_at - make_interval(days => $1)`, [days]), q(`update friend_picks set created_at = created_at - make_interval(days => $1)`, [days]),
+    q(`update friend_members set last_seen_at = last_seen_at - make_interval(days => $1), approved_at = approved_at - make_interval(days => $1)`, [days]),
+  ])
+  await later(7)
+  await member('Mia')
+  await Promise.all([notify.freshPushes(), notify.freshPushes()])
+  await notify.freshPushes()
+  await notify.freshEmails()
+  assert.equal(anas.read().length, 2)
+  assert.equal((await mailsTo('ana@example.com')).length, 1, 'no second email: her phone told her')
+  await later(7)
+  await notify.freshPushes()
+  await notify.freshEmails()
+  assert.deepEqual([anas.read().length, (await mailsTo('ana@example.com')).length], [2, 1], 'the same match is not news twice')
+})
+
+pushTest('push: a later match goes by email when the phone can’t be reached', async () => {
+  const ana = await member('Ana')
+  await member('Zoe')
+  await phone(ana)
+  await q(`insert into friend_sent (key, created_at) select 'once:first:' || id, now() - interval '9 days' from friend_members`)
+  await q(`update friend_members set approved_at = now() - interval '9 days', last_seen_at = now() - interval '1 day'`)
+  world.push = 503
+  await notify.freshPushes()
+  assert.equal(world.pushes.length, 1)
+  await notify.freshEmails()
+  assert.deepEqual(await mailsTo('ana@example.com'), ['A new match is here'])
+})
+
+test('push: hidden without good keys or without the table, and everything else goes on by email', async () => {
+  assert.equal(await pushReady(), null)
+  for (const env of [{ ...PUSH_KEYS, FRIENDS_PUSH_PRIVATE_KEY: '' }, { ...PUSH_KEYS, FRIENDS_PUSH_PUBLIC_KEY: 'abc' }, { ...PUSH_KEYS, FRIENDS_PUSH_PRIVATE_KEY: randomBytes(32).toString('base64url') }]) await withEnv(env, async () => assert.equal(pushKeys(), null))
+  await withEnv(PUSH_KEYS, async () => {
+    assert.equal(await pushReady(), PUSH_KEYS.FRIENDS_PUSH_PUBLIC_KEY)
+    const [ana, eva] = [await member('Ana'), await member('Eva')]
+    await q('drop table friend_push')
+    lookForTableAgain()
+    try {
+      assert.equal(await pushReady(), null)
+      const chat = await chatting(ana, eva)
+      await notify.announceHi(ana, eva, chat)
+      await m.sendMessage(ana, chat, 'Hello')
+      await notify.announceMessage(ana, chat, 0)
+      assert.equal((await mailsTo('eva@example.com')).length, 1)
+      assert.equal(await notify.freshPushes(), 0)
+      assert.equal((await dailyJob()).ok, true)
+      const token = auth.newToken()
+      await q(`insert into friend_sessions (token_hash, member_id, expires_at) values ($1, $2, now() + interval '1 day')`, [auth.hash(token), ana])
+      await auth.signOut(token)
+      await m.deleteAccount(ana)
+    } finally {
+      for (const part of TABLES().split(/;\s*\n/).filter((x) => x.includes('friend_push'))) await q(part)
+    }
+    assert.equal(await pushReady(), PUSH_KEYS.FRIENDS_PUSH_PUBLIC_KEY, 'there as soon as the table is, without a new deployment')
+  })
 })

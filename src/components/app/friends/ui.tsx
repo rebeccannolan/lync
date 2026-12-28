@@ -23,6 +23,19 @@ export function FriendPhoto({ id, className, alt = '' }: { id: string; className
   )
 }
 
+/** One line with an on/off switch. */
+export function SwitchRow({ on, disabled, onClick, children }: { on: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={onClick}
+      className="flex min-h-12 w-full items-center justify-between gap-4 py-2 text-left text-[15px] font-medium">
+      {children}
+      <span aria-hidden className={cn('flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors', on ? 'justify-end bg-lync-dark' : 'bg-dark/45')}>
+        <span className="size-5 rounded-full bg-white" />
+      </span>
+    </button>
+  )
+}
+
 export function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-3xl bg-lync-light px-5 py-4 text-lync-dark">

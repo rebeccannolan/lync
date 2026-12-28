@@ -6,7 +6,7 @@ import { stay } from '@/lib/friends/dates'
 import { countryName, GROUPS } from '@/lib/friends/options'
 import { findQuestion } from '@/lib/friends/questions'
 import { NAME } from '@/lib/friends/words'
-import { AssistantNote, Labels, TeamLogin, useTeam } from './friends-team'
+import { AppLink, AssistantNote, Labels, TeamLogin, useTeam } from './friends-team'
 
 const groupName = (slug: string) => GROUPS.find((g) => g.slug === slug)?.name ?? slug
 
@@ -63,6 +63,7 @@ export function FriendsDashboard() {
   return (
     <main className="min-h-screen bg-cream px-4 py-8 md:px-5 md:py-12">
       <div className="mx-auto max-w-6xl">
+        <div className="mb-4"><AppLink /></div>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-3xl font-semibold uppercase tracking-normal"><span className="text-lync">{NAME}</span></h1>
           {data && <p className="text-sm text-muted">{data.me} · <button type="button" onClick={signOut} className="py-2 font-semibold text-lync-dark underline">Sign out</button></p>}

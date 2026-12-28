@@ -67,6 +67,57 @@ async function cacheFirst(event) {
   return res
 }
 
+// ── Notifications ──────────────────────────────────────────
+
+const inApp = (url) => (typeof url === 'string' && /^\/app(\/|$)/.test(url) ? url : '/app')
+
+// Always shows something: iPhones take the permission back from apps that stay silent.
+self.addEventListener('push', (event) => {
+  let news = {}
+  try {
+    news = event.data.json()
+  } catch {
+    // shown without details
+  }
+  event.waitUntil(
+    self.registration.showNotification(news.title || 'There’s something new for you on Lync', {
+      icon: '/brand/APP/icon-192.png',
+      badge: '/brand/APP/badge-96.png',
+      tag: news.tag || 'news',
+      renotify: true,
+      data: { url: inApp(news.url) },
+    })
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = inApp(event.notification.data?.url)
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: 'window' })
+      const app = open.find((c) => inApp(new URL(c.url).pathname) === new URL(c.url).pathname)
+      try {
+        if (app) return await (await app.focus()).navigate(url)
+      } catch {
+        // some phones refuse: open it instead
+      }
+      return self.clients.openWindow(url)
+    })()
+  )
+})
+
+// The browser gave this phone a new address by itself.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      const key = event.oldSubscription?.options?.applicationServerKey
+      const sub = event.newSubscription || (key && (await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })))
+      if (sub) await fetch('/api/friends/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sub) })
+    })().catch(() => {}) // the next time she opens the app it is set right
+  )
+})
+
 self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return

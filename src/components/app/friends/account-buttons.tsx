@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation'
 import { deleteAccount, leave, setHidden, stopEmails, switchMail, unblock } from '@/lib/friends/actions'
 import { MAIL_KINDS, type MailKind } from '@/lib/friends/options'
 import { openJoinSheet } from '@/lib/open-join'
-import { cn } from '@/lib/utils'
-import { card, ErrorText, primary, secondary } from './ui'
+import { card, ErrorText, primary, secondary, SwitchRow } from './ui'
 
 export function LeaveButton() {
   const router = useRouter()
@@ -103,13 +102,7 @@ export function MailSwitches({ on }: { on: Record<MailKind, boolean> }) {
       <ul className="mt-1">
         {(Object.keys(MAIL_KINDS) as MailKind[]).map((kind) => (
           <li key={kind}>
-            <button type="button" role="switch" aria-checked={shown[kind]} onClick={() => start(async () => { flip(kind); await switchMail(kind, !shown[kind]) })}
-              className="flex min-h-12 w-full items-center justify-between gap-4 py-2 text-left text-[15px] font-medium">
-              {MAIL_KINDS[kind]}
-              <span aria-hidden className={cn('flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors', shown[kind] ? 'justify-end bg-lync-dark' : 'bg-dark/45')}>
-                <span className="size-5 rounded-full bg-white" />
-              </span>
-            </button>
+            <SwitchRow on={shown[kind]} onClick={() => start(async () => { flip(kind); await switchMail(kind, !shown[kind]) })}>{MAIL_KINDS[kind]}</SwitchRow>
           </li>
         ))}
       </ul>

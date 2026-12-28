@@ -17,8 +17,11 @@ export function fakeWorld() {
     bookings: {} as Record<string, object[]>,
     mailerlite: 200,
     acuity: 200,
+    pushes: [] as { url: string; headers: Record<string, string>; body: Buffer; redirect?: string }[],
+    /** What the push service answers. */
+    push: 201,
     reset() {
-      Object.assign(world, { mails: [], strangers: [], resend: 200, why: 'daily_quota_exceeded', subscribers: {}, bookings: {}, mailerlite: 200, acuity: 200 })
+      Object.assign(world, { mails: [], strangers: [], resend: 200, why: 'daily_quota_exceeded', subscribers: {}, bookings: {}, mailerlite: 200, acuity: 200, pushes: [], push: 201 })
     },
   }
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -34,6 +37,10 @@ export function fakeWorld() {
       const mail = JSON.parse(String(init?.body))
       world.mails.push({ email: mail.to[0], subject: mail.subject, body: mail.text, html: mail.html, headers: mail.headers ?? {}, key: headers.get('idempotency-key') })
       return reply({ id: 'x' })
+    }
+    if (url.host === 'fcm.googleapis.com' || url.host === 'web.push.apple.com') {
+      world.pushes.push({ url: url.href, headers: Object.fromEntries(headers), body: Buffer.from(init?.body as Uint8Array), redirect: init?.redirect })
+      return new Response(null, { status: world.push })
     }
     if (url.host === 'connect.mailerlite.com' && (init?.method ?? 'GET') === 'GET') {
       if (world.mailerlite !== 200) return reply({}, world.mailerlite)

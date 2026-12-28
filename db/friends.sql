@@ -239,3 +239,13 @@ create table if not exists friend_sent (
   key text primary key,
   created_at timestamptz not null default now()
 );
+
+-- Phones that may get a notification: one per signed-in browser, only after she asked for it.
+-- Tied to her session, so signing out, being removed or deleting her account deletes the address too.
+create table if not exists friend_push (
+  session_hash text primary key references friend_sessions(token_hash) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);

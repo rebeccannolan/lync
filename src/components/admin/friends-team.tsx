@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import type { overview, Report, Waiting } from '@/lib/friends/admin'
 import { NAME } from '@/lib/friends/words'
 
@@ -96,6 +97,7 @@ export function TeamLogin({ onIn }: { onIn: () => void }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-cream px-5 py-12">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-3xl bg-white p-6 shadow-sm">
+        <AppLink />
         <div>
           <p className="text-sm font-semibold text-lync-dark">{NAME}</p>
           <h1 className="font-display text-3xl font-semibold uppercase">Team page</h1>
@@ -117,6 +119,11 @@ export function TeamLogin({ onIn }: { onIn: () => void }) {
       </form>
     </main>
   )
+}
+
+/** To the app every girl sees. It has its own sign-in, apart from the team's. */
+export function AppLink() {
+  return <Link href="/app" className="inline-flex min-h-11 items-center rounded-full bg-lync-light px-5 py-2 text-[15px] font-semibold text-lync-dark">Open the app as a girl →</Link>
 }
 
 const pillBase = 'rounded-full px-3 py-1'

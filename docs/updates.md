@@ -2,6 +2,13 @@
 
 ## December 27, 2026
 
+### Session — Notifications on her phone
+
+- Web push for a new match, a hi, an open chat and a new message. A card on her matches asks, a switch in Me. See `docs/friends.md`.
+- New table `friend_push`: run `npm run friends:setup` once. Until then the feature stays hidden.
+- The team pages have a link to the app.
+- `lyncevents.com/hi` opens a WhatsApp chat with the owner's business number (`src/app/hi/route.ts`).
+
 ### Session — Staying signed in
 
 - The app keeps a girl signed in for a year after her last visit (was 90 days). Nobody was signed out. Tip before sign-in for in-app browsers and iPhones. See `docs/friends.md`.

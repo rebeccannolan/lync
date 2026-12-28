@@ -8,6 +8,7 @@ import { Join } from '@/components/app/friends/join'
 import { LimitReached } from '@/components/app/friends/limit-reached'
 import { MatchCard } from '@/components/app/friends/match-card'
 import { OpeningSoon } from '@/components/app/friends/opening-soon'
+import { PushCard } from '@/components/app/friends/push'
 import { FriendPhoto, Notice, primary } from '@/components/app/friends/ui'
 import { Welcome } from '@/components/app/friends/welcome'
 import { YouAreIn } from '@/components/app/friends/you-are-in'
@@ -18,6 +19,7 @@ import { matches } from '@/lib/friends/matches'
 import type { Me } from '@/lib/friends/members'
 import { newHere } from '@/lib/friends/notify'
 import { allCountries } from '@/lib/friends/options'
+import { pushReady } from '@/lib/friends/push'
 import { currentMe } from '@/lib/friends/session'
 import { NAME } from '@/lib/friends/words'
 
@@ -111,7 +113,7 @@ function Rows({ label, rows, title }: { label: string; rows: RowLink[]; title?: 
 }
 
 async function Matches({ me }: { me: Me }) {
-  const [{ picks, few, sent, hellos, next }, isNew] = await Promise.all([matches(me.id), newHere(me.id)])
+  const [{ picks, few, sent, hellos, next }, isNew, pushKey] = await Promise.all([matches(me.id), newHere(me.id), pushReady()])
   const nobodyYet = picks.length === 0 && !next && sent.length === 0 && hellos.length === 0
   return (
     <>
@@ -130,6 +132,7 @@ async function Matches({ me }: { me: Me }) {
             {hellos.length > 0 && (
               <Rows label="Said hi to you" rows={hellos.map((h) => ({ ...h, href: `/app/people/${h.id}`, text: `${h.name} said hi to you 👋` }))} />
             )}
+            {!isNew && pushKey && <PushCard publicKey={pushKey} />}
             {me.answers.length === 0 && (
               <Link href="/app/me/profile" className="flex items-center gap-3 rounded-3xl bg-lync-light px-5 py-4 text-lync-dark">
                 <Sparkles size={22} aria-hidden className="shrink-0" />

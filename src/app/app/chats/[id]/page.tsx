@@ -12,6 +12,8 @@ import { firstMessages, readChat } from '@/lib/friends/members'
 import { requireApproved } from '@/lib/friends/session'
 
 export const metadata: Metadata = { title: 'Chat' }
+/** Sending a message goes on for some seconds after the answer: see announceMessage. */
+export const maxDuration = 60
 
 export default async function ChatPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireApproved()

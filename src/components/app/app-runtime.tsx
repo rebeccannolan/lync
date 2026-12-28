@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { appWorker } from '@/lib/friends/push-client'
 
 const STALE_AFTER_MS = 5 * 60 * 1000
 
@@ -11,11 +12,9 @@ export function AppRuntime() {
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return
-    navigator.serviceWorker
-      .register('/app-sw.js', { scope: '/app', updateViaCache: 'none' })
-      .catch(() => {
-        /* the app works fine without it, just not offline */
-      })
+    appWorker().catch(() => {
+      /* the app works fine without it, just not offline and without notifications */
+    })
   }, [])
 
   // Phones keep home screen apps asleep for days. When she comes back to it,

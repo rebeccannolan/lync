@@ -1,7 +1,7 @@
 import { atOnce, hash, type Later } from './auth'
 import { access, q } from './db'
 import { approve, consentVersion } from './members'
-import { firstMatchEmails, matchIsNews, welcomeEmail } from './notify'
+import { firstMatchEmails, freshPushes, matchIsNews, welcomeEmail } from './notify'
 import { record } from './team'
 
 /*
@@ -31,6 +31,7 @@ async function letInOne(girl: Girl, away: boolean, later: Later): Promise<boolea
     try {
       if (away) await welcomeEmail(girl.id, girl.email, girl.name)
       await firstMatchEmails()
+      await freshPushes()
     } catch (error) {
       console.error('[friends] emails after letting someone in:', error instanceof Error ? error.message : 'unknown')
     }

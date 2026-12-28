@@ -2,11 +2,13 @@ import type { Metadata, Viewport } from 'next'
 import { AppNav } from '@/components/app/app-nav'
 import { AppRuntime } from '@/components/app/app-runtime'
 import { AutoRefresh } from '@/components/app/friends/auto-refresh'
+import { PushKeeper } from '@/components/app/friends/push'
 import { StaySignedIn } from '@/components/app/friends/stay-signed-in'
 import { OfflineNote } from '@/components/app/offline-note'
 import { WhatsAppJoinSheet } from '@/components/layout/whatsapp-join-sheet'
-import { groupsOn } from '@/lib/friends/db'
+import { friendsOn, groupsOn } from '@/lib/friends/db'
 import { myChats } from '@/lib/friends/members'
+import { pushReady } from '@/lib/friends/push'
 import { currentMe } from '@/lib/friends/session'
 import { NAME, SUBTITLE } from '@/lib/friends/words'
 
@@ -40,6 +42,7 @@ const KEEP_INSTALL_OFFER = `addEventListener('beforeinstallprompt',function(e){e
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const me = await currentMe()
   const member = me?.status === 'approved' && me.consented && !me.paused
+  const pushKey = member ? await pushReady() : null
   const unread = member ? (await myChats(me.id)).filter((c) => c.unread > 0).length : 0
   return (
     <div className={`min-h-dvh bg-cream ${member ? 'pb-[calc(7rem+env(safe-area-inset-bottom))]' : 'pb-[calc(2.5rem+env(safe-area-inset-bottom))]'}`}>
@@ -49,6 +52,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
       {member && <AppNav unread={unread} groups={groupsOn()} />}
       {member && <AutoRefresh seconds={60} />}
       {me && <StaySignedIn />}
+      {(pushKey || (!me && friendsOn())) && <PushKeeper publicKey={pushKey} />}
       <WhatsAppJoinSheet />
       <AppRuntime />
     </div>

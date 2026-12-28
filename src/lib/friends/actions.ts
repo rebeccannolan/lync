@@ -9,7 +9,7 @@ import * as groups from './groups'
 import { checkKnown } from './known'
 import { mailMustWork } from './mail'
 import * as members from './members'
-import { alertTeam, announceHi, notNewHere, setMail, stopMail, tellTeam } from './notify'
+import { alertTeam, announceHi, announceMessage, notNewHere, setMail, stopMail, tellTeam } from './notify'
 import { clearSession, clientIp, currentMe, later, sessionToken, setSession } from './session'
 import { FriendlyError } from './text'
 
@@ -124,6 +124,7 @@ export async function answer(other: string, kind: 'hi' | 'later') {
 export async function sendMessage(chatId: string, text: string) {
   return asMember(async (me) => {
     await members.sendMessage(me, chatId, text)
+    later(() => announceMessage(me, chatId))
     refresh()
   })
 }

@@ -59,6 +59,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 - `src/lib/friends/team.ts`: the team login by email code, and the record of who did what.
 - `src/lib/friends/assistant.ts`: all the assistant can do. `scripts/friends-assistant.mjs` is its side.
 - `src/lib/friends/letters.ts`: the words and look of every email. `notify.ts`: who gets one, and only once.
+- `src/lib/friends/push.ts`: notifications on her phone: the texts, her address, sending. `push-client.ts` and `components/app/friends/push.tsx`: her side.
 - `src/lib/friends/daily.ts`: the daily job, 07:00 UTC (`vercel.json`): deletes old data, sends what is due.
 - `src/lib/friends/auth.ts`: email codes and sessions.
 - `db/friends.sql`: the tables. Safe to run twice; only adds.
@@ -69,6 +70,13 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
   (`stay-signed-in.tsx`, `api/friends/session`). It doesn't depend on a secret, a deploy or an internet address. Never rename the cookie.
 - Browsers inside Instagram, WhatsApp and so on, and the iPhone home screen app, each have their own memory, so she signs in once in each.
   `browser.ts` finds out where she is and the sign-in screen gives a tip.
+- Notifications (web push) show only with both `FRIENDS_PUSH_*` keys and the table `friend_push` (`npm run friends:setup`). Until then nothing
+  about them is visible and everything goes by email. A push the phone's service accepted replaces the email about a hi, an open chat or a
+  repeat match; the code, the welcome and the first match are always emailed too. "Accepted" is all we can know, not that she saw it.
+- New messages are only a notification: one per chat in ten minutes while they wait unread (reading starts it afresh), sent after 10 seconds, when an
+  open chat has marked it read. New matches: with the daily job and right after someone new comes in, 20 hours apart at least.
+- One switch per phone, apart from the email switches. A push address belongs to a session, so it goes when the session does. It is never logged.
+- Lock screen texts have no names. iPhone: only from the home screen app, iOS 16.4 or newer.
 - Joining is one component, `join.tsx`: form, "Your profile is in!", "One small change". The new screen shows as soon as the
   server says saved, never after a reload. A lost connection shows a message by the button; sending twice is safe.
 - "You're in!" shows on her matches until she taps "Got it" or says hi. Kept as a line in `friend_sent` (`once:in:<id>`).
@@ -133,6 +141,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 | Group membership, pauses | Until she leaves or deletes her account; removals stay until the team lifts them |
 | Reports with chat copy | 30 days after closing |
 | Sign-in codes (fingerprint) / sessions | 10 minutes / 365 days after the last visit (team: 12 hours) |
+| Notification address of her phone | Until she switches it off, signs out or deletes her account, or the phone says it is gone |
 | Rate-limit counters (fingerprint of email and IP) | 2 days |
 | Fingerprint of removed emails | 24 months |
 | Record of what the team and assistant did | 12 months |

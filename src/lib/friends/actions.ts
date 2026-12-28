@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { extendSession, requestCode, signOut, verifyCode } from './auth'
+import { requestCode, signOut, verifyCode } from './auth'
 import { letIn } from './auto'
 import { friendsOn } from './db'
 import { eventChoices } from './events'
@@ -55,14 +55,6 @@ export async function signIn(email: string, code: string) {
   return run(async () => {
     await setSession(await verifyCode(email, code, await clientIp()))
     refresh()
-  })
-}
-
-/** Called once a day while she uses the app. */
-export async function staySignedIn() {
-  return run(async () => {
-    const token = await sessionToken()
-    if (token && (await currentMe()) && (await extendSession(token))) await setSession(token)
   })
 }
 

@@ -5,8 +5,17 @@ import { limit } from './limits'
 import { mailMustWork, sendEmail } from './mail'
 import { clean, FriendlyError } from './text'
 
-/** Counted from her last visit, so the installed app stays signed in. */
-export const SESSION_DAYS = 90
+/** From her last visit: every visit moves it (api/friends/session). Browsers keep no cookie longer than 400 days. */
+export const SESSION_DAYS = 365
+/** Never rename this one: everyone would be signed out. */
+export const SESSION_COOKIE = 'lync_friends'
+export const sessionCookie = () => ({
+  httpOnly: true, // page scripts can't read it
+  sameSite: 'lax' as const,
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+  maxAge: SESSION_DAYS * 24 * 60 * 60,
+})
 const CODE_MINUTES = 10
 const MAX_TRIES = 5
 

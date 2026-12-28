@@ -65,6 +65,10 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 
 ## Decisions
 
+- Signed in for 365 days from the last visit. Every page load under `/app`, and coming back to an open app, renews it
+  (`stay-signed-in.tsx`, `api/friends/session`). It doesn't depend on a secret, a deploy or an internet address. Never rename the cookie.
+- Browsers inside Instagram, WhatsApp and so on, and the iPhone home screen app, each have their own memory, so she signs in once in each.
+  `browser.ts` finds out where she is and the sign-in screen gives a tip.
 - Joining is one component, `join.tsx`: form, "Your profile is in!", "One small change". The new screen shows as soon as the
   server says saved, never after a reload. A lost connection shows a message by the button; sending twice is safe.
 - "You're in!" shows on her matches until she taps "Got it" or says hi. Kept as a line in `friend_sent` (`once:in:<id>`).
@@ -128,7 +132,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 | Group messages | 12 months, or until the writer deletes her account or the team removes them |
 | Group membership, pauses | Until she leaves or deletes her account; removals stay until the team lifts them |
 | Reports with chat copy | 30 days after closing |
-| Sign-in codes (fingerprint) / sessions | 10 minutes / 90 days after the last visit (team: 12 hours) |
+| Sign-in codes (fingerprint) / sessions | 10 minutes / 365 days after the last visit (team: 12 hours) |
 | Rate-limit counters (fingerprint of email and IP) | 2 days |
 | Fingerprint of removed emails | 24 months |
 | Record of what the team and assistant did | 12 months |

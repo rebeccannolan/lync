@@ -49,6 +49,8 @@ import * as adminRoute from '../src/app/api/admin/friends/route'
 import * as loginRoute from '../src/app/api/admin/friends/login/route'
 import * as assistantRoute from '../src/app/api/friends/assistant/route'
 import * as cronRoute from '../src/app/api/cron/friends/route'
+import * as sessionRoute from '../src/app/api/friends/session/route'
+import { whereIsShe } from '../src/lib/friends/browser'
 import * as emailsRoute from '../src/app/api/friends/emails/route'
 
 const NOBODY = '00000000-0000-4000-8000-000000000000'
@@ -1410,15 +1412,64 @@ test('already waiting: in when she opens the app, or with the daily job and its 
   assert.deepEqual(await mailsTo('ana@example.com'), [FIRST])
 }))
 
-test('a session is stored as a fingerprint, lasts 90 days and moves on while she uses the app', async () => {
+test('a session is stored as a fingerprint, lasts a year and moves on while she uses the app', async () => {
   await auth.requestCode('ana@example.com', '1')
   const token = await auth.verifyCode('ana@example.com', await lastCode(), '1')
   await q(`update friend_sessions set expires_at = now() + interval '1 day'`)
   assert.equal(await auth.extendSession(token), true)
   const [{ days }] = await q<{ days: number }>(`select extract(day from expires_at - now())::int as days from friend_sessions`)
-  assert.ok(days >= 89)
+  assert.ok(days >= 364)
   await q(`update friend_sessions set expires_at = now() - interval '1 second'`)
   assert.equal(await auth.extendSession(token), false, 'an ended session can’t be brought back')
+})
+
+const visit = (cookie: string, headers: Record<string, string> = {}) =>
+  sessionRoute.POST(new Request('http://localhost/api/friends/session', { method: 'POST', headers: { ...(cookie && { cookie }), ...headers } }))
+const daysLeft = async () => (await q<{ days: number }>('select round(extract(epoch from expires_at - now()) / 86400)::int as days from friend_sessions'))[0]?.days
+
+test('every visit gives a year again, also to a session from before, on any connection', async () => {
+  await auth.requestCode('ana@example.com', '1')
+  const token = await auth.verifyCode('ana@example.com', await lastCode(), '1')
+  assert.equal(await daysLeft(), 365)
+  for (const old of [90, 41, 1]) {
+    // How sessions looked before: at most 90 days, the same cookie name, the same fingerprint.
+    await q('update friend_sessions set token_hash = $1, expires_at = now() + make_interval(days => $2)', [auth.hash(token), old])
+    assert.ok(await auth.memberIdForToken(token), 'still signed in before she renews')
+    const res = await visit(`other=1; lync_friends=${token}`, { 'x-forwarded-for': `10.0.0.${old}` })
+    assert.equal(res.status, 204)
+    assert.match(res.headers.get('set-cookie')!, new RegExp(`^lync_friends=${token}; Path=/; .*Max-Age=31536000;.*HttpOnly; SameSite=lax`, 'i'))
+    assert.equal(await daysLeft(), 365)
+    assert.ok(await auth.memberIdForToken(token))
+  }
+})
+
+test('renewing never signs anyone out and never brings an ended session back', async () => {
+  const none = async (cookie: string, headers = {}) => assert.equal((await visit(cookie, headers)).headers.get('set-cookie'), null)
+  await none('')
+  await none('lync_friends=made-up')
+  await auth.requestCode('ana@example.com', '1')
+  const token = await auth.verifyCode('ana@example.com', await lastCode(), '1')
+  await q(`update friend_sessions set expires_at = now() + interval '5 days'`)
+  await none(`lync_friends=${token}`, { origin: 'https://elsewhere.example', host: 'localhost' })
+  await withEnv({ FRIENDS_ACCESS: 'off' }, () => none(`lync_friends=${token}`))
+  assert.equal(await daysLeft(), 5, 'untouched')
+  assert.ok(await auth.memberIdForToken(token))
+  await auth.signOut(token)
+  await none(`lync_friends=${token}`)
+  assert.equal(await auth.memberIdForToken(token), null)
+})
+
+test('the tip before signing in: in-app browsers, iPhones, and nobody else', () => {
+  const ios = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)'
+  const droid = (v: string) => `Mozilla/5.0 (Linux; Android 15; Pixel 9${v}) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36`
+  const kind = (ua: string, installed = false) => whereIsShe(ua, installed).kind
+  for (const ua of [`${ios} Mobile/22F76 Instagram 390.0.0.28.85 (iPhone15,2; iOS 18_5)`, `${ios} Mobile/22F76 [FBAN/FBIOS;FBAV/500.0]`, `${ios} Mobile/22F76`, `${ios} Mobile/22F76 WhatsApp/2.25`,
+    `${droid('; wv')} Instagram 390.0.0`, droid('; wv')]) assert.equal(kind(ua), 'in-app', ua)
+  assert.equal(kind(`${ios} Version/18.5 Mobile/15E148 Safari/604.1`), 'iphone')
+  assert.equal(kind(`${ios} CriOS/140.0 Mobile/15E148 Safari/604.1`), 'iphone')
+  assert.equal(kind(`${ios} Mobile/15E148`, true), null, 'the home screen app')
+  assert.equal(kind(droid('')), null)
+  assert.equal(kind('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.5 Safari/605.1.15'), null)
 })
 
 // ── Emails ──────────────────────────────────────────────────

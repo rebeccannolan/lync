@@ -2,14 +2,12 @@ import { cache } from 'react'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
-import { memberIdForToken, SESSION_DAYS } from './auth'
+import { memberIdForToken, SESSION_COOKIE, sessionCookie } from './auth'
 import { letIn } from './auto'
 import { getMe, type Me } from './members'
 import { tellTeam } from './notify'
 
-const COOKIE = 'lync_friends'
-
-export const sessionToken = async () => (await cookies()).get(COOKIE)?.value
+export const sessionToken = async () => (await cookies()).get(SESSION_COOKIE)?.value
 
 /** Emails and lookups happen once she has her answer. If one fails, what she did still counts. */
 export const later = (work: () => Promise<unknown>) =>
@@ -34,16 +32,10 @@ export async function requireApproved(): Promise<Me> {
 }
 
 export async function setSession(token: string) {
-  ;(await cookies()).set(COOKIE, token, {
-    httpOnly: true, // page scripts can't read it
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: SESSION_DAYS * 24 * 60 * 60,
-  })
+  ;(await cookies()).set(SESSION_COOKIE, token, sessionCookie())
 }
 
-export const clearSession = async () => (await cookies()).delete(COOKIE)
+export const clearSession = async () => (await cookies()).delete(SESSION_COOKIE)
 
 export async function clientIp(): Promise<string> {
   return (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'local'

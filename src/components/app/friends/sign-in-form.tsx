@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { askForCode, codeProblem, signIn } from '@/lib/friends/actions'
+import { BrowserTip } from './browser-tip'
 import { card, ErrorText, field, primary, secondary } from './ui'
 
 /** `early`: only invited emails get a code, and the text says so without telling who is. */
@@ -41,6 +42,7 @@ export function SignInForm({ test, early }: { test?: boolean; early?: boolean })
 
   return (
     <>
+      {!sentTo && <BrowserTip />}
       <form onSubmit={submit} className={`${card} space-y-4`}>
         {sentTo ? (
           <>

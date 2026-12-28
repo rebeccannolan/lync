@@ -2,6 +2,10 @@
 
 ## December 27, 2026
 
+### Session — Staying signed in
+
+- The app keeps a girl signed in for a year after her last visit (was 90 days). Nobody was signed out. Tip before sign-in for in-app browsers and iPhones. See `docs/friends.md`.
+
 ### Session — Find your girls opens to everyone
 
 - `FRIENDS_ACCESS=open` (owner, 28 December). A person checks every profile. "Find friends" is in the menu and the footer.

@@ -1,8 +1,8 @@
 {
   "id": "/app",
-  "name": "Lync",
+  "name": "Lync: Find your girls",
   "short_name": "Lync",
-  "description": "See and book upcoming Lync events in Madrid.",
+  "description": "Find friends in Madrid. Girls picked for you, and a chat when you both say hi.",
   "lang": "en",
   "start_url": "/app",
   "scope": "/",
@@ -10,23 +10,53 @@
   "orientation": "portrait",
   "background_color": "#F3EFE7",
   "theme_color": "#3679F1",
-  "categories": ["social", "lifestyle"],
+  "categories": [
+    "social",
+    "lifestyle"
+  ],
   "icons": [
-    { "src": "/brand/APP/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/brand/APP/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/brand/APP/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/brand/APP/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/APP/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/APP/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
     {
-      "name": "Upcoming events",
-      "short_name": "Events",
+      "name": "Your matches",
+      "short_name": "Matches",
       "url": "/app",
-      "icons": [{ "src": "/brand/APP/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/brand/APP/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
-      "name": "Retreats",
-      "url": "/app/retreats",
-      "icons": [{ "src": "/brand/APP/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "name": "Chats",
+      "url": "/app/chats",
+      "icons": [
+        {
+          "src": "/brand/APP/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

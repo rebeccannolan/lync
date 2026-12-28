@@ -14,12 +14,21 @@ const nextConfig: NextConfig = {
     ],
   },
   redirects: async () => [
+    // The app is one thing now: Find your girls, at /app. Old links and saved icons lead there.
+    { source: '/app/friends/:path*', destination: '/app/:path*', permanent: false },
+    { source: '/app/retreats/:path*', destination: '/app', permanent: false },
+    { source: '/app/more', destination: '/app/me', permanent: false },
     { source: '/accommodations', destination: '/find-an-apartment', permanent: true },
     // No blog for now. Temporary, and the posts stay in Sanity.
     { source: '/blog', destination: '/events', permanent: false },
     { source: '/blog/:path*', destination: '/events', permanent: false },
   ],
   headers: async () => [
+    // Member profiles and chats must never show up in a search engine.
+    ...['/app', '/app/:path*', '/api/friends/:path*', '/api/admin/friends/:path*', '/admin/friends/:path*'].map((source) => ({
+      source,
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, noimageindex' }],
+    })),
     {
       source: '/(.*)',
       headers: [

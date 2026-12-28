@@ -1,12 +1,21 @@
 import type { Metadata, Viewport } from 'next'
 import { AppNav } from '@/components/app/app-nav'
 import { AppRuntime } from '@/components/app/app-runtime'
-import { WhatsAppJoinSheet } from '@/components/layout/whatsapp-join-sheet'
+import { AutoRefresh } from '@/components/app/friends/auto-refresh'
+import { StaySignedIn } from '@/components/app/friends/stay-signed-in'
 import { OfflineNote } from '@/components/app/offline-note'
+import { WhatsAppJoinSheet } from '@/components/layout/whatsapp-join-sheet'
+import { groupsOn } from '@/lib/friends/db'
+import { myChats } from '@/lib/friends/members'
+import { currentMe } from '@/lib/friends/session'
+import { NAME, SUBTITLE } from '@/lib/friends/words'
+
+// Every screen depends on who is looking.
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: { default: 'Lync', template: '%s | Lync' },
-  description: 'See and book upcoming Lync events in Madrid.',
+  title: { default: `${NAME} | Lync`, template: '%s | Lync' },
+  description: SUBTITLE,
   manifest: '/app.webmanifest',
   icons: {
     icon: '/brand/APP/icon-192.png',
@@ -15,8 +24,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Lync', statusBarStyle: 'default' },
   // Older iPhones open full screen because of this one.
   other: { 'apple-mobile-web-app-capable': 'yes' },
-  // Not for search engines for now.
-  robots: { index: false, follow: true },
+  // Profiles and chats must never show up in a search engine.
+  robots: { index: false, follow: false, noarchive: true, noimageindex: true },
 }
 
 export const viewport: Viewport = {
@@ -28,13 +37,18 @@ export const viewport: Viewport = {
 // so the install page can use it, and stops the browser's own pop-up.
 const KEEP_INSTALL_OFFER = `addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__lyncInstall=e;dispatchEvent(new Event('lync-install'))})`
 
-export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const me = await currentMe()
+  const member = me?.status === 'approved' && me.consented && !me.paused
+  const unread = member ? (await myChats(me.id)).filter((c) => c.unread > 0).length : 0
   return (
-    <div className="min-h-dvh bg-cream pb-[calc(7rem+env(safe-area-inset-bottom))]">
+    <div className={`min-h-dvh bg-cream ${member ? 'pb-[calc(7rem+env(safe-area-inset-bottom))]' : 'pb-[calc(2.5rem+env(safe-area-inset-bottom))]'}`}>
       <script dangerouslySetInnerHTML={{ __html: KEEP_INSTALL_OFFER }} />
       <OfflineNote />
       {children}
-      <AppNav />
+      {member && <AppNav unread={unread} groups={groupsOn()} />}
+      {member && <AutoRefresh seconds={60} />}
+      {me && <StaySignedIn />}
       <WhatsAppJoinSheet />
       <AppRuntime />
     </div>

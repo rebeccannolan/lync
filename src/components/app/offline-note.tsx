@@ -22,7 +22,7 @@ export function OfflineNote() {
     let hide = 0
     const onClick = (e: MouseEvent) => {
       const link = (e.target as Element).closest('a')
-      if (!link || (link.origin === location.origin && /^\/app(\/|$)/.test(link.pathname))) return
+      if (!link || (link.origin === location.origin && link.pathname === '/app-offline.html')) return
       e.preventDefault()
       setBlocked(true)
       window.clearTimeout(hide)
@@ -40,7 +40,7 @@ export function OfflineNote() {
   return (
     <>
       <p role="status" className="bg-dark px-5 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 text-center text-sm text-white">
-        You&apos;re offline. This is the last saved version; booking needs internet.
+        You&apos;re offline. The app needs internet to show your girls.
       </p>
       <p
         role="alert"

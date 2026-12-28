@@ -25,9 +25,9 @@ const asksAge = (question: string) => /\bhow old\b/.test(normalize(question))
  * Acuity has no "number of spots" on a booking: each spot is its own booking.
  */
 async function readGroupFacts(typeId: string, startsAt: number): Promise<GroupFacts> {
-  // A day on each side, because Acuity counts days in its own time zone.
+  // Acuity leaves canceled bookings out by default. A day on each side, because Acuity counts days in its own time zone.
   const bookings = await acuityGet<Booking[]>(
-    `/appointments?max=500&canceled=false&appointmentTypeID=${typeId}` +
+    `/appointments?max=500&appointmentTypeID=${typeId}` +
       `&minDate=${isoDate(startsAt - DAY)}&maxDate=${isoDate(startsAt + DAY)}`,
     8_000
   )

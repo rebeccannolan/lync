@@ -70,7 +70,6 @@ export function Footer() {
                   {[
                     { href: '/events', label: 'Events' },
                     { href: '/retreats', label: 'Retreats' },
-                    { href: '/blog', label: 'Blog' },
                     { href: '/about', label: 'About' },
                   ].map((link) => (
                     <li key={link.href}>

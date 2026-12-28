@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'cdn.sanity.io' },
     ],
   },
+  redirects: async () => [
+    { source: '/accommodations', destination: '/find-an-apartment', permanent: true },
+  ],
   headers: async () => [
     {
       source: '/(.*)',

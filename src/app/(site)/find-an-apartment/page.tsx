@@ -1,30 +1,35 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import { ArrowUpRight } from 'lucide-react'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { CtaMotionA } from '@/components/ui/cta-hover'
+
+// Our affiliate address at Student Housing Abroad, same reference as the embed below
+const SHA_URL = 'https://www.studenthousingabroad.com/properties?ref=LyncEvents'
 
 export const metadata: Metadata = {
-  title: { absolute: 'Student Housing Abroad | LYNC' },
+  title: 'Find an Apartment in Madrid',
   description:
-    'Verified student housing across Europe through our partner Student Housing Abroad, with $50 off your booking fee for the LYNC community.',
+    'Find an apartment in Madrid with our partner Student Housing Abroad: verified student housing, with €50 off your booking fee for the LYNC community.',
   openGraph: {
-    images: [{ url: '/brand/SHA/florence.webp', alt: 'Florence at sunset' }],
+    images: [{ url: '/brand/SHA/madrid.webp', alt: 'Madrid' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Student Housing Abroad | LYNC',
-    description: 'Verified student housing across Europe, with $50 off your booking fee for the LYNC community.',
-    images: [{ url: '/brand/SHA/florence.webp', alt: 'Florence at sunset' }],
+    title: 'Find an Apartment in Madrid | LYNC',
+    description: 'Verified student housing in Madrid and across Europe, with €50 off your booking fee for the LYNC community.',
+    images: [{ url: '/brand/SHA/madrid.webp', alt: 'Madrid' }],
   },
 }
 
-export default function AccommodationsPage() {
+export default function FindAnApartmentPage() {
   return (
     <>
       {/* ── Hero ──────────────────────────────────────── */}
       <section className="relative flex h-[70vh] min-h-[480px] items-end">
         <Image
-          src="/brand/SHA/florence.webp"
-          alt="Florence at sunset"
+          src="/brand/SHA/madrid.webp"
+          alt="Madrid"
           fill
           priority
           className="object-cover"
@@ -34,14 +39,23 @@ export default function AccommodationsPage() {
         <div className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-12 sm:px-8 md:pb-16">
           <ScrollReveal>
             <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-white/70">
-              Accommodations
+              With Student Housing Abroad
             </p>
             <h1 className="mb-3 font-display text-5xl font-semibold uppercase tracking-normal text-white md:text-7xl">
-              Student Housing Abroad
+              Find an Apartment
             </h1>
             <p className="mb-5 max-w-xl text-lg text-white/80 md:text-xl">
-              Verified student housing across Europe, $50 off for LYNC
+              Verified student housing in Madrid, €50 off for LYNC
             </p>
+            <CtaMotionA
+              href={SHA_URL}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="inline-flex items-center gap-2 rounded-full bg-lync px-7 py-3.5 text-base font-semibold text-white transition-colors hover:bg-lync-dark"
+            >
+              Student Housing Abroad <ArrowUpRight size={18} aria-hidden />
+            </CtaMotionA>
+            <p className="mt-3 text-sm text-white/80">Affiliate link: LYNC may earn a commission if you book.</p>
           </ScrollReveal>
         </div>
       </section>
@@ -51,12 +65,12 @@ export default function AccommodationsPage() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
           <ScrollReveal>
             <h2 className="mb-4 text-center font-display text-4xl font-semibold uppercase tracking-normal md:text-5xl">
-              Where Are You Headed?
+              Housing in Madrid
             </h2>
             <p className="mx-auto mb-10 max-w-2xl text-center text-lg text-muted">
-              Studying abroad? Our partner Student Housing Abroad has
-              verified housing across Europe, with $50 off your booking fee
-              for the LYNC community.
+              Our partner Student Housing Abroad has verified housing in
+              Madrid, and in other European cities too, with €50 off your
+              booking fee for the LYNC community.
             </p>
           </ScrollReveal>
           <div className="mb-12 grid grid-cols-2 gap-3 md:grid-cols-4 md:grid-rows-2">

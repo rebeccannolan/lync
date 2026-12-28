@@ -7,13 +7,9 @@ import { EventsShowcase } from '@/components/home/events-showcase'
 import { Testimonials } from '@/components/home/testimonials'
 import { FaqSection } from '@/components/home/faq-section'
 import { BrandStripMarquee } from '@/components/home/brand-strip-marquee'
-import { BlogSection } from '@/components/home/blog-section'
 import { CtaSection } from '@/components/home/cta-section'
-import { getAllBlogs } from '@/lib/sanity/fetchers'
 
-export default async function Home() {
-  const blogPosts = await getAllBlogs()
-
+export default function Home() {
   return (
     <>
       <HeroSection />
@@ -26,7 +22,6 @@ export default async function Home() {
       <Testimonials />
       <FaqSection />
       <BrandStripMarquee />
-      <BlogSection posts={blogPosts} />
       <CtaSection />
     </>
   )

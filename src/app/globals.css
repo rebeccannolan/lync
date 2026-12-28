@@ -149,3 +149,32 @@
     animation: none !important;
   }
 }
+
+/* Homepage flag row: slow loop, soft edges, pauses on hover and focus. */
+.flag-strip-window {
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+}
+.flag-strip-track {
+  animation: marquee-left 48s linear infinite;
+}
+.flag-strip:hover .flag-strip-track,
+.flag-strip:focus .flag-strip-track,
+.flag-strip:focus-within .flag-strip-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Still row, one set of flags, swipeable when it is wider than the screen. */
+  .flag-strip-window {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .flag-strip-track {
+    animation: none;
+    margin-inline: auto;
+    padding-inline: 14%;
+  }
+  .flag-strip-track > :not(:first-child) {
+    display: none;
+  }
+}

@@ -8,6 +8,7 @@ import { featuredEvent } from '@/data/featured-event'
 import { favouritesNotScheduled } from '@/data/past-favourites'
 import { getLinkedEvents } from '@/lib/event-pages'
 import type { Event } from '@/lib/types'
+import { withCountries } from '@/lib/whos-coming'
 import { isThisWeekend, monthName, sameMonth } from '@/lib/utils'
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ function choosePick(events: Event[]): Pick | null {
 }
 
 export default async function EventsPage() {
-  const events = await getLinkedEvents()
+  const events = await withCountries(await getLinkedEvents())
   const favourites = favouritesNotScheduled(events.map((e) => e.title))
   const first = events[0]?.date
   const thisMonth = events.filter((e) => sameMonth(e.date, first))

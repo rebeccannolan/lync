@@ -60,10 +60,13 @@ Starting content lives in `src/data/event-pages.ts`. A published **Event Page** 
 
 Under the Book area, for the next date: how many girls are going, the usual ages and the countries. Group facts only, never anything about one person.
 
-- Read from the Acuity bookings of that date (canceled ones left out), on the server, kept for 15 minutes. Only the finished facts are kept.
-- Uses the booking form questions "How old..." and "Where are you from?". If those words change, `src/lib/whos-coming.ts` and `src/lib/acuity-bookings.ts` need to know.
-- Fewer than 5 girls booked: "Be one of the first." Ages and countries each need 5 clear answers from 5 different girls.
+- Read from the Acuity bookings of all coming dates in one go (canceled ones left out), on the server, kept for 15 minutes. Only the finished facts are kept.
+- Uses the booking form questions "How old..." and "Where are you from?". If those words change, `src/lib/booking-answers.ts` needs to know.
+- "Going so far" from 5 bookings. A booking without answers (guests, creators) counts here, and nowhere else.
+- Ages from 5 clear answers, countries from 3, each from different girls. Up to 5 flags, most common first, never how many girls per country.
 - Ages are the middle of the group: about a fifth is left out on each side, and the range is never under 3 years.
+- What is still missing is said about past events instead, under a line: "Girls at our events are mostly 21 to 27". From this kind of event in the last 2 years with at least 10 answers, else all events of the last 6 months. Kept for a day. Not there in the first minutes after a deploy.
+- The cards on `/events` and the homepage show up to 4 small flags when the event has its own countries, never those of past events.
 - Hidden when Acuity can't be read. To switch it off, set `WHOS_COMING` to `off` in Vercel and redeploy.
 
 ## Clips on the cards

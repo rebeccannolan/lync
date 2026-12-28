@@ -2,6 +2,11 @@
 
 ## December 28, 2026
 
+### Session — Who's coming, sooner
+
+- Event pages show countries with round flags from 3 answers. What is still missing (ages, countries) is said about the girls at past events. Cards on `/events` and the homepage show up to 4 small flags. Rules and limits: `docs/event-pages.md`, tests in `tests/whos-coming.test.ts`.
+- The privacy page now also mentions the event lists and past events.
+
 ### Session — Calmer menu
 
 - Top menu: Events (a short list: this month, membership, request an event), Retreats (`lyncretreats.com`, new tab), Housing, Guides, Creators and "Book an event". The phone menu also has "Match with friends". About is only in the footer, which has three columns now.

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { EventTile } from '@/components/events/event-tile'
+import { CardFlags } from '@/components/events/flags'
 import { SpotsBadge } from '@/components/events/spots'
 import { JoinButton } from '@/components/ui/join-button'
 import { Kicker } from '@/components/ui/kicker'
@@ -158,6 +159,7 @@ function LeadCard({ event, pick }: { event: Event; pick: Pick }) {
         <p className="mt-3">
           <SpotsBadge event={event} />
         </p>
+        <CardFlags countries={event.countries} className="mt-3" />
         {event.schedulingUrl && (
           <a href={event.schedulingUrl} target="_blank" rel="noopener noreferrer" className={`${PILL_WHITE} mt-6`}>
             {event.price === 'Free' ? 'Book for free' : `Book for ${shortPrice(event.price)}`}

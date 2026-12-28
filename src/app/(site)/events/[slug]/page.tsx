@@ -123,7 +123,7 @@ export default async function EventPage({ params }: Props) {
   const next = nextDate(dates)
   const bookingUrl = next.schedulingUrl
   const soldOut = isSoldOut(next)
-  const groupFacts = await getWhosComing(next)
+  const whosComing = await getWhosComing(next, content.slug)
   const videos = (content.videos ?? []).filter(isPlayable)
   const testimonials = content.testimonials ?? []
   const photos = content.photos ?? []
@@ -286,8 +286,8 @@ export default async function EventPage({ params }: Props) {
           </section>
 
           {/* Not "Be one of the first" when it is full. */}
-          {groupFacts && !(soldOut && groupFacts.going === null) && (
-            <WhosComing facts={groupFacts} when={dates.length > 1 ? shortDay(next.date) : undefined} />
+          {whosComing && !(soldOut && whosComing.facts.going === null) && (
+            <WhosComing {...whosComing} when={dates.length > 1 ? shortDay(next.date) : undefined} />
           )}
 
           {videos.length > 0 && (

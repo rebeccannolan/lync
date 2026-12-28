@@ -1,13 +1,41 @@
-import Image from 'next/image'
+import type { ReactNode } from 'react'
 import { Cake, Heart, Users } from 'lucide-react'
-import { countriesText, type GroupFacts } from '@/lib/group-facts'
+import { Flags } from '@/components/events/flags'
+import { countriesText, type GroupFacts, type PastFacts } from '@/lib/group-facts'
 
-const ROW = 'flex items-center gap-3.5 font-semibold text-ink'
-const ICON = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lync-dark'
+const LIST = 'flex flex-col gap-3.5 md:flex-row md:flex-wrap md:gap-x-8'
 
-/** Group facts about the girls who booked. Never about one person. */
-export function WhosComing({ facts, when }: { facts: GroupFacts; when?: string }) {
+function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-3.5 font-semibold text-ink">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lync-dark" aria-hidden>
+        {icon}
+      </span>
+      <span className="leading-snug">{children}</span>
+    </li>
+  )
+}
+
+/** Flags, with the names under them on a phone and next to them on a computer. */
+function CountriesRow({ countries, says }: { countries: NonNullable<GroupFacts['countries']>; says: string }) {
+  return (
+    <li className="flex flex-col gap-2.5 font-semibold text-ink md:flex-row md:items-center md:gap-3.5">
+      <Flags codes={countries.codes} size={40} />
+      <span className="leading-snug">
+        {says} {countriesText(countries)}
+      </span>
+    </li>
+  )
+}
+
+/**
+ * Group facts about the girls who booked, never about one person. What we can't
+ * say yet about them, we say about the girls at our past events, under a line.
+ */
+export function WhosComing({ facts, past, when }: { facts: GroupFacts; past: PastFacts | null; when?: string }) {
   const { going, ages, countries } = facts
+  const pastAges = ages ? null : past?.ages
+  const pastCountries = countries ? null : past?.countries
 
   return (
     <section className="rounded-[22px] bg-lync-light p-6" aria-labelledby="whos-coming-heading">
@@ -16,48 +44,34 @@ export function WhosComing({ facts, when }: { facts: GroupFacts; when?: string }
       </h2>
       {when && <p className="mt-1.5 text-sm text-slate">{when}</p>}
 
-      {going ? (
-        <ul className="mt-4 flex flex-col gap-3.5 md:flex-row md:flex-wrap md:gap-x-8">
-          <li className={ROW}>
-            <span className={ICON}>
-              <Users size={19} />
-            </span>
-            {going} girls going so far
-          </li>
-          {ages && (
-            <li className={ROW}>
-              <span className={ICON}>
-                <Cake size={19} />
+      <ul className={`${LIST} mt-4`}>
+        {going ? (
+          <Row icon={<Users size={19} />}>{going} girls going so far</Row>
+        ) : (
+          <Row icon={<Heart size={18} fill="currentColor" />}>Be one of the first. Most girls come alone.</Row>
+        )}
+        {ages && (
+          <Row icon={<Cake size={19} />}>
+            Mostly {ages.from} to {ages.to}
+          </Row>
+        )}
+        {countries && <CountriesRow countries={countries} says={going ? 'from' : 'Girls going are from'} />}
+      </ul>
+
+      {(pastAges || pastCountries) && (
+        <ul className={`${LIST} mt-5 border-t border-lync-dark/15 pt-5`}>
+          {pastAges && (
+            <Row icon={<Cake size={19} />}>
+              Girls at our events are mostly{' '}
+              <span className="whitespace-nowrap">
+                {pastAges.from} to {pastAges.to}
               </span>
-              Mostly {ages.from} to {ages.to}
-            </li>
+            </Row>
           )}
-          {countries && (
-            <li className={ROW}>
-              <span className="flex shrink-0 -space-x-3.5">
-                {countries.codes.map((code) => (
-                  <Image
-                    key={code}
-                    src={`/brand/flags/${code.toLowerCase()}.svg`}
-                    alt=""
-                    width={40}
-                    height={40}
-                    unoptimized
-                    className="h-10 w-10 rounded-full bg-white ring-2 ring-white"
-                  />
-                ))}
-              </span>
-              <span className="leading-snug">from {countriesText(countries)}</span>
-            </li>
+          {pastCountries && (
+            <CountriesRow countries={pastCountries} says={pastAges ? 'They come from' : 'Girls at our events come from'} />
           )}
         </ul>
-      ) : (
-        <p className={`${ROW} mt-4`}>
-          <span className={ICON}>
-            <Heart size={18} fill="currentColor" />
-          </span>
-          <span className="leading-snug">Be one of the first. Most girls come alone.</span>
-        </p>
       )}
     </section>
   )

@@ -1,12 +1,12 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { savedMemberCountries } from '@/data/member-countries'
-import { acuityGet, asksHomeCountry, isoDate } from './acuity-bookings'
+import { acuityGet, eachBookingInPieces } from './acuity-bookings'
+import { asksHomeCountry, type AcuityBooking } from './booking-answers'
 import { matchCountry } from './country-match'
 
 const DAY = 86_400_000
 const FIRST_BOOKINGS = Date.UTC(2023, 0, 1)
-const PAGE_MAX = 500
 
 interface FormField {
   id: number
@@ -14,26 +14,6 @@ interface FormField {
 }
 interface AcuityForm {
   fields?: FormField[]
-}
-interface Booking {
-  email?: string
-  forms?: { values?: { fieldID: number; value: string | null }[] }[]
-}
-
-/** Acuity has no paging, so a full response means: split the dates and ask again. */
-async function eachBooking(from: number, to: number, visit: (b: Booking) => void): Promise<void> {
-  const bookings = await acuityGet<Booking[]>(
-    `/appointments?max=${PAGE_MAX}&direction=ASC&minDate=${isoDate(from)}&maxDate=${isoDate(to)}`
-  )
-  // Any round hundred may be a cap on Acuity's side, not the true total.
-  const full = bookings.length > 0 && bookings.length % 100 === 0
-  if (full && to > from) {
-    const middle = from + Math.floor((to - from) / DAY / 2) * DAY
-    await eachBooking(from, middle, visit)
-    await eachBooking(middle + DAY, to, visit)
-    return
-  }
-  bookings.forEach(visit)
 }
 
 /**
@@ -50,25 +30,16 @@ async function readCountryCodes(): Promise<string[]> {
   // One vote per person, however many events she has booked.
   const countryByPerson = new Map<string, string>()
   let anonymous = 0
-  const visit = (booking: Booking) => {
+  const visit = (booking: AcuityBooking) => {
     for (const { fieldID, value } of booking.forms?.flatMap((f) => f.values ?? []) ?? []) {
-      if (!fieldIds.has(fieldID) || !value?.trim()) continue
+      if (!fieldID || !fieldIds.has(fieldID) || !value?.trim()) continue
       const code = matchCountry(value)
       if (code) countryByPerson.set(booking.email?.trim().toLowerCase() || `#${anonymous++}`, code)
     }
   }
 
   const today = Math.floor(Date.now() / DAY) * DAY
-  const windows: [number, number][] = []
-  for (let from = FIRST_BOOKINGS; from <= today + 180 * DAY; from += 60 * DAY) {
-    windows.push([from, from + 59 * DAY])
-  }
-  // Four at a time keeps well clear of Acuity's request limits.
-  await Promise.all(
-    Array.from({ length: 4 }, async () => {
-      for (let w = windows.shift(); w; w = windows.shift()) await eachBooking(w[0], w[1], visit)
-    })
-  )
+  await eachBookingInPieces(FIRST_BOOKINGS, today + 180 * DAY, 4, visit)
 
   const totals = new Map<string, number>()
   for (const code of countryByPerson.values()) totals.set(code, (totals.get(code) ?? 0) + 1)

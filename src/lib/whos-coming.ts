@@ -1,71 +1,94 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { appointmentTypeId } from '@/data/event-types'
-import { acuityGet, asksHomeCountry, isoDate } from './acuity-bookings'
-import { normalize } from './country-match'
-import { groupFacts, type GroupFacts } from './group-facts'
+import { eachBooking, eachBookingInPieces } from './acuity-bookings'
+import { dateKey, factsByDate, pastByKind, pastFor, type AcuityBooking, type PastByKind } from './booking-answers'
+import { groupFacts, type GroupFacts, type PastFacts } from './group-facts'
+import { getSanityEventRules } from './sanity/event-pages'
 import type { Event } from './types'
 
 const DAY = 86_400_000
-const CACHE_SECONDS = 900
+const UPCOMING_DAYS = 365
+const PAST_DAYS = 730
 
-interface Booking {
-  id: number
-  email?: string
-  datetime: string
-  canceled?: boolean
-  forms?: { values?: { name?: string; value: string | null }[] }[]
-}
-
-const asksAge = (question: string) => /\bhow old\b/.test(normalize(question))
+const today = () => Math.floor(Date.now() / DAY) * DAY
+const reason = (error: unknown) => (error instanceof Error ? error.message : 'unknown error')
 
 /**
- * Reads the bookings of one event date and returns group facts only. Names,
+ * Reads the bookings of all coming dates and returns group facts only. Names,
  * emails and answers stay in this function's memory: not cached, not logged.
- * Acuity has no "number of spots" on a booking: each spot is its own booking.
  */
-async function readGroupFacts(typeId: string, startsAt: number): Promise<GroupFacts> {
-  // Acuity leaves canceled bookings out by default. A day on each side, because Acuity counts days in its own time zone.
-  const bookings = await acuityGet<Booking[]>(
-    `/appointments?max=500&appointmentTypeID=${typeId}` +
-      `&minDate=${isoDate(startsAt - DAY)}&maxDate=${isoDate(startsAt + DAY)}`,
-    8_000
-  )
-
-  const seen = new Set<number>()
-  const answers = bookings
-    .filter((b) => !b.canceled && new Date(b.datetime).getTime() === startsAt)
-    .filter((b) => !seen.has(b.id) && seen.add(b.id))
-    .map((b) => {
-      const values = b.forms?.flatMap((f) => f.values ?? []) ?? []
-      const answer = (asks: (question: string) => boolean) =>
-        values.find((v) => v.name && v.value?.trim() && asks(v.name))?.value
-      return {
-        person: b.email?.trim().toLowerCase() || `#${b.id}`,
-        age: answer(asksAge),
-        from: answer(asksHomeCountry),
-      }
-    })
-
-  const facts = groupFacts(answers)
-  // Which version of the block shows. No numbers and no answers.
-  const shows = !facts.going ? 'first' : facts.ages && facts.countries ? 'full' : 'part'
-  console.info(`[whos-coming] type ${typeId}, ${isoDate(startsAt)}: ${shows}`)
-  return facts
+async function readUpcoming(): Promise<Record<string, GroupFacts>> {
+  const bookings: AcuityBooking[] = []
+  // From a day back, because Acuity counts days in its own time zone.
+  await eachBooking(today() - DAY, today() + UPCOMING_DAYS * DAY, (b) => bookings.push(b))
+  return factsByDate(bookings)
 }
 
-const cachedGroupFacts = unstable_cache(readGroupFacts, ['whos-coming-v1'], {
-  revalidate: CACHE_SECONDS,
-})
+/** The same for the events of the last two years. */
+async function readPast(): Promise<PastByKind> {
+  const [rules, bookings] = await Promise.all([
+    getSanityEventRules(),
+    (async () => {
+      const list: AcuityBooking[] = []
+      await eachBookingInPieces(today() - PAST_DAYS * DAY, today(), 3, (b) => list.push(b))
+      return list
+    })(),
+  ])
+  return pastByKind(bookings, Date.now(), rules)
+}
+
+/** Several pages can ask at the same moment: one read is enough for all of them. */
+function shared<T>(read: () => Promise<T>): () => Promise<T> {
+  let running: Promise<T> | null = null
+  return () => (running ??= read().finally(() => { running = null }))
+}
+
+const cachedUpcoming = unstable_cache(shared(readUpcoming), ['whos-coming-v2'], { revalidate: 900 })
+const cachedPast = unstable_cache(shared(readPast), ['past-events-v1'], { revalidate: 86_400 })
+
+const switchedOff = () => process.env.WHOS_COMING?.trim() === 'off'
+
+function factsOf(event: Event, upcoming: Record<string, GroupFacts>): GroupFacts | null {
+  const typeId = appointmentTypeId(event.schedulingUrl)
+  return typeId ? (upcoming[dateKey(typeId, event.date.getTime())] ?? groupFacts([])) : null
+}
+
+async function getPast(slug: string): Promise<PastFacts | null> {
+  // Many pages are built side by side: together they would ask Acuity too much. The first refresh fills it in.
+  if (process.env.NEXT_PHASE === 'phase-production-build') return null
+  try {
+    return pastFor(await cachedPast(), slug)
+  } catch (error) {
+    console.error('[whos-coming] without past events:', reason(error))
+    return null
+  }
+}
 
 /** null hides the block: switched off with WHOS_COMING=off, or Acuity can't be read. */
-export async function getWhosComing(event: Event): Promise<GroupFacts | null> {
-  const typeId = appointmentTypeId(event.schedulingUrl)
-  if (process.env.WHOS_COMING?.trim() === 'off' || !typeId) return null
+export async function getWhosComing(
+  event: Event,
+  slug: string
+): Promise<{ facts: GroupFacts; past: PastFacts | null } | null> {
+  if (switchedOff()) return null
   try {
-    return await cachedGroupFacts(typeId, event.date.getTime())
+    const facts = factsOf(event, await cachedUpcoming())
+    if (!facts) return null
+    return { facts, past: facts.ages && facts.countries ? null : await getPast(slug) }
   } catch (error) {
-    console.error('[whos-coming] hidden:', error instanceof Error ? error.message : 'unknown error')
+    console.error('[whos-coming] hidden:', reason(error))
     return null
+  }
+}
+
+/** Adds the countries of the girls who booked, for the flags on the cards. */
+export async function withCountries(events: Event[]): Promise<Event[]> {
+  if (switchedOff() || events.length === 0) return events
+  try {
+    const upcoming = await cachedUpcoming()
+    return events.map((event) => ({ ...event, countries: factsOf(event, upcoming)?.countries?.codes }))
+  } catch (error) {
+    console.error('[whos-coming] no flags on the cards:', reason(error))
+    return events
   }
 }

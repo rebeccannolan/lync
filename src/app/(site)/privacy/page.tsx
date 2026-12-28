@@ -61,8 +61,9 @@ export default function PrivacyPage() {
         <p>
           <strong>Where you are from and your age.</strong> We use the answers to show which countries our
           community comes from. The website only shows a list of flags, never who chose which country.
-          On event pages we also show facts about the group that booked, such as how many girls are
-          going, their usual ages and their countries, but never names.
+          On our event pages and lists we also show facts about the group that booked, such as how many
+          girls are going, their usual ages and their countries, and the same about the girls at our
+          past events, but never names.
           Legal reason: our legitimate interest in showing what the community is like.
         </p>
         <p>

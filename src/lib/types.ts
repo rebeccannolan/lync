@@ -35,6 +35,8 @@ export type Event = {
   minutes?: number
   /** The event's own page on this site. */
   pageHref?: string
+  /** Country codes of the girls who booked, most common first. Only from 3 answers. */
+  countries?: string[]
 }
 
 export type Testimonial = {

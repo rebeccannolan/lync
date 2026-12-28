@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { EventClip } from '@/components/events/event-clip'
+import { CardFlags } from '@/components/events/flags'
 import { SoldOutSign } from '@/components/events/sold-out-sign'
 import { SpotsBadge } from '@/components/events/spots'
 import { clipFor } from '@/data/event-clips'
@@ -69,6 +70,7 @@ export function EventTile({
       </h3>
       <p className="text-[15px] text-slate">{shortPlace(event.where ?? event.location)}</p>
       {!soldOut && <p className="mt-0.5 text-[13px] text-slate">{LIMITED}</p>}
+      <CardFlags countries={event.countries} className="mt-2 text-slate" />
     </article>
   )
 }

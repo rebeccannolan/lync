@@ -9,6 +9,7 @@ import { Steps } from '@/components/ui/steps'
 import { getLinkedEvents } from '@/lib/event-pages'
 import { getMemberCountries } from '@/lib/member-countries'
 import { monthName } from '@/lib/utils'
+import { withCountries } from '@/lib/whos-coming'
 
 const STEPS = [
   { title: 'book a spot', text: 'small groups, girls only' },
@@ -19,7 +20,7 @@ const STEPS = [
 export default async function Home() {
   const [countries, events] = await Promise.all([
     getMemberCountries(),
-    getLinkedEvents(), // [] when Acuity can't be read: no event cards, and the popup stays closed
+    getLinkedEvents().then(withCountries), // [] when Acuity can't be read: no event cards, and the popup stays closed
   ])
   return (
     <>

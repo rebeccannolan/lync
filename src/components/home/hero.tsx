@@ -3,6 +3,7 @@ import { IntroVideo } from '@/components/home/intro-video'
 import { JoinButton } from '@/components/ui/join-button'
 import { PILL_LINE, PILL_WHITE, SHELL } from '@/components/ui/pill'
 import { heroCopy } from '@/data/hero'
+import { MATCH_LABEL } from '@/lib/constants'
 import { EVENT_RATING, MEMBER_COUNT, plus, roundedPlus } from '@/lib/community-stats'
 
 export function HeroSection({ countryCount, month }: { countryCount: number; month?: string }) {
@@ -25,7 +26,7 @@ export function HeroSection({ countryCount, month }: { countryCount: number; mon
               {month ? `See ${month} events` : 'See all events'}
             </Link>
             <Link href="/app" className={PILL_LINE}>
-              Get matched with friends
+              {MATCH_LABEL}
             </Link>
           </div>
           <JoinButton className="mt-2 -ml-2 min-h-11 cursor-pointer rounded-full px-2 text-[15px] font-semibold underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-white">

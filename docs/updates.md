@@ -2,6 +2,12 @@
 
 ## December 28, 2026
 
+### Session — Calmer menu
+
+- Top menu: Events (a short list: this month, membership, request an event), Retreats (`lyncretreats.com`, new tab), Housing, Guides, Creators and "Book an event". The phone menu also has "Match with friends". About is only in the footer, which has three columns now.
+- The green WhatsApp button is now a yellow "match with friends" button to `/app` (`src/components/layout/match-button.tsx`). Not on the member card, and hidden while a booking bar is at the bottom. On the page of an event it is only there on computers, on the left, so it never covers "Book my spot". The WhatsApp group is linked on the homepage and in the footer.
+- To change the words "Match with friends": `MATCH_LABEL` in `src/lib/constants.ts`.
+
 ### Session — Housing
 
 - The tab "Find an Apartment" is now "Housing". The address stays `/find-an-apartment`. New headline, a line under it, and a new page title. The line says "verified", not "safe": the partner checks photos, address and landlord papers from a distance, and does not mention visits.

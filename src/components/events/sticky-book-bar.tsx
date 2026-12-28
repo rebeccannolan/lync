@@ -20,7 +20,7 @@ export function StickyBookBar({ price, when, children }: StickyBookBarProps) {
     const root = document.documentElement
     const observer = new IntersectionObserver(([entry]) => {
       setVisible(!entry.isIntersecting)
-      // The WhatsApp button reads this to move out of the way (only where this bar shows).
+      // The yellow "match with friends" button reads this and goes away (only where this bar shows).
       const onPhone = window.matchMedia('(max-width: 1023px)').matches
       root.setAttribute('data-sticky-cta', !entry.isIntersecting && onPhone ? '1' : '0')
     })

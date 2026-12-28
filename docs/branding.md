@@ -24,7 +24,7 @@
 | White | White | `#FFFFFF` | Text on blue, card backgrounds |
 | Black | Black | `#000000` | Footer, body text |
 | Beige/Cream | Warm cream | ~`#F5F0E8` | About page background, warm sections |
-| WhatsApp Green | Brand green | `#25D366` | Floating WhatsApp button |
+| WhatsApp Green | Brand green | `#25D366` | Not used on the site now (was the floating button) |
 | Light Gray | Border/divider | `#E0E0E0` | Cards, separators |
 
 **Note:** The current palette is heavily blue-dominant. The warm yellows/golds mentioned in the research PDF are aspirational — the actual site leans bright blue with cream/beige accents.
@@ -92,7 +92,7 @@ Current site uses:
 
 ## WhatsApp Integration
 
-- Floating green button on all pages
+- Linked under the homepage buttons and in the footer (the floating button now leads to the friends app)
 - Phone: 13107411846
 - Pre-filled message: "Hi! I'm interested in joining a Lync event and would love to know more details 😊"
 

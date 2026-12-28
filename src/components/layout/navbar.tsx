@@ -6,9 +6,9 @@ import { usePathname } from 'next/navigation'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { Menu, X, ArrowRight, ChevronDown } from 'lucide-react'
 
-import { NavPanel, PhoneGroup, useNavMenu, type MenuId } from '@/components/layout/nav-menu'
+import { EventsPanel, PhoneEvents, useNavMenu } from '@/components/layout/nav-menu'
 import { NewTabHint, newTabProps } from '@/components/ui/new-tab'
-import { RETREATS_URL, SHOW_STUDY_ABROAD } from '@/lib/constants'
+import { MATCH_LABEL, RETREATS_URL, SHOW_STUDY_ABROAD } from '@/lib/constants'
 import { PAGE_SHELL } from '@/lib/page-shell'
 
 const ROW_H = 'min-h-[2.25rem] md:min-h-[2.5rem]'
@@ -19,11 +19,11 @@ const navShellTransition =
 
 /** Desktop nav links: same tap/hit padding in hero + scrolled so nothing "shrinks" on scroll */
 const DESKTOP_LINK_PAD =
-  'rounded-full px-1.5 py-1 xl:px-2 transition-[color,text-decoration-color] duration-150'
+  'rounded-full px-2.5 py-1.5 xl:px-3.5 transition-[color,text-decoration-color] duration-150'
 
 const HERO_PAGES = ['/', '/find-an-apartment', '/membership', '/booked', '/creators']
 
-export function Navbar({ eventDates }: { eventDates: string[] }) {
+export function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
   const barRef = useRef<HTMLDivElement>(null)
   const menu = useNavMenu(barRef)
@@ -46,23 +46,25 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
   /** Blue or photo hero behind nav — white logo/links until scroll */
   const isHeroNav = HERO_PAGES.includes(pathname)
   /** Use dark (black text, blue logo) on inner pages or when scrolled */
-  const dark = scrolled || !isHeroNav || menu.open !== null
+  const dark = scrolled || !isHeroNav || menu.open
   /** Retreat pages show the frosted bar from the start, so it reads over the photo hero */
   const isRetreatPage = pathname === '/retreats' || pathname.startsWith('/retreats/')
   /** Same for the page of a single event, and a creator's brief */
   const isEventPage = pathname.startsWith('/events/') || pathname.startsWith('/creators/')
   /** Show white container only after scrolling, except on retreat and event pages or with a menu open */
-  const showContainer = scrolled || menu.open !== null || isRetreatPage || isEventPage
+  const showContainer = scrolled || menu.open || isRetreatPage || isEventPage
 
-  const links: { href: string; label: string; menu?: MenuId }[] = [
-    { href: '/events', label: 'Events', menu: 'events' },
-    { href: '/guides', label: 'Guides', menu: 'guides' },
-    { href: '/find-an-apartment', label: 'Housing' },
+  const links = [
+    { href: '/events', label: 'Events' },
     { href: RETREATS_URL, label: 'Retreats' },
-    { href: '/app', label: 'Find friends' },
-    { href: '/about', label: 'About' },
+    { href: '/find-an-apartment', label: 'Housing' },
+    { href: '/guides', label: 'Guides' },
+    { href: '/creators', label: 'Creators' },
     ...(SHOW_STUDY_ABROAD ? [{ href: '/study-abroad', label: 'Study Abroad' }] : []),
   ]
+
+  /** The phone menu also has the friends app. On a computer the yellow button leads there. */
+  const phoneLinks = [links[0], { href: '/app', label: MATCH_LABEL }, ...links.slice(1)]
 
   return (
     <header className="fixed top-0 left-0 right-0 z-[100] pointer-events-none">
@@ -106,7 +108,8 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
                     linkClass = isActive ? 'text-white font-bold' : 'text-white'
                     heroHover = 'border border-transparent bg-transparent hover:border-border hover:bg-white hover:text-black hover:shadow-sm focus-visible:border-border focus-visible:bg-white focus-visible:text-black focus-visible:outline-none'
                   }
-                  if (link.menu && menu.open === link.menu) linkClass = 'text-lync-dark border border-transparent'
+                  const isEvents = link.href === '/events'
+                  if (isEvents && menu.open) linkClass = 'text-lync-dark border border-transparent'
                   const tab = (
                     <Link
                       key={link.href}
@@ -119,25 +122,23 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
                       <NewTabHint href={link.href} />
                     </Link>
                   )
-                  const id = link.menu
-                  if (!id) return tab
-                  const open = menu.open === id
+                  if (!isEvents) return tab
                   return (
-                    <div key={link.href} className="flex items-center" {...menu.group(id)}>
+                    <div key={link.href} className="relative flex items-center" {...menu.group}>
                       {tab}
                       <button
                         type="button"
-                        onClick={() => menu.toggle(id)}
-                        aria-expanded={open}
-                        aria-controls={`nav-${id}`}
-                        aria-label={`${link.label} menu`}
-                        className={`-ml-1 flex h-8 w-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-lync ${
-                          open ? 'text-lync-dark' : dark ? 'text-black' : 'text-white'
+                        onClick={menu.toggle}
+                        aria-expanded={menu.open}
+                        aria-controls="nav-events"
+                        aria-label="Events menu"
+                        className={`-ml-2 flex h-8 w-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-lync ${
+                          menu.open ? 'text-lync-dark' : dark ? 'text-black' : 'text-white'
                         }`}
                       >
-                        <ChevronDown size={15} strokeWidth={2.5} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+                        <ChevronDown size={15} strokeWidth={2.5} className={`transition-transform ${menu.open ? 'rotate-180' : ''}`} />
                       </button>
-                      {open && <NavPanel id={id} eventDates={eventDates} onNavigate={menu.close} />}
+                      {menu.open && <EventsPanel onNavigate={menu.close} />}
                     </div>
                   )
                 })}
@@ -184,15 +185,9 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
         {isOpen && (
           <div className={`${PAGE_SHELL} mt-2 lg:hidden`}>
             <div className="animate-scale-in max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-2xl border border-border bg-white p-5 shadow-2xl">
-              {links.map((link) =>
-                link.menu ? (
-                  <PhoneGroup
-                    key={link.href}
-                    id={link.menu}
-                    label={link.label}
-                    eventDates={eventDates}
-                    onNavigate={() => setIsOpen(false)}
-                  />
+              {phoneLinks.map((link) =>
+                link.href === '/events' ? (
+                  <PhoneEvents key={link.href} onNavigate={() => setIsOpen(false)} />
                 ) : (
                   <Link
                     key={link.href}
@@ -214,13 +209,6 @@ export function Navbar({ eventDates }: { eventDates: string[] }) {
                 onClick={() => setIsOpen(false)}
               >
                 Book an event <ArrowRight size={16} />
-              </Link>
-              <Link
-                href="/membership"
-                className="mt-2 block rounded-xl px-4 py-3 text-center text-sm font-semibold text-muted hover:bg-surface"
-                onClick={() => setIsOpen(false)}
-              >
-                Membership
               </Link>
             </div>
           </div>

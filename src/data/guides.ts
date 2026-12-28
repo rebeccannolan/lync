@@ -6,14 +6,12 @@ export const GUIDE_COVER = { width: 1080, height: 1350 }
 export interface Guide {
   /** Place on /guides: /guides#starter-pack */
   slug: string
-  /** For the menu. */
-  shortTitle: string
   /** Under the cover, with one short line. */
   cardTitle: string
   line: string
   title: string
   description: string
-  /** The cover, used on /guides, event pages and in the menu. To change it, replace the file. */
+  /** The cover, used on /guides and event pages. To change it, replace the file. */
   image: string
   price: string
   compareAt?: string
@@ -24,7 +22,6 @@ export interface Guide {
 export const guides: Guide[] = [
   {
     slug: 'starter-pack',
-    shortTitle: 'Madrid Starter Pack',
     cardTitle: 'Madrid Starter Pack',
     line: 'Land and get set up',
     title: 'The Ultimate Madrid Starter Pack',
@@ -43,7 +40,6 @@ export const guides: Guide[] = [
   },
   {
     slug: 'madrid-guide',
-    shortTitle: 'Ultimate Madrid Guide',
     cardTitle: 'The Ultimate Madrid Guide',
     line: 'Where the girls go',
     title: 'The Ultimate Madrid Guide',
@@ -62,7 +58,6 @@ export const guides: Guide[] = [
   },
   {
     slug: 'ie-application',
-    shortTitle: 'IE Application Guide',
     cardTitle: 'IE Application Guide',
     line: '115+ practice questions',
     title: 'IE University Application Guide',
@@ -81,7 +76,6 @@ export const guides: Guide[] = [
   },
   {
     slug: 'student-travel',
-    shortTitle: 'Student Travel Guide',
     cardTitle: 'Travel as a Student',
     line: 'The 5 part system',
     title: 'How to Travel the World as a Student',

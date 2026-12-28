@@ -44,7 +44,7 @@
 ## Retreat Components (src/components/retreats/)
 - `retreat-card.tsx` — standard card (used on listing grids)
 - `retreat-card-extended.tsx` — horizontal card (55/45 image/content, reversed prop)
-- `sticky-cta-bar.tsx` — fixed bottom bar with Book Now + Brochure, scroll-aware visibility, coordinates with WhatsApp FAB via `data-sticky-cta` attribute on `<html>`
+- `sticky-cta-bar.tsx` — fixed bottom bar with Book Now + Brochure, scroll-aware visibility, hides the yellow "match with friends" button via `data-sticky-cta` attribute on `<html>`
 
 ## Content Sources
 - Current site audit: `Projects/LYNC/site-audit/` (7 page screenshots)

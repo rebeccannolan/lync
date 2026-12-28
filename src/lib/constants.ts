@@ -3,6 +3,9 @@ export const SITE_URL = 'https://lyncevents.com'
 /** Rebecca's retreats have their own website. The /retreats pages here still work. */
 export const RETREATS_URL = 'https://www.lyncretreats.com/'
 
+/** The words for the friends app (/app): homepage button, phone menu and footer. The yellow button shows them in small letters. */
+export const MATCH_LABEL = 'Match with friends'
+
 /**
  * Study Abroad is hidden for now. Set to true to bring back the menu link, the
  * links on the /resources articles, the sitemap entry and Google. The page

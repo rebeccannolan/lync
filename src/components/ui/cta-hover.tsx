@@ -57,24 +57,6 @@ export function CtaHoverWrap({
   )
 }
 
-type MotionButtonProps = ComponentProps<typeof motion.button>
-
-export function CtaMotionButton({ style, disabled, ...props }: MotionButtonProps) {
-  const reduced = useReducedMotion()
-  const animate = !reduced && !disabled
-  return (
-    <motion.button
-      {...props}
-      disabled={disabled}
-      initial={false}
-      whileHover={animate ? hover : undefined}
-      whileTap={animate ? tap : undefined}
-      transition={transition}
-      style={{ transformOrigin: 'center', ...style }}
-    />
-  )
-}
-
 type MotionAProps = ComponentProps<typeof motion.a>
 
 export function CtaMotionA(props: MotionAProps) {

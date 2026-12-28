@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
-import { WHATSAPP_URL } from '@/lib/constants'
 
 const INPUT_CLASS =
   'w-full rounded-xl border border-border bg-white px-3 py-2.5 text-dark shadow-sm outline-none transition-all placeholder:text-muted/60 focus:border-lync focus:ring-2 focus:ring-lync/10 sm:py-3'
@@ -17,6 +16,7 @@ export function NewsletterSignup() {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<Status>('idle')
   const [error, setError] = useState('')
+  const [inviteUrl, setInviteUrl] = useState('')
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -27,14 +27,15 @@ export function NewsletterSignup() {
       const res = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name }),
+        body: JSON.stringify({ email, name, invite: true }),
       })
 
+      const body: { error?: string; inviteUrl?: string } = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const body: { error?: string } = await res.json().catch(() => ({}))
         throw new Error(body.error ?? 'Something went wrong. Please try again.')
       }
 
+      setInviteUrl(body.inviteUrl ?? '')
       setStatus('done')
     } catch (err) {
       setError(
@@ -60,7 +61,7 @@ export function NewsletterSignup() {
           say hi in the community group.
         </p>
         <a
-          href={WHATSAPP_URL}
+          href={inviteUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-6 py-3 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md"
@@ -124,7 +125,10 @@ export function NewsletterSignup() {
       </button>
 
       <p className="mt-3 text-center text-xs text-muted">
-        Madrid tips, free guides and upcoming events. Unsubscribe anytime.
+        Madrid tips, free guides and upcoming events. Unsubscribe anytime.{' '}
+        <a href="/privacy" target="_blank" className="underline underline-offset-2">
+          Privacy
+        </a>
       </p>
     </form>
   )

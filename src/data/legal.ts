@@ -1,0 +1,56 @@
+/**
+ * Facts for /privacy and /cookies that only the owner can confirm.
+ *
+ * null shows a yellow [TO FILL IN] mark on the page. While any value is null
+ * both pages also show a "draft" note and stay out of Google and the sitemap.
+ */
+const details = {
+  legalName: null,
+  taxNumber: null,
+  address: null,
+  /** Which other questions the Acuity booking form asks (diet, health, age...). */
+  otherBookingQuestions: null,
+  /** Company that hosts the membership database, and the country it is in. */
+  databaseHost: null,
+  minimumAge: null,
+  keepNewsletter: null,
+  keepBookings: null,
+  keepInvoices: null,
+  keepMemberScans: null,
+  keepPhotos: null,
+  /** Only shown once texts are switched on. */
+  keepTexts: null,
+} satisfies Record<string, string | null>
+
+export type LegalField = keyof typeof details
+export const legalDetails: Record<LegalField, string | null> = details
+
+export const LEGAL_LABELS: Record<LegalField, string> = {
+  legalName: 'legal name of the business or person behind LYNC',
+  taxNumber: 'tax number (NIF, NIE or CIF)',
+  address: 'postal address',
+  otherBookingQuestions: 'the other questions on the booking form',
+  databaseHost: 'database company and country',
+  minimumAge: 'minimum age',
+  keepNewsletter: 'how long after unsubscribing',
+  keepBookings: 'how long',
+  keepInvoices: 'number of years, ask your accountant',
+  keepMemberScans: 'how long',
+  keepPhotos: 'how long',
+  keepTexts: 'how long',
+}
+
+/** Already public on the retreat pages and in the booking terms. */
+export const LEGAL_CONTACT_EMAIL = 'lynccommunity@gmail.com'
+export const LEGAL_UPDATED = '27 December 2026'
+
+/**
+ * Sections for features that are built but not live yet. Each follows the same
+ * setting that switches the feature on, so page and feature go live together.
+ */
+export const metaPixelOn = Boolean(process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim())
+export const textsOn = process.env.MESSAGING_ENABLED?.trim() === 'on'
+
+export const legalIsDraft = Object.entries(legalDetails).some(
+  ([field, value]) => value === null && (field !== 'keepTexts' || textsOn),
+)

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/constants'
+import { legalIsDraft } from '@/data/legal'
 import { resources } from '@/data/study-abroad'
 import { getRetreatSlugs, getAllBlogs } from '@/lib/sanity/fetchers'
 
@@ -14,6 +15,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/retreats`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/guides`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/accommodations`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
+    ...(legalIsDraft
+      ? []
+      : ['privacy', 'cookies'].map((page) => ({ url: `${SITE_URL}/${page}`, priority: 0.2 }))),
   ]
 
   const blogPosts = await getAllBlogs()

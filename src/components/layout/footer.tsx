@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { CtaMotionA } from '@/components/ui/cta-hover'
+import { CtaMotionButton } from '@/components/ui/cta-hover'
 import { MessageCircle } from 'lucide-react'
-import { WHATSAPP_URL } from '@/lib/constants'
+import { openJoinSheet } from '@/lib/open-join'
 
 function WhatsAppFab() {
   const [lifted, setLifted] = useState(false)
@@ -22,17 +22,17 @@ function WhatsAppFab() {
   }, [])
 
   return (
-    <CtaMotionA
+    <CtaMotionButton
       data-whatsapp-fab
-      href={WHATSAPP_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="fixed right-6 z-40 rounded-full bg-[#25D366] p-3.5 text-white shadow-lg transition-all duration-300 hover:shadow-xl"
+      type="button"
+      onClick={openJoinSheet}
+      aria-haspopup="dialog"
+      className="fixed right-6 z-40 cursor-pointer rounded-full bg-[#25D366] p-3.5 text-white shadow-lg transition-all duration-300 hover:shadow-xl"
       style={{ bottom: lifted ? 76 : 24 }}
-      aria-label="WhatsApp"
+      aria-label="Join the WhatsApp group"
     >
       <MessageCircle size={22} />
-    </CtaMotionA>
+    </CtaMotionButton>
   )
 }
 
@@ -112,8 +112,8 @@ export function Footer() {
           <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/35 md:flex-row">
             <p>&copy; 2026 LYNC Events. All rights reserved.</p>
             <div className="flex items-center gap-5">
-              <a href="#" className="transition-colors hover:text-white/55">Privacy</a>
-              <a href="#" className="transition-colors hover:text-white/55">Cookies</a>
+              <Link href="/privacy" className="text-white/80 transition-colors hover:text-white">Privacy</Link>
+              <Link href="/cookies" className="text-white/80 transition-colors hover:text-white">Cookies</Link>
               <span className="mx-1 hidden h-3 w-px bg-white/15 md:block" />
               <div className="flex items-center gap-3">
                 <a href="https://www.instagram.com/lyncevents/" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white/55" aria-label="Instagram">

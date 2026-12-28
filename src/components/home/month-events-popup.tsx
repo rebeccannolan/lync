@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, X } from 'lucide-react'
-import { OPEN_JOIN_EVENT } from '@/components/home/whatsapp-join'
 import { featuredEvent } from '@/data/featured-event'
+import { openJoinSheet } from '@/lib/open-join'
 
 const SEEN_KEY = 'lync-month-popup-seen-at'
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
@@ -232,7 +232,7 @@ export function MonthEventsPopup({ events }: { events: PopupEvent[] }) {
           type="button"
           onClick={() => {
             close()
-            window.dispatchEvent(new Event(OPEN_JOIN_EVENT))
+            openJoinSheet()
           }}
           className="min-h-11 cursor-pointer text-muted underline-offset-2 hover:text-dark hover:underline"
         >

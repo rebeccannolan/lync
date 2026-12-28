@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { RollingNumber } from '@/components/ui/rolling-number'
-import { FRIENDSHIPS_CREATED, SHOW_FRIENDSHIPS_FACT, plus } from '@/lib/community-stats'
+import { plus, roundedPlus } from '@/lib/community-stats'
 
 const FIRST_FACT_MS = 4200 // long enough for the number to finish rolling
 const FACT_MS = 3000
@@ -21,12 +21,8 @@ export function HeroProof({
   const [paused, setPaused] = useState(false)
 
   const facts = [
-    { number: plus(memberCount), text: 'women connected worldwide' },
-    // Rounded down to the ten: 84 -> "80+"
-    { before: 'girls from', number: plus(Math.floor(countryCount / 10) * 10), text: 'countries' },
-    ...(SHOW_FRIENDSHIPS_FACT
-      ? [{ number: plus(FRIENDSHIPS_CREATED), text: 'friendships created' }]
-      : []),
+    { number: plus(memberCount), text: 'women in our community' },
+    { before: 'girls from', number: roundedPlus(countryCount), text: 'countries' },
   ]
   const active = turn % facts.length
 

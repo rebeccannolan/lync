@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { WHATSAPP_URL } from '@/lib/constants'
+import { WHATSAPP_URL } from '@/lib/whatsapp'
 
 const MAILERLITE_API = 'https://connect.mailerlite.com/api'
 
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
     )
   }
 
-  // The hero sheet asks for the WhatsApp invite, handed out only after a signup.
+  // The WhatsApp invite is handed out only here, after a signup that asks for it.
   return NextResponse.json({
     ok: true,
     ...(body.invite === true ? { inviteUrl: WHATSAPP_URL } : {}),

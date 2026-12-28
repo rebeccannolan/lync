@@ -6,7 +6,7 @@ import { CalendarDays } from 'lucide-react'
 import { motion } from 'motion/react'
 import SpotlightCard from '@/components/ui/spotlight-card'
 import { HeroProof } from '@/components/home/hero-proof'
-import { WhatsAppJoin } from '@/components/home/whatsapp-join'
+import { HeroJoinButton } from '@/components/home/hero-join-button'
 
 import { heroCopy } from '@/data/hero'
 import { PAGE_SHELL } from '@/lib/page-shell'
@@ -58,7 +58,7 @@ export function HeroSection({
                 {heroCopy.titleTop}
               </motion.span>
               <motion.span className="block" {...fadeUp(0.25)}>
-                {heroCopy.titleBottom} <span className="italic">{heroCopy.titleAccent}</span>
+                <span className="italic">{heroCopy.titleAccent}</span>
               </motion.span>
             </h1>
 
@@ -79,18 +79,17 @@ export function HeroSection({
             </motion.div>
 
             <motion.p
-              className="mt-6 max-w-xl text-base font-medium leading-relaxed text-white sm:text-xl md:mt-6"
+              className="mt-6 max-w-xl text-balance text-base font-medium leading-relaxed text-white sm:text-xl md:mt-6"
               {...fadeUp(0.45)}
             >
-              <span className="md:hidden">{heroCopy.linePhone}</span>
-              <span className="hidden md:inline">{heroCopy.lineDesktop}</span>
+              {heroCopy.line}
             </motion.p>
 
             <motion.div
               className="mt-7 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-4 md:mt-8 md:justify-start"
               {...fadeUp(0.6)}
             >
-              <WhatsAppJoin />
+              <HeroJoinButton />
               <SpotlightCard
                 className="rounded-full"
                 spotlightColor="rgba(255,255,255,0.15)"

@@ -29,7 +29,7 @@ export default async function Home() {
         <FlagStrip countries={countries} />
       </HeroSection>
       <BrandStripMarquee />
-      <TrustBento memberCount={MEMBER_COUNT} />
+      <TrustBento memberCount={MEMBER_COUNT} countryCount={countries.length} />
       <ThisMonth />
       <WhyLync />
       <NewsletterSection />

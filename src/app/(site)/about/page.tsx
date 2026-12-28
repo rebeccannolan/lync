@@ -13,8 +13,8 @@ interface Photo {
 
 /** The photo next to the title. To change it, edit only this. */
 const TITLE_PHOTO: Photo = {
-  src: '/brand/about-rebecca.webp',
-  alt: 'Rebecca Nolan, founder of Lync',
+  src: '/brand/about-rebecca-final.webp',
+  alt: 'Rebecca Nolan, founder of Lync, smiling with flowers',
 }
 
 const THREE_PHOTOS: Photo[] = [

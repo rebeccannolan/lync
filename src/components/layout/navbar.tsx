@@ -36,7 +36,7 @@ export function Navbar() {
   /** Full-bleed hero behind nav — white logo/links until scroll */
   const isHeroNav =
     pathname === '/' ||
-    pathname === '/accommodations' ||
+    pathname === '/find-an-apartment' ||
     pathname === '/membership' ||
     pathname === '/events'
   /** Use dark (black text, blue logo) on inner pages or when scrolled */
@@ -52,7 +52,7 @@ export function Navbar() {
     { href: '/retreats', label: 'Retreats' },
     { href: '/study-abroad', label: 'Study Abroad' },
     { href: '/guides', label: 'Guides' },
-    { href: '/accommodations', label: 'Accommodations' },
+    { href: '/find-an-apartment', label: 'Find an Apartment' },
     { href: '/membership', label: 'Membership' },
   ]
 

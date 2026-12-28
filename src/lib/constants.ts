@@ -1,6 +1,11 @@
 export const SITE_URL = 'https://lyncevents.com'
 
-/** WhatsApp destination for every CTA on the site: the community group
- *  invite, not a personal number. Both the footer button and the quiz
- *  results button read from here. */
-export const WHATSAPP_URL = 'https://chat.whatsapp.com/DoAhMzTU65yE7tk09alMbw'
+/** Rebecca's retreats have their own website. The /retreats pages here still work. */
+export const RETREATS_URL = 'https://www.lyncretreats.com/'
+
+/**
+ * Study Abroad is hidden for now. Set to true to bring back the menu link, the
+ * links on the /resources articles, the sitemap entry and Google. The page
+ * itself always opens at /study-abroad.
+ */
+export const SHOW_STUDY_ABROAD: boolean = false

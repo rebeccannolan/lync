@@ -1,5 +1,62 @@
 # LYNC — Updates
 
+## December 28, 2026
+
+### Session — Four pieces live together (`release-4`)
+
+- New menu, neighbourhood next to the pin, new About page and the app at `/app` went live in one release. The app is not linked from the site and is noindex.
+- The coffee crawl reads "Coffee & Pastry Crawl" on every card: `cardTitle` in `src/data/event-types.ts`. Acuity keeps its own title.
+- Beauty Glow Up shows "Malasaña, Madrid" (`where` in `src/data/event-pages.ts`). The app shows the same place as the site.
+- `/about`: the title photo is Rebecca (`public/brand/about-rebecca.webp`); the big group photo moved to the photo group at the end.
+- The Guides menu says "Madrid Starter Pack", the same guide members get. `/membership` is in the sitemap.
+- New covers for all four guides (`public/brand/GUIDES/cover-*.webp`), shown whole at 2:3 on `/guides` and in the menu. The old files are kept. The IE photo is CC0 (Wikimedia Commons, Zarateman); no credit needed.
+
+### Session — New menu
+
+- Tabs: Events and Guides (each opens a menu with photos), Find an Apartment, Retreats, About. The button is "Book an event" (`/events`) instead of "Get Started" (`/quiz`); `/quiz` stays linked in the footer and in the sign-up sections.
+- What is in the menus: `src/components/layout/nav-menu.tsx`. The number of events is counted from Acuity. Guide covers, names and prices come from `src/data/guides.ts`; replace a cover there and it changes on `/guides` and in the menu.
+- Membership left the tabs. It is in the footer, at the bottom of the phone menu, and as one line in both menus. Those lines only use perks from the membership page. There is no "15% off events" anywhere, because no such member discount was found on the membership page, in the welcome email or in Acuity.
+
+### Session — Neighbourhood next to the pin
+
+- Event names no longer show "(Malasaña)"; the neighbourhood is next to the pin on event pages and cards. See `docs/event-pages.md`.
+
+### Session — New About page
+
+- `/about` is now Rebecca's story as a personal letter with photos from events, ending in three cards. To change the photo next to the title, edit `TITLE_PHOTO` at the top of `src/app/(site)/about/page.tsx`.
+- `about-founders.webp` is no longer used but kept.
+
+### Session — Retreats link and Study Abroad
+
+- "Retreats" in the menu and footer opens https://www.lyncretreats.com/ in the same tab. The `/retreats` pages here still work.
+- Study Abroad is hidden: no links, not in the sitemap, noindex. The page still opens at `/study-abroad`. To bring it back, set `SHOW_STUDY_ABROAD` to `true` in `src/lib/constants.ts`.
+
+### Session — Shorter event header on computers
+
+- From 768 px the event header is much shorter and shows photos next to the video; Who's coming moved under What it's like. Phones are unchanged. See `docs/event-pages.md`.
+
+### Session — One branch for launch
+
+- `launch` joins site-menu, country-flags and event-pages.
+- Homepage event buttons and the monthly popup open pages on this site instead of doing nothing or going to Acuity.
+- Full menu from 1024 px; below that the menu button.
+- Event labels match whole words ("Spain" no longer counts as "spa").
+- On preview deployments no form saves anything.
+- Five clips from Rebecca's own TikToks on the vision board and beauty pages, without sound, each with a link to the original.
+- "Who's coming" on event pages: group facts from the bookings. See `docs/event-pages.md`.
+- No blog for now: `/blog` goes to `/events` (temporary) and left the sitemap. The posts stay in Sanity.
+- Privacy page: company details, booking questions and database host filled in. Complete since December 28; no lawyer has checked the text. Nothing deletes card scans after 1 year yet.
+
+## December 27, 2026
+
+### Session — A page for every event
+
+- New `/events/[slug]` pages; event cards and the popup open them instead of Acuity. See `docs/event-pages.md`.
+- A page is only there while its event is bookable in Acuity; otherwise its address goes to `/events`.
+- New section on `/events`: "Want one of these back?", saved in MailerLite (needs the text field "event wish").
+- New Sanity types: Event Page, Event Video, Testimonial.
+- Event times now always show in Madrid time (they were showing one hour early in winter).
+
 ## April 8, 2026
 
 ### Session — Retreat page enhancements + mobile polish

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { motion } from 'motion/react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
+import { SHOW_STUDY_ABROAD } from '@/lib/constants'
 import type { ResourceItem } from '@/data/study-abroad'
 
 const fadeUp = (delay: number) => ({
@@ -33,13 +34,15 @@ export function ResourceArticle({
       <article className="mx-auto max-w-3xl px-5 sm:px-8">
         {/* Back + meta row */}
         <motion.div className="mb-4 flex items-center justify-between" {...fadeUp(0)}>
-          <Link
-            href="/study-abroad"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-dark"
-          >
-            <ArrowLeft size={14} /> All Resources
-          </Link>
-          <div className="flex items-center gap-2.5">
+          {SHOW_STUDY_ABROAD && (
+            <Link
+              href="/study-abroad"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-dark"
+            >
+              <ArrowLeft size={14} /> All Resources
+            </Link>
+          )}
+          <div className="ml-auto flex items-center gap-2.5">
             <span className="text-2xl">{resource.emoji}</span>
             <time className="text-xs font-medium text-muted" dateTime={resource.date}>
               {formatResourceDate(resource.date)}
@@ -92,22 +95,24 @@ export function ResourceArticle({
         </div>
 
         {/* CTA */}
-        <ScrollReveal>
-          <div className="mt-8 rounded-2xl border border-border bg-white p-5 text-center shadow-sm sm:p-6 md:mt-10">
-            <h3 className="font-display text-lg font-semibold uppercase text-dark sm:text-xl">
-              Need Help?
-            </h3>
-            <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted">
-              Book a free consultation and we&apos;ll guide you through the process step by step.
-            </p>
-            <Link
-              href="/study-abroad"
-              className="mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:shadow-md"
-            >
-              Book a Free Consultation <ArrowRight size={15} />
-            </Link>
-          </div>
-        </ScrollReveal>
+        {SHOW_STUDY_ABROAD && (
+          <ScrollReveal>
+            <div className="mt-8 rounded-2xl border border-border bg-white p-5 text-center shadow-sm sm:p-6 md:mt-10">
+              <h3 className="font-display text-lg font-semibold uppercase text-dark sm:text-xl">
+                Need Help?
+              </h3>
+              <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted">
+                Book a free consultation and we&apos;ll guide you through the process step by step.
+              </p>
+              <Link
+                href="/study-abroad"
+                className="mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:shadow-md"
+              >
+                Book a Free Consultation <ArrowRight size={15} />
+              </Link>
+            </div>
+          </ScrollReveal>
+        )}
       </article>
 
       {/* Related resources */}

@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { CalendarDays, MapPin } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { AppMessage } from '@/components/app/app-event-list'
+import { RETREATS_URL } from '@/lib/constants'
 import { getAllRetreats } from '@/lib/sanity/fetchers'
 
 export const metadata: Metadata = { title: 'Retreats' }
@@ -20,8 +21,13 @@ export default async function AppRetreatsPage() {
           <ul className="grid gap-5 sm:grid-cols-2">
             {retreats.map((retreat, i) => (
               <li key={retreat.id}>
-                {/* Full page load: the retreat page lives on the regular site. */}
-                <a href={`/retreats/${retreat.slug}`} className="flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-sm">
+                {/* Same address on the retreats website, where the site menu goes too. */}
+                <a
+                  href={`${RETREATS_URL}retreats/${retreat.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-sm"
+                >
                   <div className="relative aspect-[3/2] bg-lync-light">
                     {retreat.images.card && (
                       <Image

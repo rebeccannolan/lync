@@ -25,7 +25,7 @@ export function BackToApp() {
     // offline support, which regular site pages don't use.
     <a
       href="/app"
-      className="fixed bottom-6 left-5 z-40 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-3 text-sm font-semibold text-lync-dark shadow-lg in-data-[sticky-cta=1]:bottom-[76px]"
+      className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-5 z-40 inline-flex items-center gap-1.5 rounded-full border border-border bg-white px-4 py-3 text-sm font-semibold text-lync-dark shadow-lg in-data-[sticky-cta=1]:bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"
     >
       <ArrowLeft size={16} aria-hidden /> Events
     </a>

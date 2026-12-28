@@ -1,9 +1,11 @@
 import type { Metadata } from 'next'
 import { HighlightStroke } from '@/components/ui/highlight-stroke'
 import { StudyAbroadTabs, RotatingEmoji } from '@/components/study-abroad/study-abroad-tabs'
+import { SHOW_STUDY_ABROAD } from '@/lib/constants'
 
 export const metadata: Metadata = {
   title: 'Study Abroad in Madrid',
+  robots: SHOW_STUDY_ABROAD ? undefined : { index: false },
   description:
     'Expert guidance for studying abroad in Madrid. University selection, visa support, on-ground integration, and free resources for international students.',
   openGraph: {

@@ -20,6 +20,8 @@ export type Event = {
   title: string
   date: Date
   location: string
+  /** For the pin: "Malasaña, Madrid". */
+  where?: string
   category: 'Wellness' | 'Social' | 'Adventure' | 'Creative' | 'Nightlife'
   spotsLeft: number
   image: string
@@ -27,6 +29,8 @@ export type Event = {
   description: string
   highlights?: string[]
   schedulingUrl?: string
+  /** The event's own page on this site. */
+  pageHref?: string
 }
 
 export type Testimonial = {

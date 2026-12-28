@@ -2,9 +2,12 @@
 
 import { useSyncExternalStore } from 'react'
 import Image from 'next/image'
-import { CalendarHeart, Clock, MapPin, MessageCircle } from 'lucide-react'
+import { CalendarHeart, Clock, MapPin, Ticket } from 'lucide-react'
 import type { AppEvent } from '@/lib/app-events'
-import { WHATSAPP_URL } from '@/lib/constants'
+import { cn } from '@/lib/utils'
+import { JoinButton } from './join-button'
+
+const BUTTON = 'flex-1 rounded-full px-3 py-3 text-center text-[15px] font-semibold transition-transform active:scale-95'
 
 const MINUTE = 60_000
 
@@ -31,7 +34,7 @@ export function AppEventList({ events }: { events: AppEvent[] }) {
   return (
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {upcoming.map((event, i) => (
-        <li key={event.id} className="flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm">
+        <li key={event.id} className="relative flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm">
           <div className="relative aspect-[3/2] bg-lync-light">
             <Image
               src={event.image}
@@ -51,25 +54,45 @@ export function AppEventList({ events }: { events: AppEvent[] }) {
             </span>
           </div>
           <div className="flex flex-1 flex-col p-5">
-            <h2 className="line-clamp-3 font-display text-xl leading-tight font-semibold uppercase">{event.title}</h2>
+            <h2 className="line-clamp-3 font-display text-xl leading-tight font-semibold uppercase">
+              {event.detailsHref ? (
+                // The whole card opens the event. A full page load, because
+                // that page is part of the regular site.
+                <a href={event.detailsHref} className="after:absolute after:inset-0">
+                  {event.title}
+                </a>
+              ) : (
+                event.title
+              )}
+            </h2>
             <p className="mt-3 flex items-center gap-2 text-sm text-dark/75">
               <Clock size={16} aria-hidden className="shrink-0 text-lync" /> {event.when}
             </p>
             <p className="mt-1.5 flex items-center gap-2 text-sm text-dark/75">
               <MapPin size={16} aria-hidden className="shrink-0 text-lync" /> {event.location}
             </p>
-            <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-              <span className="text-sm font-medium text-dark/75">
-                {event.spotsLeft} {event.spotsLeft === 1 ? 'spot' : 'spots'} left
-              </span>
-              {event.link && (
-                <a
-                  href={event.link.href}
-                  {...(event.link.external && { target: '_blank', rel: 'noopener noreferrer' })}
-                  aria-label={`${event.link.label} ${event.title}`}
-                  className="rounded-full bg-lync-dark px-8 py-3 text-base font-semibold text-white transition-transform active:scale-95"
+            <p className="mt-1.5 flex items-center gap-2 text-sm text-dark/75">
+              <Ticket size={16} aria-hidden className="shrink-0 text-lync" /> {event.spotsLeft}{' '}
+              {event.spotsLeft === 1 ? 'spot' : 'spots'} left
+            </p>
+            <div className="mt-auto flex gap-2.5 pt-5">
+              {event.detailsHref && (
+                <span
+                  aria-hidden
+                  className={cn(BUTTON, event.bookHref ? 'bg-lync-light text-lync-dark' : 'bg-lync-dark text-white')}
                 >
-                  {event.link.label}
+                  See the event
+                </span>
+              )}
+              {event.bookHref && (
+                <a
+                  href={event.bookHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Book ${event.title}`}
+                  className={cn(BUTTON, 'relative z-10 bg-lync-dark text-white')}
+                >
+                  Book
                 </a>
               )}
             </div>
@@ -86,14 +109,7 @@ export function AppMessage({ title, text }: { title: string; text: string }) {
       <CalendarHeart size={44} aria-hidden className="mx-auto mb-4 text-lync" />
       <h2 className="font-display text-2xl font-semibold uppercase">{title}</h2>
       <p className="mt-2 mb-6 text-[15px] leading-relaxed text-dark/75">{text}</p>
-      <a
-        href={WHATSAPP_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 rounded-full bg-lync-dark px-6 py-3 font-semibold text-white"
-      >
-        <MessageCircle size={18} aria-hidden /> Join the WhatsApp group
-      </a>
+      <JoinButton />
     </div>
   )
 }

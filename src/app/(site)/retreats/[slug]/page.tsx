@@ -15,6 +15,7 @@ import SpotlightCard from '@/components/ui/spotlight-card'
 import { CtaMotionA, CtaMotionLink } from '@/components/ui/cta-hover'
 import { EventCard } from '@/components/events/event-card'
 import { getUpcomingRetreats } from '@/lib/acuity'
+import { withPageLinks } from '@/lib/event-pages'
 import { StickyCTABar } from '@/components/retreats/sticky-cta-bar'
 import { getRetreatBySlug, getRetreatSlugs } from '@/lib/sanity/fetchers'
 import { ImageSlideshow } from '@/components/retreats/image-slideshow'
@@ -63,7 +64,10 @@ export default async function RetreatDetailPage({ params }: Props) {
   const retreat = await getRetreatBySlug(slug)
   if (!retreat) notFound()
 
-  const retreatEvents = await getUpcomingRetreats()
+  // Other retreats only: a card for this page would just link back here.
+  const retreatEvents = (await withPageLinks(await getUpcomingRetreats())).filter(
+    (e) => e.pageHref !== `/retreats/${slug}`
+  )
 
   // Adaptive helpers
   const introParagraphs = retreat.introText

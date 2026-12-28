@@ -3,16 +3,16 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { CalendarHeart, Menu, MessageCircle, Palmtree, UsersRound } from 'lucide-react'
-import { WHATSAPP_URL } from '@/lib/constants'
 import { TAB } from '@/lib/friends/words'
+import { openJoinSheet } from '@/lib/open-join'
 import { cn } from '@/lib/utils'
 
 // Items share the width evenly.
 const items = [
   { href: '/app', label: 'Events', icon: CalendarHeart },
-  { href: '/app/retreats', label: 'Retreats', icon: Palmtree },
+  { href: '/app/retreats', label: 'Retreats', icon: Palmtree, UsersRound },
   { href: '/app/friends', label: TAB, icon: UsersRound },
-  { href: WHATSAPP_URL, label: 'WhatsApp', icon: MessageCircle, external: true },
+  { href: '#whatsapp', label: 'WhatsApp', icon: MessageCircle, opensJoin: true },
   { href: '/app/more', label: 'More', icon: Menu, alsoOn: '/app/install' },
 ]
 
@@ -27,13 +27,20 @@ export function AppNav({ friends }: { friends: boolean }) {
       aria-label="App"
       className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto grid max-w-md auto-cols-fr grid-flow-col gap-1 rounded-3xl border border-border bg-white p-1.5 shadow-lg"
     >
-      {items.filter((item) => friends || item.href !== '/app/friends').map(({ href, label, icon: Icon, external, alsoOn }) => {
-        if (external) {
+      {items.filter((item) => friends || item.href !== '/app/friends').map(({ href, label, icon: Icon, opensJoin, alsoOn }) => {
+        if (opensJoin) {
           return (
-            <a key={href} href={href} target="_blank" rel="noopener noreferrer" className={cn(itemClass, 'text-dark/65')}>
+            // Email first, then the invite, same as everywhere on the site.
+            <button
+              key={href}
+              type="button"
+              onClick={openJoinSheet}
+              aria-haspopup="dialog"
+              className={cn(itemClass, 'cursor-pointer text-dark/65')}
+            >
               <Icon size={22} aria-hidden className="text-[#25D366]" />
               {label}
-            </a>
+            </button>
           )
         }
         const active = pathname === href || pathname === alsoOn || (href !== '/app' && pathname.startsWith(`${href}/`))

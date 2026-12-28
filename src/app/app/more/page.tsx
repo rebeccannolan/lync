@@ -2,16 +2,16 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronRight, Smartphone } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
+import { SHOW_STUDY_ABROAD } from '@/lib/constants'
 
 export const metadata: Metadata = { title: 'More' }
 
 const pages = [
   { href: '/membership', label: 'Membership' },
   { href: '/guides', label: 'Guides' },
-  { href: '/study-abroad', label: 'Study abroad' },
-  { href: '/accommodations', label: 'Accommodations' },
-  { href: '/blog', label: 'Blog' },
-  { href: '/about', label: 'About us' },
+  ...(SHOW_STUDY_ABROAD ? [{ href: '/study-abroad', label: 'Study Abroad' }] : []),
+  { href: '/find-an-apartment', label: 'Find an Apartment' },
+  { href: '/about', label: 'About' },
   { href: '/', label: 'Full website' },
 ]
 const socials = [
@@ -48,6 +48,10 @@ export default function AppMorePage() {
             </li>
           ))}
         </ul>
+        <p className="flex justify-center gap-6 text-sm text-dark/75">
+          <a href="/privacy" className="py-2 underline underline-offset-2">Privacy</a>
+          <a href="/cookies" className="py-2 underline underline-offset-2">Cookies</a>
+        </p>
       </main>
     </>
   )

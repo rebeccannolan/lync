@@ -1,8 +1,9 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { motion } from 'motion/react'
-import { CtaMotionButton } from '@/components/ui/cta-hover'
+import { CtaMotionLink } from '@/components/ui/cta-hover'
 import { ScrollReveal } from '@/components/ui/scroll-reveal'
 import { HighlightStroke } from '@/components/ui/highlight-stroke'
 import { PAGE_SHELL } from '@/lib/page-shell'
@@ -155,12 +156,12 @@ function EventRow({
           <p className="mt-3 text-base leading-relaxed text-muted">
             {event.description}
           </p>
-          <button
-            type="button"
-            className="mt-6 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-7 py-3 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md"
+          <Link
+            href="/events"
+            className="mt-6 inline-block rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-7 py-3 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md"
           >
             {event.cta}
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -176,12 +177,12 @@ function EventRow({
           <p className="mt-4 max-w-md text-base leading-relaxed text-muted lg:text-lg">
             {event.description}
           </p>
-          <CtaMotionButton
-            type="button"
-            className="mt-8 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-8 py-3.5 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md"
+          <CtaMotionLink
+            href="/events"
+            className="mt-8 inline-block rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-8 py-3.5 text-sm font-semibold text-white shadow-sm transition-shadow hover:shadow-md"
           >
             {event.cta}
-          </CtaMotionButton>
+          </CtaMotionLink>
         </div>
 
         <div className="relative flex-1">

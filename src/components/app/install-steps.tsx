@@ -27,13 +27,13 @@ const steps = {
   iphone: [
     {
       icon: Share,
-      title: 'Tap Share',
+      title: 'In Safari, tap Share',
       text: "It's the square with an arrow. If you don't see it, tap the three dots first.",
     },
     {
       icon: SquarePlus,
       title: 'Tap "Add to Home Screen", then "Add"',
-      text: 'You may need to scroll down a little to find it.',
+      text: 'You may need to scroll down to find it. If you see "Open as Web App", leave it on.',
     },
   ],
   android: [

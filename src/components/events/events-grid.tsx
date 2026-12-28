@@ -1,5 +1,6 @@
 'use client'
 
+import { openJoinSheet } from '@/lib/open-join'
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { ArrowRight, CalendarPlus, ChevronDown } from 'lucide-react'
@@ -69,6 +70,13 @@ export function EventsGrid({ events }: EventsGridProps) {
             >
               Sign Up <ArrowRight size={16} />
             </Link>
+            <button
+              type="button"
+              onClick={openJoinSheet}
+              className="min-h-11 cursor-pointer px-3 text-sm font-semibold text-lync underline-offset-2 hover:underline"
+            >
+              Join the WhatsApp group
+            </button>
           </div>
         </div>
       </ScrollReveal>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { AppNav } from '@/components/app/app-nav'
 import { AppRuntime } from '@/components/app/app-runtime'
+import { WhatsAppJoinSheet } from '@/components/layout/whatsapp-join-sheet'
 import { OfflineNote } from '@/components/app/offline-note'
 import { friendsOn } from '@/lib/friends/db'
 
@@ -13,7 +14,9 @@ export const metadata: Metadata = {
     apple: '/brand/APP/apple-touch-icon.png',
   },
   appleWebApp: { capable: true, title: 'Lync', statusBarStyle: 'default' },
-  // Same events as /events, so keep search engines on the main pages.
+  // Older iPhones open full screen because of this one.
+  other: { 'apple-mobile-web-app-capable': 'yes' },
+  // Not for search engines for now.
   robots: { index: false, follow: true },
 }
 
@@ -33,6 +36,7 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
       <OfflineNote />
       {children}
       <AppNav friends={friendsOn()} />
+      <WhatsAppJoinSheet />
       <AppRuntime />
     </div>
   )

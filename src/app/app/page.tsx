@@ -1,13 +1,14 @@
 import { AppHeader } from '@/components/app/app-header'
 import { AppEventList, AppMessage } from '@/components/app/app-event-list'
 import { loadUpcomingEvents } from '@/lib/acuity'
+import { withPageLinks } from '@/lib/event-pages'
 import { toAppEvent, type AppEvent } from '@/lib/app-events'
 
-export const revalidate = 300
+export const revalidate = 60
 
 async function getEvents(): Promise<AppEvent[] | null> {
   try {
-    return (await loadUpcomingEvents()).map(toAppEvent)
+    return (await withPageLinks(await loadUpcomingEvents())).map(toAppEvent)
   } catch (error) {
     // Once live, failing here makes Next keep serving the last good list.
     // During a build there is no earlier list, so say so instead.

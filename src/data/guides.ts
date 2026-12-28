@@ -1,8 +1,13 @@
 import { MEMBER_COUNT, plus } from '@/lib/community-stats'
 
 export interface Guide {
+  /** Place on /guides: /guides#starter-pack */
+  slug: string
+  /** For the menu. */
+  shortTitle: string
   title: string
   description: string
+  /** The cover, used on /guides and in the menu. */
   image: string
   price: string
   compareAt?: string
@@ -12,6 +17,8 @@ export interface Guide {
 
 export const guides: Guide[] = [
   {
+    slug: 'starter-pack',
+    shortTitle: 'Madrid Starter Pack',
     title: 'The Ultimate Madrid Starter Pack',
     description:
       'Your complete guide to moving and living in Madrid. Covers first steps when you land, packing checklists, and hard-won tips from 4 years of Madrid living.',
@@ -27,6 +34,8 @@ export const guides: Guide[] = [
     ],
   },
   {
+    slug: 'madrid-guide',
+    shortTitle: 'Ultimate Madrid Guide',
     title: 'The Ultimate Madrid Guide',
     description:
       `Best activities, restaurants, cafes, and more — community-curated insider recommendations from ${plus(MEMBER_COUNT)} women covering dining, neighborhoods, and hidden gems.`,
@@ -42,6 +51,8 @@ export const guides: Guide[] = [
     ],
   },
   {
+    slug: 'ie-application',
+    shortTitle: 'IE Application Guide',
     title: 'IE University Application Guide',
     description:
       'Step-by-step ebook to maximize your chances. Includes a 10-step application plan, interview prep, 115+ practice questions, and scholarship strategies.',
@@ -57,6 +68,8 @@ export const guides: Guide[] = [
     ],
   },
   {
+    slug: 'student-travel',
+    shortTitle: 'Student Travel Guide',
     title: 'How to Travel the World as a Student',
     description:
       'A 40-page guide breaking down Rebecca’s 5-part travel system for stretching a student budget further with points, smarter stays, destination picking, and local-first spending habits.',

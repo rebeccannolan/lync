@@ -3,9 +3,10 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState, useEffect, useLayoutEffect } from 'react'
-import { Menu, X, ArrowRight } from 'lucide-react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { Menu, X, ArrowRight, ChevronDown } from 'lucide-react'
 
+import { NavPanel, PhoneGroup, useNavMenu, type MenuId } from '@/components/layout/nav-menu'
 import { RETREATS_URL, SHOW_STUDY_ABROAD } from '@/lib/constants'
 import { PAGE_SHELL } from '@/lib/page-shell'
 
@@ -19,8 +20,10 @@ const navShellTransition =
 const DESKTOP_LINK_PAD =
   'rounded-full px-1.5 py-1 xl:px-2 transition-[color,text-decoration-color] duration-150'
 
-export function Navbar() {
+export function Navbar({ eventDates }: { eventDates: string[] }) {
   const [isOpen, setIsOpen] = useState(false)
+  const barRef = useRef<HTMLDivElement>(null)
+  const menu = useNavMenu(barRef)
   const [scrolled, setScrolled] = useState(false)
   const pathname = usePathname()
 
@@ -41,22 +44,21 @@ export function Navbar() {
     pathname === '/membership' ||
     pathname === '/events'
   /** Use dark (black text, blue logo) on inner pages or when scrolled */
-  const dark = scrolled || !isHeroNav
+  const dark = scrolled || !isHeroNav || menu.open !== null
   /** Retreat pages show the frosted bar from the start, so it reads over the photo hero */
   const isRetreatPage = pathname === '/retreats' || pathname.startsWith('/retreats/')
   /** Same for the page of a single event */
   const isEventPage = pathname.startsWith('/events/')
-  /** Show white container only after scrolling, except on retreat and event pages */
-  const showContainer = scrolled || isRetreatPage || isEventPage
+  /** Show white container only after scrolling, except on retreat and event pages or with a menu open */
+  const showContainer = scrolled || menu.open !== null || isRetreatPage || isEventPage
 
-  const links = [
-    { href: '/about', label: 'About' },
-    { href: '/events', label: 'Events' },
-    { href: RETREATS_URL, label: 'Retreats' },
-    ...(SHOW_STUDY_ABROAD ? [{ href: '/study-abroad', label: 'Study Abroad' }] : []),
-    { href: '/guides', label: 'Guides' },
+  const links: { href: string; label: string; menu?: MenuId }[] = [
+    { href: '/events', label: 'Events', menu: 'events' },
+    { href: '/guides', label: 'Guides', menu: 'guides' },
     { href: '/find-an-apartment', label: 'Find an Apartment' },
-    { href: '/membership', label: 'Membership' },
+    { href: RETREATS_URL, label: 'Retreats' },
+    { href: '/about', label: 'About' },
+    ...(SHOW_STUDY_ABROAD ? [{ href: '/study-abroad', label: 'Study Abroad' }] : []),
   ]
 
   return (
@@ -64,9 +66,10 @@ export function Navbar() {
       <nav style={{ fontFamily: 'var(--font-nav)' }} className="pointer-events-auto pt-3">
         <div className={PAGE_SHELL}>
           <div
-            className={`w-full rounded-full px-3 py-1.5 md:px-4 md:py-1.5 ${navShellTransition} ${
+            ref={barRef}
+            className={`relative w-full rounded-full px-3 py-1.5 md:px-4 md:py-1.5 ${navShellTransition} ${
               showContainer
-                ? 'border border-white/40 bg-white/60 shadow-xl backdrop-blur-xl backdrop-saturate-150'
+                ? `border border-white/40 ${menu.open ? 'bg-white/95' : 'bg-white/60'} shadow-xl backdrop-blur-xl backdrop-saturate-150`
                 : 'border border-transparent bg-transparent shadow-none [backdrop-filter:none]'
             }`}
           >
@@ -100,24 +103,48 @@ export function Navbar() {
                     linkClass = isActive ? 'text-white font-bold' : 'text-white'
                     heroHover = 'border border-transparent bg-transparent hover:border-border hover:bg-white hover:text-black hover:shadow-sm focus-visible:border-border focus-visible:bg-white focus-visible:text-black focus-visible:outline-none'
                   }
-                  return (
+                  if (link.menu && menu.open === link.menu) linkClass = 'text-lync-dark border border-transparent'
+                  const tab = (
                     <Link
                       key={link.href}
                       href={link.href}
+                      onClick={menu.close}
                       className={`inline-flex items-center justify-center whitespace-nowrap text-[13px] font-semibold leading-none xl:text-sm ${DESKTOP_LINK_PAD} ${linkClass} ${heroHover}`}
                     >
                       {link.label}
                     </Link>
+                  )
+                  const id = link.menu
+                  if (!id) return tab
+                  const open = menu.open === id
+                  return (
+                    <div key={link.href} className="flex items-center" {...menu.group(id)}>
+                      {tab}
+                      <button
+                        type="button"
+                        onClick={() => menu.toggle(id)}
+                        aria-expanded={open}
+                        aria-controls={`nav-${id}`}
+                        aria-label={`${link.label} menu`}
+                        className={`-ml-1 flex h-8 w-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-lync ${
+                          open ? 'text-lync-dark' : dark ? 'text-black' : 'text-white'
+                        }`}
+                      >
+                        <ChevronDown size={15} strokeWidth={2.5} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+                      </button>
+                      {open && <NavPanel id={id} eventDates={eventDates} onNavigate={menu.close} />}
+                    </div>
                   )
                 })}
               </div>
 
               <div className="flex justify-self-end">
                 <Link
-                  href="/quiz"
+                  href="/events"
+                  onClick={menu.close}
                   className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-sm transition-shadow duration-150 hover:shadow-md xl:px-4 xl:text-sm"
                 >
-                  Get Started <ArrowRight size={14} strokeWidth={2.25} />
+                  Book an event <ArrowRight size={14} strokeWidth={2.25} />
                 </Link>
               </div>
             </div>
@@ -137,6 +164,7 @@ export function Navbar() {
                 onClick={() => setIsOpen(!isOpen)}
                 className={`ml-auto p-1.5 transition-colors duration-150 ${dark ? 'text-black' : 'text-white'}`}
                 aria-label="Menu"
+                aria-expanded={isOpen}
               >
                 {isOpen ? <X size={22} /> : <Menu size={22} />}
               </button>
@@ -146,25 +174,42 @@ export function Navbar() {
 
         {isOpen && (
           <div className={`${PAGE_SHELL} mt-2 lg:hidden`}>
-            <div className="animate-scale-in rounded-2xl border border-border bg-white p-5 shadow-2xl">
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`block rounded-xl py-3 px-4 text-base font-semibold ${
-                    pathname === link.href ? 'bg-lync-light text-lync' : 'text-dark hover:bg-surface'
-                  }`}
-                  onClick={() => setIsOpen(false)}
-                >
-                  {link.label}
-                </Link>
-              ))}
+            <div className="animate-scale-in max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-2xl border border-border bg-white p-5 shadow-2xl">
+              {links.map((link) =>
+                link.menu ? (
+                  <PhoneGroup
+                    key={link.href}
+                    id={link.menu}
+                    label={link.label}
+                    eventDates={eventDates}
+                    onNavigate={() => setIsOpen(false)}
+                  />
+                ) : (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`block rounded-xl py-3 px-4 text-base font-semibold ${
+                      pathname === link.href ? 'bg-lync-light text-lync' : 'text-dark hover:bg-surface'
+                    }`}
+                    onClick={() => setIsOpen(false)}
+                  >
+                    {link.label}
+                  </Link>
+                )
+              )}
               <Link
-                href="/quiz"
+                href="/events"
                 className="mt-3 flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark py-3 text-base font-semibold text-white shadow-sm"
                 onClick={() => setIsOpen(false)}
               >
-                Get Started <ArrowRight size={16} />
+                Book an event <ArrowRight size={16} />
+              </Link>
+              <Link
+                href="/membership"
+                className="mt-2 block rounded-xl px-4 py-3 text-center text-sm font-semibold text-muted hover:bg-surface"
+                onClick={() => setIsOpen(false)}
+              >
+                Membership
               </Link>
             </div>
           </div>

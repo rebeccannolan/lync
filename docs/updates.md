@@ -2,6 +2,12 @@
 
 ## December 28, 2026
 
+### Session — New menu
+
+- Tabs: Events and Guides (each opens a menu with photos), Find an Apartment, Retreats, About. The button is "Book an event" (`/events`) instead of "Get Started" (`/quiz`); `/quiz` stays linked in the footer and in the sign-up sections.
+- What is in the menus: `src/components/layout/nav-menu.tsx`. The number of events is counted from Acuity. Guide covers, names and prices come from `src/data/guides.ts`; replace a cover there and it changes on `/guides` and in the menu.
+- Membership left the tabs. It is in the footer, at the bottom of the phone menu, and as one line in both menus. Those lines only use perks from the membership page. There is no "15% off events" anywhere, because no such member discount was found on the membership page, in the welcome email or in Acuity.
+
 ### Session — Retreats link and Study Abroad
 
 - "Retreats" in the menu and footer opens https://www.lyncretreats.com/ in the same tab. The `/retreats` pages here still work.

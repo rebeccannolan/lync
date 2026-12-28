@@ -2,6 +2,7 @@ import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
 import { EventPopup } from '@/components/layout/event-popup'
 import { WhatsAppJoinSheet } from '@/components/layout/whatsapp-join-sheet'
+import { getUpcomingEvents } from '@/lib/acuity'
 import { SITE_URL } from '@/lib/constants'
 
 const jsonLd = {
@@ -17,18 +18,21 @@ const jsonLd = {
   },
 }
 
-export default function SiteLayout({
+export default async function SiteLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // [] when Acuity can't be read: the menu then shows no number.
+  const eventDates = (await getUpcomingEvents()).map((e) => e.date.toISOString())
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Navbar />
+      <Navbar eventDates={eventDates} />
       <main>{children}</main>
       <Footer />
       <EventPopup />

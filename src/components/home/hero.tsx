@@ -25,7 +25,7 @@ export function HeroSection({ countryCount, month }: { countryCount: number; mon
               {month ? `See ${month} events` : 'See all events'}
             </Link>
             <Link href="/app" className={PILL_LINE}>
-              Find friends in the app
+              Get matched with friends
             </Link>
           </div>
           <JoinButton className="mt-2 -ml-2 min-h-11 cursor-pointer rounded-full px-2 text-[15px] font-semibold underline underline-offset-4 outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-white">

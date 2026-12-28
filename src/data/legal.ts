@@ -5,14 +5,14 @@
  * both pages also show a "draft" note and stay out of Google and the sitemap.
  */
 const details = {
-  legalName: null,
+  legalName: 'LYNC EVENTS LLC',
   taxNumber: null,
   address: null,
   /** Which other questions the Acuity booking form asks (diet, health, age...). */
   otherBookingQuestions: null,
   /** Company that hosts the membership database, and the country it is in. */
   databaseHost: null,
-  minimumAge: null,
+  minimumAge: '18',
   keepNewsletter: null,
   keepBookings: null,
   keepInvoices: null,

@@ -10,14 +10,14 @@ import { FaqSection } from '@/components/home/faq-section'
 import { BrandStripMarquee } from '@/components/home/brand-strip-marquee'
 import { CtaSection } from '@/components/home/cta-section'
 import { MonthEventsPopup } from '@/components/home/month-events-popup'
-import { getUpcomingEvents } from '@/lib/acuity'
+import { getLinkedEvents } from '@/lib/event-pages'
 import { MEMBER_COUNT } from '@/lib/community-stats'
 import { getMemberCountries } from '@/lib/member-countries'
 
 export default async function Home() {
   const [countries, events] = await Promise.all([
     getMemberCountries(),
-    getUpcomingEvents(), // [] when Acuity can't be read: the popup then stays closed
+    getLinkedEvents(), // [] when Acuity can't be read: the popup then stays closed
   ])
   return (
     <>
@@ -42,7 +42,7 @@ export default async function Home() {
           price: e.price,
           spotsLeft: e.spotsLeft,
           image: e.image,
-          url: e.schedulingUrl ?? '/events',
+          url: e.pageHref ?? '/events',
         }))}
       />
     </>

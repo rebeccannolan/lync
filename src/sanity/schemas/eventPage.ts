@@ -32,6 +32,13 @@ export const eventPage = defineType({
     }),
     defineField({ name: 'tagline', title: 'One short line', type: 'string', validation: (r) => r.max(80) }),
     defineField({
+      name: 'badge',
+      title: 'Small label (optional)',
+      description: 'One word above the name, e.g. "New".',
+      type: 'string',
+      validation: (r) => r.max(16),
+    }),
+    defineField({
       name: 'heroImage',
       title: 'Top picture',
       description: 'Vertical. Also the cover while the top video loads.',

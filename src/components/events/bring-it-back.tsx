@@ -198,6 +198,12 @@ function WishForm({
           {error}
         </p>
       )}
+      <p className="px-2 text-xs text-muted">
+        We only use your email for this.{' '}
+        <a href="/privacy" target="_blank" className="font-semibold text-dark underline underline-offset-2">
+          Privacy
+        </a>
+      </p>
       <button type="submit" disabled={status === 'sending'} className={BUTTON}>
         {status === 'sending' ? 'Sending…' : wish ? 'I want this' : 'Send my idea'}
       </button>

@@ -155,6 +155,11 @@ export default async function EventPage({ params }: Props) {
           </div>
 
           <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-8 text-white md:static md:p-0 md:text-dark">
+            {content.badge && (
+              <span className="mb-3 inline-block rounded-full bg-lync px-3.5 py-1 text-sm font-semibold text-white">
+                {content.badge}
+              </span>
+            )}
             <h1 className="mb-2 font-display text-[2.6rem] leading-[1.02] font-semibold uppercase tracking-normal md:mb-4 md:text-6xl lg:text-7xl">
               {content.title}
             </h1>

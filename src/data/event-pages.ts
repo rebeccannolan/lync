@@ -33,6 +33,8 @@ export interface EventPageContent {
   slug: string
   title: string
   tagline?: string
+  /** Small label above the name, e.g. "New" for an event that has not run yet. */
+  badge?: string
   heroVideo?: { src: string; poster: string }
   heroImage?: string
   shareImage?: string
@@ -158,6 +160,7 @@ export const eventPages: EventPageContent[] = [
   {
     slug: 'food-tour',
     title: 'Madrid Food Tour',
+    badge: 'New',
     tagline: 'Taste your way through a real Madrid market.',
     included: ['3 market stalls to try', 'A bilingual local guide', 'Olives & the classic banderilla'],
     where: 'Mercado de Barceló, Madrid',

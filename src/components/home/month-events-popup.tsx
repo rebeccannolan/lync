@@ -24,6 +24,7 @@ export interface PopupEvent {
   price: string
   spotsLeft: number
   image: string
+  /** Page of the event on this site */
   url: string
 }
 
@@ -152,10 +153,9 @@ export function MonthEventsPopup({ events }: { events: PopupEvent[] }) {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-2 sm:px-6">
-        <a
+        <Link
           href={lead.url}
-          target="_blank"
-          rel="noopener noreferrer"
+          onClick={close}
           className="group block overflow-hidden rounded-2xl bg-white shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-lync"
         >
           <span className="relative block h-34 bg-lync-light sm:h-44">
@@ -179,19 +179,18 @@ export function MonthEventsPopup({ events }: { events: PopupEvent[] }) {
               </span>
             </span>
             <span className="flex h-9 shrink-0 items-center rounded-full bg-lync-dark px-4 text-sm font-semibold text-white transition group-hover:bg-lync">
-              Book
+              See it
             </span>
           </span>
-        </a>
+        </Link>
 
         {more.length > 0 && (
           <ul className="mt-2 divide-y divide-dark/8">
             {more.map((e) => (
               <li key={e.id}>
-                <a
+                <Link
                   href={e.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  onClick={close}
                   className="group flex items-center gap-3 rounded-xl py-2 outline-none focus-visible:ring-2 focus-visible:ring-lync"
                 >
                   <Image
@@ -213,7 +212,7 @@ export function MonthEventsPopup({ events }: { events: PopupEvent[] }) {
                     <span className="block text-sm font-semibold">{priceLabel(e)}</span>
                     <span className="block text-xs text-muted">{spotsLabel(e.spotsLeft)}</span>
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

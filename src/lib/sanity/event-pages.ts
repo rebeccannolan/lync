@@ -12,7 +12,7 @@ const VIDEO = `{
 // Quotes without the permission tick never leave Sanity.
 const EVENT_PAGE_QUERY = groq`
   *[_type == "eventPage" && slug.current == $slug][0] {
-    title, tagline, "slug": slug.current,
+    title, tagline, badge, "slug": slug.current,
     "heroVideo": heroVideo.asset->url, heroImage, shareImage,
     "videos": videos[]-> ${VIDEO},
     "testimonials": testimonials[]->[permission == true] {
@@ -58,6 +58,7 @@ function mapPage(doc: any): EventPageContent {
     slug: doc.slug,
     title: doc.title,
     tagline: doc.tagline ?? undefined,
+    badge: doc.badge ?? undefined,
     heroVideo: doc.heroVideo && heroImage ? { src: doc.heroVideo, poster: heroImage } : undefined,
     heroImage,
     shareImage: doc.shareImage?.asset ? urlFor(doc.shareImage).width(1200).height(630).fit('crop').url() : undefined,

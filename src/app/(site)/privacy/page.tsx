@@ -44,6 +44,11 @@ export default function PrivacyPage() {
           You can unsubscribe from any email.
         </p>
         <p>
+          <strong>When you ask for an event.</strong> If you tell us which event you want back, or send
+          us an idea, we save your email with what you asked for, and only use it to tell you about
+          that. Legal reason: your consent. You can ask us to delete it at any time.
+        </p>
+        <p>
           <strong>When you book an event.</strong> The booking form asks for your name, email, phone
           number and where you are from, plus: <Fill field="otherBookingQuestions" />. We use this to
           run the event and contact you about it. Legal reason: our contract with you. We also add

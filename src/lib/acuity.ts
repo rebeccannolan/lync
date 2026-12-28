@@ -33,7 +33,7 @@ interface AcuityAppointmentType {
 type EventCategory = Event['category']
 
 const CATEGORY_KEYWORDS: Record<EventCategory, string[]> = {
-  Wellness: ['yoga', 'pilates', 'meditation', 'wellness', 'breathwork', 'sound bath', 'spa', 'massage', 'stretch', 'mindful'],
+  Wellness: ['yoga', 'pilates', 'beauty', 'meditation', 'wellness', 'breathwork', 'sound bath', 'spa', 'massage', 'stretch', 'mindful'],
   Adventure: ['run', 'hike', 'adventure', 'climb', 'outdoor', 'kayak', 'surf', 'bike', 'walk', 'tour', 'explore'],
   Creative: ['craft', 'paint', 'art', 'pottery', 'workshop', 'create', 'vision board', 'sushi', 'cook', 'bake', 'flower'],
   Nightlife: ['nightlife', 'club', 'party', 'rooftop', 'cocktail', 'bar crawl', 'night out', 'dj'],
@@ -44,7 +44,8 @@ function categorize(name: string, description: string): EventCategory {
   const text = `${name} ${description}`.toLowerCase()
 
   for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS) as [EventCategory, string[]][]) {
-    if (keywords.some((kw) => text.includes(kw))) return category
+    // Whole words, so "Spain" is not a "spa" and "start" is not "art".
+    if (keywords.some((kw) => new RegExp(`\\b${kw}(s|es|ing)?\\b`).test(text))) return category
   }
 
   return 'Social'

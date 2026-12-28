@@ -16,7 +16,7 @@ const navShellTransition =
 
 /** Desktop nav links: same tap/hit padding in hero + scrolled so nothing "shrinks" on scroll */
 const DESKTOP_LINK_PAD =
-  'rounded-full px-2 py-1 transition-[color,text-decoration-color] duration-150'
+  'rounded-full px-1.5 py-1 xl:px-2 transition-[color,text-decoration-color] duration-150'
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
@@ -69,10 +69,10 @@ export function Navbar() {
                 : 'border border-transparent bg-transparent shadow-none [backdrop-filter:none]'
             }`}
           >
-            <div className={`hidden md:grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-0 ${ROW_H}`}>
+            <div className={`hidden lg:grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-0 ${ROW_H}`}>
               <Link
                 href="/"
-                className="relative h-6 w-24 shrink-0 justify-self-start"
+                className="relative h-6 w-20 shrink-0 justify-self-start xl:w-24"
                 aria-label="LYNC — Home"
               >
                 <Image
@@ -85,7 +85,7 @@ export function Navbar() {
                 />
               </Link>
 
-              <div className="flex items-center justify-center gap-0.5 lg:gap-1">
+              <div className="flex items-center justify-center gap-0 xl:gap-1">
                 {links.map((link) => {
                   const isActive = pathname === link.href
                   let linkClass: string
@@ -103,7 +103,7 @@ export function Navbar() {
                     <Link
                       key={link.href}
                       href={link.href}
-                      className={`inline-flex items-center justify-center whitespace-nowrap text-[13px] font-semibold leading-none lg:text-sm ${DESKTOP_LINK_PAD} ${linkClass} ${heroHover}`}
+                      className={`inline-flex items-center justify-center whitespace-nowrap text-[13px] font-semibold leading-none xl:text-sm ${DESKTOP_LINK_PAD} ${linkClass} ${heroHover}`}
                     >
                       {link.label}
                     </Link>
@@ -114,14 +114,14 @@ export function Navbar() {
               <div className="flex justify-self-end">
                 <Link
                   href="/quiz"
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-sm transition-shadow duration-150 hover:shadow-md lg:px-4 lg:text-sm"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-b from-[#5a96f5] to-lync-dark px-3.5 py-1.5 text-[13px] font-semibold text-white shadow-sm transition-shadow duration-150 hover:shadow-md xl:px-4 xl:text-sm"
                 >
                   Get Started <ArrowRight size={14} strokeWidth={2.25} />
                 </Link>
               </div>
             </div>
 
-            <div className={`flex items-center md:hidden ${ROW_H} pl-0 pr-0`}>
+            <div className={`flex items-center lg:hidden ${ROW_H} pl-0 pr-0`}>
               <Link href="/" className="relative h-8 w-28 shrink-0" aria-label="LYNC — Home">
                 <Image
                   src={dark ? '/brand/LOGO_BLUETEXT_NOBG.png' : '/brand/LOGO_WHITETEXT_NOBG.png'}
@@ -144,7 +144,7 @@ export function Navbar() {
         </div>
 
         {isOpen && (
-          <div className={`${PAGE_SHELL} mt-2 md:hidden`}>
+          <div className={`${PAGE_SHELL} mt-2 lg:hidden`}>
             <div className="animate-scale-in rounded-2xl border border-border bg-white p-5 shadow-2xl">
               {links.map((link) => (
                 <Link

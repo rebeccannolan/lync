@@ -1,5 +1,15 @@
 # LYNC — Updates
 
+## December 28, 2026
+
+### Session — One branch for launch
+
+- `launch` joins site-menu, country-flags and event-pages.
+- Homepage event buttons and the monthly popup open pages on this site instead of doing nothing or going to Acuity.
+- Full menu from 1024 px; below that the menu button.
+- Event labels match whole words ("Spain" no longer counts as "spa").
+- On preview deployments no form saves anything.
+
 ## December 27, 2026
 
 ### Session — A page for every event

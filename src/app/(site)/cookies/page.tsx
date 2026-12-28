@@ -64,6 +64,7 @@ export default function CookiesPage() {
           <li>Calendly: the calendar for study abroad calls.</li>
           <li>Student Housing Abroad: the housing search.</li>
           <li>YouTube and Vimeo: retreat videos.</li>
+          <li>Instagram, TikTok, YouTube or Vimeo: event videos, only after you press play.</li>
         </ul>
         <p>
           When you follow a link to book, pay, shop or join WhatsApp, you move to another website with

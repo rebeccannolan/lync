@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { SITE_URL } from '@/lib/constants'
+import { SHOW_STUDY_ABROAD, SITE_URL } from '@/lib/constants'
 import { legalIsDraft } from '@/data/legal'
 import { resources } from '@/data/study-abroad'
 import { getRetreatSlugs } from '@/lib/sanity/fetchers'
@@ -11,7 +11,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/events`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.9 },
     { url: `${SITE_URL}/quiz`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${SITE_URL}/study-abroad`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
+    ...(SHOW_STUDY_ABROAD
+      ? [{ url: `${SITE_URL}/study-abroad`, lastModified: new Date(), changeFrequency: 'monthly' as const, priority: 0.8 }]
+      : []),
     { url: `${SITE_URL}/retreats`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/guides`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/find-an-apartment`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },

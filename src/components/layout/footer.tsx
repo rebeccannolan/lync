@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { CtaMotionButton } from '@/components/ui/cta-hover'
 import { MessageCircle } from 'lucide-react'
+import { RETREATS_URL } from '@/lib/constants'
 import { openJoinSheet } from '@/lib/open-join'
 
 function WhatsAppFab() {
@@ -70,7 +71,7 @@ export function Footer() {
                 <ul className="space-y-2">
                   {[
                     { href: '/events', label: 'Events' },
-                    { href: '/retreats', label: 'Retreats' },
+                    { href: RETREATS_URL, label: 'Retreats' },
                     { href: '/about', label: 'About' },
                   ].map((link) => (
                     <li key={link.href}>

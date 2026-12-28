@@ -1,18 +1,20 @@
 import Link from 'next/link'
-import { EyeOff, Hourglass } from 'lucide-react'
+import { Hourglass } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { BrowseFilters } from '@/components/app/friends/browse-filters'
 import { ConsentForm } from '@/components/app/friends/consent-form'
 import { FriendCard } from '@/components/app/friends/friend-card'
 import { FriendsTabs } from '@/components/app/friends/friends-tabs'
+import { HiddenNote } from '@/components/app/friends/hidden-note'
 import { LeaveButton } from '@/components/app/friends/account-buttons'
 import { ProfileForm } from '@/components/app/friends/profile-form'
 import { SignInForm } from '@/components/app/friends/sign-in-form'
 import { Notice } from '@/components/app/friends/ui'
 import { eventChoices } from '@/lib/friends/events'
 import { browse, browseCountries, PAGE_SIZE } from '@/lib/friends/members'
-import { allCountries, countryName, HOBBIES } from '@/lib/friends/options'
+import { allCountries, countryName, HOBBIES, OCCUPATIONS } from '@/lib/friends/options'
 import { currentMe } from '@/lib/friends/session'
+import { NAME, SUBTITLE } from '@/lib/friends/words'
 
 type Search = Promise<Record<string, string | string[] | undefined>>
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '')
@@ -23,7 +25,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Sear
   if (!me) {
     return (
       <>
-        <AppHeader title="Meet a friend" intro="For women living in Madrid, or on their way." />
+        <AppHeader title={NAME} intro={SUBTITLE} />
         <main className="mx-auto max-w-md space-y-5 px-4 pt-6">
           <SignInForm />
         </main>
@@ -65,7 +67,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Sear
             <Hourglass size={44} aria-hidden className="mx-auto mb-4 text-lync" />
             <h2 className="font-display text-2xl font-semibold uppercase">Almost there</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-dark/75">
-              We look at every new profile ourselves, so you only meet real women here. We’ll email you when you’re in.
+              We check every new profile, so you only meet real girls here. We’ll email you when you’re in.
             </p>
             <Link href="/app" className="mt-6 inline-block rounded-full bg-lync-dark px-6 py-3 font-semibold text-white">
               See events meanwhile
@@ -81,6 +83,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Sear
 
   const search = await searchParams
   const filters = {
+    who: (OCCUPATIONS as readonly string[]).includes(one(search.who)) ? one(search.who) : '',
     hobby: (HOBBIES as readonly string[]).includes(one(search.hobby)) ? one(search.hobby) : '',
     country: /^[A-Z]{2}$/.test(one(search.country)) ? one(search.country) : '',
     overlap: search.overlap === '1',
@@ -88,24 +91,15 @@ export default async function FriendsPage({ searchParams }: { searchParams: Sear
   const [cards, codes, events] = await Promise.all([browse(me.id, filters), browseCountries(me.id), eventChoices()])
   const countries = codes.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, 'en'))
   const eventTitle = new Map((events ?? []).map((e) => [e.id, e.title]))
-  const filtered = Boolean(filters.hobby || filters.country || filters.overlap)
+  const filtered = Boolean(filters.who || filters.hobby || filters.country || filters.overlap)
 
   return (
     <>
-      <AppHeader title="Meet a friend" intro={`Hi ${me.first_name}! Someone here wants a coffee too.`} />
+      <AppHeader title={NAME} intro={SUBTITLE} />
       <main className="mx-auto max-w-5xl px-4 pt-4">
         <FriendsTabs current="browse" me={me.id} />
         {me.hidden ? (
-          <div className="mx-auto max-w-md rounded-3xl bg-white px-6 py-10 text-center shadow-sm">
-            <EyeOff size={44} aria-hidden className="mx-auto mb-4 text-lync" />
-            <h2 className="font-display text-2xl font-semibold uppercase">You’re hidden</h2>
-            <p className="mt-2 mb-6 text-[15px] leading-relaxed text-dark/75">
-              Nobody new can see you, and you can’t browse until you show your profile again. Your chats still work.
-            </p>
-            <Link href="/app/friends/me" className="inline-block rounded-full bg-lync-dark px-6 py-3 font-semibold text-white">
-              Go to my profile
-            </Link>
-          </div>
+          <HiddenNote />
         ) : (
           <>
             <BrowseFilters countries={countries} {...filters} />
@@ -115,7 +109,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Sear
                   {filtered ? 'Nobody matches that yet' : 'You’ve seen everyone!'}
                 </h2>
                 <p className="mt-2 text-[15px] leading-relaxed text-dark/75">
-                  {filtered ? 'Try fewer filters.' : 'New women join all the time. Come back soon, or say hi in person at an event.'}
+                  {filtered ? 'Try fewer filters.' : 'New girls join all the time. Come back soon, or say hi in person at an event.'}
                 </p>
                 <Link
                   href={filtered ? '/app/friends' : '/app'}

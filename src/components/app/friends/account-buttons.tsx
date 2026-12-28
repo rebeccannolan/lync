@@ -24,7 +24,7 @@ export function HideSwitch({ hidden }: { hidden: boolean }) {
     <section className={`${card} space-y-3`}>
       <h2 className="font-display text-2xl font-semibold uppercase">{hidden ? 'You’re hidden' : 'Need a break?'}</h2>
       <p className="text-[15px] text-dark/75">
-        {hidden ? 'Nobody new can see you. Your chats still work.' : 'Hide your profile so nobody new can see you. Your chats still work, and you can come back any time.'}
+        {hidden ? 'Nobody new can see you, and groups are paused. Your private chats still work.' : 'Hide your profile so nobody new can see you. Groups pause, your private chats still work, and you can come back any time.'}
       </p>
       <ErrorText>{error}</ErrorText>
       <button
@@ -80,7 +80,7 @@ export function DeleteAccount() {
   return (
     <section className={`${card} space-y-3`}>
       <h2 className="font-display text-2xl font-semibold uppercase">Delete everything?</h2>
-      <p className="text-[15px] text-dark/75">Your profile, photo, hellos and chats are deleted straight away, for you and for the people you chat with. This can’t be undone.</p>
+      <p className="text-[15px] text-dark/75">Your profile, photo, hellos, chats and group messages are deleted straight away, for you and for the people you chat with. This can’t be undone.</p>
       <ErrorText>{error}</ErrorText>
       <button type="button" disabled={busy} onClick={remove} className="w-full rounded-full bg-red-700 px-6 py-3 font-semibold text-white disabled:opacity-60">
         {busy ? 'Deleting…' : 'Yes, delete my account'}

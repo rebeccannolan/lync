@@ -1,15 +1,19 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { SendHorizontal } from 'lucide-react'
-import { sendMessage } from '@/lib/friends/actions'
+import type { Result } from '@/lib/friends/actions'
 import { MAX } from '@/lib/friends/options'
 import { cn } from '@/lib/utils'
-import { ErrorText, field } from './ui'
+import { SafetyMenu } from './safety-menu'
+import { ErrorText, field, FriendPhoto } from './ui'
 
-type Bubble = { id: number; mine: boolean; body: string; at: string }
+/** `sender` is only there in groups, where it isn't obvious who wrote. */
+type Bubble = { id: number; mine: boolean; body: string; at: string; sender?: { id: string; name: string; photo_id: string } }
+type Props = { name: string; note: string; send: (text: string) => Promise<Result>; messages: Bubble[] }
 
-export function ChatRoom({ chatId, name, messages }: { chatId: string; name: string; messages: Bubble[] }) {
+export function ChatRoom({ name, note, send, messages }: Props) {
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -25,7 +29,7 @@ export function ChatRoom({ chatId, name, messages }: { chatId: string; name: str
     if (!text.trim() || busy) return
     setBusy(true)
     setError(null)
-    const result = await sendMessage(chatId, text)
+    const result = await send(text)
     setBusy(false)
     if (result.error !== undefined) return setError(result.error)
     setText('')
@@ -34,16 +38,24 @@ export function ChatRoom({ chatId, name, messages }: { chatId: string; name: str
   return (
     <main className="mx-auto max-w-xl px-4 pt-5">
       <p className="mx-auto mb-5 max-w-sm rounded-2xl bg-lync-light px-4 py-3 text-center text-sm text-lync-dark">
-        You both said hi! Meet the first time in a public place, and never send money.
+        {note}
       </p>
       <ol aria-label={`Messages with ${name}`} className="space-y-2">
         {messages.map((m) => (
           <li key={m.id} className={cn('flex flex-col', m.mine ? 'items-end' : 'items-start')}>
+            {m.sender && !m.mine && (
+              <span className="mb-1 flex items-center">
+                <Link href={`/app/friends/people/${m.sender.id}`} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                  <FriendPhoto id={m.sender.photo_id} className="size-9" /> {m.sender.name}
+                </Link>
+                <span className="ml-2"><SafetyMenu id={m.sender.id} name={m.sender.name} message={m.id} /></span>
+              </span>
+            )}
             <p className={cn(
               'max-w-[80%] rounded-3xl px-4 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-line',
               m.mine ? 'rounded-br-lg bg-lync-dark text-white' : 'rounded-bl-lg bg-white shadow-sm'
             )}>
-              <span className="sr-only">{m.mine ? 'You' : name}: </span>{m.body}
+              <span className="sr-only">{m.mine ? 'You' : (m.sender?.name ?? name)}: </span>{m.body}
             </p>
             <span className="px-2 pt-0.5 text-xs text-dark/65">{m.at}</span>
           </li>

@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'crypto'
 import { q } from './db'
+import { NAME } from './words'
 import { limit } from './limits'
 import { sendEmail } from './mail'
 import { clean, FriendlyError } from './text'
@@ -38,7 +39,7 @@ export async function requestCode(emailInput: unknown, ip: string): Promise<stri
   await sendEmail(
     email,
     `${code} is your Lync code`,
-    `Hi! Your code to sign in to Lync Friends is ${code}. It works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`
+    `Hi! Your code to sign in to “${NAME}” on Lync is ${code}. It works for ${CODE_MINUTES} minutes. If you didn't ask for it, you can ignore this email.`
   )
   return email
 }
@@ -95,6 +96,7 @@ export async function tidyUp() {
   await q(`delete from friend_limits where created_at < now() - interval '2 days'`)
   await q(`delete from friend_test_emails where created_at < now() - interval '7 days'`)
   await q(`delete from friend_messages where created_at < now() - interval '12 months'`)
+  await q(`delete from friend_group_messages where created_at < now() - interval '12 months'`)
   await q(`delete from friend_reports where closed_at < now() - interval '30 days'`)
   await q(`delete from friend_members where status = 'new' and last_seen_at < now() - interval '30 days'`)
   await q(`delete from friend_members where last_seen_at < now() - interval '12 months'`)

@@ -3,18 +3,21 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Ellipsis } from 'lucide-react'
-import { block, report } from '@/lib/friends/actions'
+import { block, report, reportGroupMessage } from '@/lib/friends/actions'
 import { MAX, REPORT_REASONS } from '@/lib/friends/options'
 import { cn } from '@/lib/utils'
 import { ErrorText, field, primary, secondary, selectField } from './ui'
 
 /** Block and report, one tap away on every card and chat. */
-export function SafetyMenu({ id, name, onBlue }: { id: string; name: string; onBlue?: boolean }) {
+export function SafetyMenu({ id, name, onBlue, message }: {
+  id: string; name: string; onBlue?: boolean; /** Set in groups: reports this one message. */ message?: number
+}) {
   const router = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
-  const [view, setView] = useState<'menu' | 'report' | 'done'>('menu')
+  const [view, setView] = useState<'menu' | 'report' | 'done' | null>(null)
   const [reason, setReason] = useState('')
   const [details, setDetails] = useState('')
+  const what = message ? 'this message' : name
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -51,18 +54,18 @@ export function SafetyMenu({ id, name, onBlue }: { id: string; name: string; onB
         {view === 'menu' && (
           <div className="space-y-3">
             <h2 className="font-display text-2xl font-semibold uppercase">Not feeling right?</h2>
-            <p className="text-[15px] text-dark/75">If you block {name}, you won’t see each other here again. She won’t be told.</p>
+            <p className="text-[15px] text-dark/75">If you block {name}, you won’t see each other here again, in groups either. She won’t be told.</p>
             <ErrorText>{error}</ErrorText>
             <button type="button" disabled={busy} onClick={() => act(() => block(id), true)} className={`${secondary} w-full`}>Block {name}</button>
-            <button type="button" onClick={() => setView('report')} className={`${secondary} w-full`}>Report {name}</button>
+            <button type="button" onClick={() => setView('report')} className={`${secondary} w-full`}>Report {what}</button>
             <button type="button" onClick={() => dialog.current?.close()} className="w-full py-2 font-semibold text-dark/75">Cancel</button>
           </div>
         )}
         {view === 'report' && (
-          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); act(() => report(id, reason, details), false) }}>
-            <h2 className="font-display text-2xl font-semibold uppercase">Report {name}</h2>
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); act(() => (message ? reportGroupMessage(message, reason, details) : report(id, reason, details)), false) }}>
+            <h2 className="font-display text-2xl font-semibold uppercase">Report {what}</h2>
             <p className="text-[15px] text-dark/75">
-              The Lync team will read this. If you two have a chat, they also get a copy of its latest messages. We’ll block {name} for you, and she won’t be told.
+              The Lync team will read this. {message ? 'They get a copy of the message.' : 'If you two have a private chat, they also get a copy of its latest messages.'} We’ll block {name} for you, and she won’t be told.
             </p>
             <label className="block"><span className="mb-1.5 block text-sm font-semibold">What happened?</span>
               <select className={selectField} required value={reason} onChange={(e) => setReason(e.target.value)}>

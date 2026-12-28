@@ -82,7 +82,7 @@ export function ProfileForm({ me, countries, events }: {
   const [form, setForm] = useState({
     first_name: me.first_name ?? '', country: me.country ?? '', neighbourhood: me.neighbourhood ?? '',
     here_from: me.here_from ?? '', here_until: me.here_until ?? '', occupation: me.occupation ?? '',
-    hobbies: me.hobbies, looking_for: me.looking_for, about: me.about, events: me.events,
+    hobbies: me.hobbies, looking_for: me.looking_for, about: me.about, events: me.events, says_whatsapp: me.says_whatsapp,
   })
   const [moving, setMoving] = useState(() => (me.here_from ?? '') > new Date().toISOString().slice(0, 7))
   const [photo, setPhoto] = useState(me.new_photo_id ?? me.photo_id)
@@ -161,8 +161,8 @@ export function ProfileForm({ me, countries, events }: {
           </select>
         </div>
         <div>
-          <span className={small}>What do you do?</span>
-          <Chips name="What do you do?" options={OCCUPATIONS} value={form.occupation ? [form.occupation] : []} max={2} onChange={(v) => set({ occupation: v[v.length - 1] ?? '' })} />
+          <span className={small}>Which one are you?</span>
+          <Chips name="Which one are you?" options={OCCUPATIONS} value={form.occupation ? [form.occupation] : []} max={2} onChange={(v) => { const occupation = v[v.length - 1] ?? ''; set({ occupation }); if (occupation === 'Moving soon') setMoving(true) }} />
         </div>
       </section>
 
@@ -215,6 +215,19 @@ export function ProfileForm({ me, countries, events }: {
             </label>
           ))}
         </section>
+      )}
+
+      {me.status !== 'approved' && (
+        <label className={`${card} flex cursor-pointer items-start gap-4`}>
+          <input
+            type="checkbox" className="mt-0.5 size-6 shrink-0 accent-lync-dark" checked={form.says_whatsapp}
+            onChange={(e) => set({ says_whatsapp: e.target.checked })}
+          />
+          <span>
+            <span className="block font-semibold">I’m in the Lync WhatsApp group</span>
+            <span className="block text-sm text-dark/75">Tick it if you are. It helps us find you faster if we don’t know your email yet.</span>
+          </span>
+        </label>
       )}
 
       <div className="space-y-3">

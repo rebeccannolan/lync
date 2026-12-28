@@ -13,7 +13,9 @@ import { card as cardClass, ErrorText, FriendPhoto, primary, secondary } from '.
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 const chip = 'rounded-full px-3 py-1.5 text-sm font-semibold'
 
-export function FriendCard({ card, myHobbies }: { card: Card; myHobbies: string[] }) {
+export function FriendCard({ card, myHobbies, sent }: {
+  card: Card; myHobbies: string[]; /** Set when she already said hi, with the chat if it is open. */ sent?: { chat: string | null } | null
+}) {
   const [done, setDone] = useState<{ kind: 'hi' | 'later'; chat: string | null } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -73,7 +75,7 @@ export function FriendCard({ card, myHobbies }: { card: Card; myHobbies: string[
         {card.neighbourhood && <li className="flex items-center gap-2"><MapPin size={16} aria-hidden className="shrink-0 text-lync" /> {card.neighbourhood}</li>}
         <li className="flex items-center gap-2">
           <BriefcaseBusiness size={16} aria-hidden className="shrink-0 text-lync" />
-          {card.occupation === 'Other' ? 'Doing her own thing' : card.occupation}
+          {card.occupation}
         </li>
         {card.events.map((title) => (
           <li key={title} className="flex items-center gap-2"><CalendarHeart size={16} aria-hidden className="shrink-0 text-lync" /> Going to {title}</li>
@@ -92,12 +94,20 @@ export function FriendCard({ card, myHobbies }: { card: Card; myHobbies: string[
       </ul>
       <p className="mt-4 text-sm"><span className="font-semibold">Looking for:</span> {list.format(card.looking_for.map((l) => l.replace(/^[A-Z]/, (c) => c.toLowerCase())))}</p>
 
+      {sent ? (
+        sent.chat ? (
+          <Link href={`/app/friends/chats/${sent.chat}`} className={`${primary} mt-5 block text-center`}>Open your chat</Link>
+        ) : (
+          <p className="mt-5 rounded-full bg-lync-light px-4 py-3 text-center font-semibold text-lync-dark">You said hi 👋 If she does too, your chat opens.</p>
+        )
+      ) : (
       <div className="mt-5 grid grid-cols-2 gap-3">
         <button type="button" disabled={busy} onClick={() => say('later')} className={`${secondary} px-3`}>Maybe later</button>
         <button type="button" disabled={busy} onClick={() => say('hi')} aria-label={`Say hi to ${card.first_name}`} className={`${primary} px-3`}>
           {card.said_hi ? 'Say hi back' : 'Say hi'} <span aria-hidden>👋</span>
         </button>
       </div>
+      )}
       <ErrorText>{error}</ErrorText>
     </article>
   )

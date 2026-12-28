@@ -6,14 +6,12 @@ import { AutoRefresh } from '@/components/app/friends/auto-refresh'
 import { ChatRoom } from '@/components/app/friends/chat-room'
 import { SafetyMenu } from '@/components/app/friends/safety-menu'
 import { FriendPhoto } from '@/components/app/friends/ui'
+import { sendMessage } from '@/lib/friends/actions'
+import { chatTime } from '@/lib/friends/dates'
 import { readChat } from '@/lib/friends/members'
 import { requireApproved } from '@/lib/friends/session'
 
 export const metadata: Metadata = { title: 'Chat' }
-
-const time = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/Madrid', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-})
 
 export default async function ChatPage({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireApproved()
@@ -34,9 +32,10 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
       </header>
       <AutoRefresh seconds={6} />
       <ChatRoom
-        chatId={chat.id}
         name={chat.name}
-        messages={chat.messages.map((m) => ({ ...m, at: time.format(m.at) }))}
+        note="You both said hi! Meet the first time in a public place, and never send money."
+        send={sendMessage.bind(null, chat.id)}
+        messages={chat.messages.map((m) => ({ ...m, at: chatTime(m.at) }))}
       />
     </>
   )

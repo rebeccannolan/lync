@@ -1,5 +1,5 @@
 /**
- * Fills the local test database for the Friends area with made-up women and
+ * Fills the local test database for the Friends area with made-up girls and
  * drawn faces. Starts from scratch each time. Stop the dev server first: the
  * file database allows one user at a time.
  *
@@ -53,25 +53,29 @@ function face({ bg, blob, skin, hair, top, style, glasses }: Look): string {
 }
 
 const people = [
-  { name: 'Camille', country: 'FR', area: 'Malasaña', from: '2026-09', until: '2027-06', job: 'Student', hobbies: ['Coffee', 'Museums', 'Books', 'Day trips'], want: ['Coffee', 'Exploring Madrid'], about: 'Here for my master’s. I collect good cafés and I’m slowly working through every museum on free Sundays. Come with me?', events: ['test-brunch'], look: { bg: '#F6C6B4', blob: '#FBE3D9', skin: '#F2C7A5', hair: '#6B3E26', top: '#3679F1', style: 'bob' } },
-  { name: 'Priya', country: 'IN', area: 'Chamberí', from: '2026-10', until: '', job: 'Working', hobbies: ['Yoga', 'Cooking', 'Films', 'Coffee'], want: ['Gym buddy', 'Coffee'], about: 'Just moved for work and I make a very good dal. Looking for a yoga buddy who also believes in brunch afterwards.', events: ['test-pilates'], look: { bg: '#F7D774', blob: '#FCEDB8', skin: '#B87B52', hair: '#1E1512', top: '#D9486E', style: 'long' } },
-  { name: 'Hannah', country: 'DE', area: '', from: '2027-02', until: '2027-07', job: 'Student', hobbies: ['Running', 'Hiking', 'Languages'], want: ['Flatmate', 'Travel buddy', 'Language exchange'], about: 'Erasmus from February and still looking for a flat. Early riser, tidy, always up for a weekend in the sierra.', events: [], look: { bg: '#BFE0C8', blob: '#E2F2E6', skin: '#F6D3B8', hair: '#D9A648', top: '#F3EFE7', style: 'pony' } },
-  { name: 'Zainab', country: 'MA', area: 'Lavapiés', from: '2025-09', until: '', job: 'Working', hobbies: ['Photography', 'Crafts', 'Coffee', 'Shopping'], want: ['Exploring Madrid', 'Coffee'], about: 'A year in and still finding new corners. I take my camera everywhere, especially the Rastro on Sundays.', events: ['test-craft'], look: { bg: '#CBB9EC', blob: '#E8DFF8', skin: '#D9A27A', hair: '#2B60C4', top: '#2B60C4', style: 'scarf' } },
-  { name: 'Maya', country: 'US', area: 'La Latina', from: '2026-08', until: '2027-05', job: 'Student', hobbies: ['Dancing', 'Live music', 'Brunch', 'Day trips'], want: ['Nights out', 'Travel buddy'], about: 'Study abroad, very bad salsa, great enthusiasm. Who’s in for a night out and a slow brunch?', events: ['test-brunch', 'test-craft'], look: { bg: '#F2A7A0', blob: '#FAD5D1', skin: '#8D5636', hair: '#2A1A14', top: '#F7D774', style: 'curly' } },
-  { name: 'Lucía', country: 'AR', area: 'Retiro', from: '2024-03', until: '', job: 'Other', hobbies: ['Books', 'Dogs', 'Wine', 'Padel'], want: ['Coffee', 'Study or work buddy'], about: 'Illustrator with a small, dramatic dog. Happy to share my favourite spots for working from a café.', events: [], look: { bg: '#A9CDF5', blob: '#D8E9FC', skin: '#E9B48C', hair: '#3B2418', top: '#EF7F5E', style: 'bun', glasses: true } },
-  { name: 'Mei', country: 'TW', area: 'Moncloa', from: '2026-09', until: '2027-06', job: 'Student', hobbies: ['Board games', 'Cooking', 'Museums'], want: ['Language exchange', 'Exploring Madrid'], about: 'I’ll teach you Mandarin if you correct my Spanish. Dumplings included.', events: [], look: { bg: '#F6C6B4', blob: '#FFEDE5', skin: '#F0C9A0', hair: '#17120F', top: '#4E9E77', style: 'bob', glasses: true } },
+  { name: 'Camille', country: 'FR', area: 'Malasaña', from: '2026-09', until: '2027-06', job: 'Studying abroad', hobbies: ['Coffee', 'Museums', 'Books', 'Day trips'], want: ['Coffee', 'Exploring Madrid'], about: 'Here for my master’s. I collect good cafés and I’m slowly working through every museum on free Sundays. Come with me?', events: ['test-brunch'], look: { bg: '#F6C6B4', blob: '#FBE3D9', skin: '#F2C7A5', hair: '#6B3E26', top: '#3679F1', style: 'bob' } },
+  { name: 'Priya', country: 'IN', area: 'Chamberí', from: '2026-10', until: '', job: 'Working in Madrid', hobbies: ['Yoga', 'Cooking', 'Films', 'Coffee'], want: ['Gym buddy', 'Coffee'], about: 'Just moved for work and I make a very good dal. Looking for a yoga buddy who also believes in brunch afterwards.', events: ['test-pilates'], look: { bg: '#F7D774', blob: '#FCEDB8', skin: '#B87B52', hair: '#1E1512', top: '#D9486E', style: 'long' } },
+  { name: 'Hannah', country: 'DE', area: '', from: '2027-02', until: '2027-07', job: 'Moving soon', hobbies: ['Running', 'Hiking', 'Languages'], want: ['Flatmate', 'Travel buddy', 'Language exchange'], about: 'Erasmus from February and still looking for a flat. Early riser, tidy, always up for a weekend in the sierra.', events: [], look: { bg: '#BFE0C8', blob: '#E2F2E6', skin: '#F6D3B8', hair: '#D9A648', top: '#F3EFE7', style: 'pony' } },
+  { name: 'Zainab', country: 'MA', area: 'Lavapiés', from: '2025-09', until: '', job: 'Working in Madrid', hobbies: ['Photography', 'Crafts', 'Coffee', 'Shopping'], want: ['Exploring Madrid', 'Coffee'], about: 'A year in and still finding new corners. I take my camera everywhere, especially the Rastro on Sundays.', events: ['test-craft'], look: { bg: '#CBB9EC', blob: '#E8DFF8', skin: '#D9A27A', hair: '#2B60C4', top: '#2B60C4', style: 'scarf' } },
+  { name: 'Maya', country: 'US', area: 'La Latina', from: '2026-08', until: '2027-05', job: 'Studying abroad', hobbies: ['Dancing', 'Live music', 'Brunch', 'Day trips'], want: ['Nights out', 'Travel buddy'], about: 'Study abroad, very bad salsa, great enthusiasm. Who’s in for a night out and a slow brunch?', events: ['test-brunch', 'test-craft'], look: { bg: '#F2A7A0', blob: '#FAD5D1', skin: '#8D5636', hair: '#2A1A14', top: '#F7D774', style: 'curly' } },
+  { name: 'Lucía', country: 'ES', area: 'Retiro', from: '2024-03', until: '', job: 'Local', hobbies: ['Books', 'Dogs', 'Wine', 'Padel'], want: ['Coffee', 'Study or work buddy'], about: 'Madrileña and illustrator, with a small, dramatic dog. Happy to share my favourite spots for working from a café.', events: [], look: { bg: '#A9CDF5', blob: '#D8E9FC', skin: '#E9B48C', hair: '#3B2418', top: '#EF7F5E', style: 'bun', glasses: true } },
+  { name: 'Mei', country: 'TW', area: 'Moncloa', from: '2026-09', until: '2027-06', job: 'Studying abroad', hobbies: ['Board games', 'Cooking', 'Museums'], want: ['Language exchange', 'Exploring Madrid'], about: 'I’ll teach you Mandarin if you correct my Spanish. Dumplings included.', events: [], look: { bg: '#F6C6B4', blob: '#FFEDE5', skin: '#F0C9A0', hair: '#17120F', top: '#4E9E77', style: 'bob', glasses: true } },
 ] as const
 
 const waiting = [
-  { name: 'Sofie', country: 'DK', area: 'Chueca', from: '2027-01', until: '2027-12', job: 'Working', hobbies: ['Pilates', 'Wine'], want: ['Gym buddy'], about: 'Moving in January with two suitcases and a yoga mat.', events: [], look: { bg: '#BFE0C8', blob: '#EAF6ED', skin: '#F6D3B8', hair: '#E3BD6A', top: '#8C6BC9', style: 'long' } },
+  { name: 'Sofie', country: 'DK', area: 'Chueca', from: '2027-01', until: '2027-12', job: 'Moving soon', hobbies: ['Pilates', 'Wine'], want: ['Gym buddy'], about: 'Moving in January with two suitcases and a yoga mat.', events: [], look: { bg: '#BFE0C8', blob: '#EAF6ED', skin: '#F6D3B8', hair: '#E3BD6A', top: '#8C6BC9', style: 'long' } },
+  { name: 'Olivia', country: 'GB', area: 'Salamanca', from: '2026-09', until: '', job: 'Working in Madrid', hobbies: ['Wine', 'Gym'], want: ['Coffee'], about: 'I help girls earn from home. Ask me about a 20% off welcome pack!', events: [], look: { bg: '#CBB9EC', blob: '#EFE9FA', skin: '#F2C7A5', hair: '#4A2C1C', top: '#4E9E77', style: 'pony' } },
+  { name: 'Ingrid', country: 'NO', area: '', from: '2026-09', until: '2027-06', job: 'Studying abroad', hobbies: ['Hiking', 'Films'], want: ['Travel buddy'], about: 'Looking for hiking friends and someone to share popcorn with.', whatsapp: true, events: [], look: { bg: '#F7D774', blob: '#FDF3CF', skin: '#F6D3B8', hair: '#E3BD6A', top: '#3679F1', style: 'bun' } },
+  { name: 'Bea', country: 'PT', area: 'Malasaña', from: '2026-10', until: '', job: 'Working in Madrid', hobbies: ['Coffee'], want: ['Coffee'], about: 'Here for my master’s. I collect good cafés and I’m slowly working through every museum on free Sundays. Come with me?', events: [], look: { bg: '#A9CDF5', blob: '#DCEBFD', skin: '#E9B48C', hair: '#2A1A14', top: '#D9486E', style: 'long' } },
 ] as const
 
 /** The account used for the pictures. */
-const tester = { name: 'Emma', country: 'IE', area: 'Malasaña', from: '2026-11', until: '2027-06', job: 'Working', hobbies: ['Coffee', 'Brunch', 'Museums', 'Hiking', 'Books'], want: ['Coffee', 'Exploring Madrid', 'Nights out'], about: 'New in town and learning Spanish one tortilla at a time. Perfect Sunday: a long walk, a longer brunch.', events: ['test-brunch'], look: { bg: '#A9CDF5', blob: '#DCEBFD', skin: '#F7D8C2', hair: '#B5522B', top: '#F2F2F2', style: 'long' } } as const
+const tester = { name: 'Emma', country: 'IE', area: 'Malasaña', from: '2026-11', until: '2027-06', job: 'Working in Madrid', hobbies: ['Coffee', 'Brunch', 'Museums', 'Hiking', 'Books'], want: ['Coffee', 'Exploring Madrid', 'Nights out'], about: 'New in town and learning Spanish one tortilla at a time. Perfect Sunday: a long walk, a longer brunch.', events: ['test-brunch'], look: { bg: '#A9CDF5', blob: '#DCEBFD', skin: '#F7D8C2', hair: '#B5522B', top: '#F2F2F2', style: 'long' } } as const
 
 async function main() {
   const { q } = await import('../src/lib/friends/db')
   const m = await import('../src/lib/friends/members')
+  const g = await import('../src/lib/friends/groups')
 
   async function add(p: (typeof people)[number] | (typeof waiting)[number] | typeof tester, ok: boolean) {
     const email = `${p.name.normalize('NFD').replace(/[^a-z]/gi, '').toLowerCase()}@example.com`
@@ -80,7 +84,7 @@ async function main() {
     await m.savePhoto(id, await sharp(Buffer.from(face(p.look))).png().toBuffer())
     await m.saveProfile(
       id,
-      { first_name: p.name, country: p.country, neighbourhood: p.area, here_from: p.from, here_until: p.until, occupation: p.job, hobbies: p.hobbies, looking_for: p.want, about: p.about, events: p.events },
+      { first_name: p.name, country: p.country, neighbourhood: p.area, here_from: p.from, here_until: p.until, occupation: p.job, hobbies: p.hobbies, looking_for: p.want, about: p.about, events: p.events, says_whatsapp: 'whatsapp' in p },
       ['test-brunch', 'test-pilates', 'test-craft']
     )
     if (ok) await m.approve(id)
@@ -108,6 +112,24 @@ async function main() {
   await m.sendMessage(ids.Mei, bad, 'No thanks, I’m just here to make friends')
   await m.sendMessage(ids['Lucía'], bad, 'You only need 50 euros to start, trust me')
   await m.report(ids.Mei, ids['Lucía'], 'Selling or spam', 'She keeps asking me to pay for something.')
+  // Groups. Priya posts before Emma joins, so Emma never sees that one.
+  const say = async (who: string, group: string, text: string) => g.postToGroup(who, group, text)
+  for (const name of ['Priya', 'Zainab', 'Maya', 'Lucía', 'Camille']) await g.joinGroup(ids[name], 'working-in-madrid')
+  await say(ids.Priya, 'working-in-madrid', 'An old message from before Emma joined')
+  await g.joinGroup(emma, 'working-in-madrid')
+  await say(ids.Zainab, 'working-in-madrid', 'Anyone up for a drink after work on Thursday? Somewhere near Alonso Martínez')
+  await say(ids.Priya, 'working-in-madrid', 'Me! I finish at 6.30 and I need it 😅')
+  await say(emma, 'working-in-madrid', 'I’m in! First after-work plan in Madrid')
+  await say(ids['Lucía'], 'working-in-madrid', 'I’ll bring the dog. She loves an after-work')
+  await say(ids.Zainab, 'working-in-madrid', 'Perfect, 7 o’clock then. The dog gets the best chair 🐶')
+  for (const name of ['Camille', 'Maya', 'Mei', 'Hannah']) await g.joinGroup(ids[name], 'study-abroad')
+  await say(ids.Mei, 'study-abroad', 'Has anyone done the TIE appointment yet? How long did it take?')
+  await say(ids.Camille, 'study-abroad', 'Ten minutes! The queue was longer than the appointment')
+  await say(ids.Maya, 'study-abroad', 'Who wants to earn some extra money this month? Ask me how')
+  const [last] = await q<{ id: number }>("select max(id)::int as id from friend_group_messages where group_slug = 'study-abroad'")
+  await g.reportGroupMessage(ids.Camille, last.id, 'Selling or spam', 'Third time this week.')
+  for (const name of ['Lucía', 'Zainab']) await g.joinGroup(ids[name], 'locals')
+
   console.log('Ready. Sign in as emma@example.com; the code is under "Test emails" at /admin/friends.')
 }
 

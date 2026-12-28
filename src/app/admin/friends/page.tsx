@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { FriendsDashboard } from '@/components/admin/friends-dashboard'
+import { NAME } from '@/lib/friends/words'
 
 export const metadata: Metadata = {
-  title: 'Friends',
+  title: NAME,
   robots: { index: false, follow: false },
 }
 

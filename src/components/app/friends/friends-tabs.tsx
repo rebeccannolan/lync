@@ -1,17 +1,19 @@
 import Link from 'next/link'
 import { myChats } from '@/lib/friends/members'
+import { NAME } from '@/lib/friends/words'
 import { cn } from '@/lib/utils'
 
 const tabs = [
   { key: 'browse', href: '/app/friends', label: 'Browse' },
+  { key: 'groups', href: '/app/friends/groups', label: 'Groups' },
   { key: 'chats', href: '/app/friends/chats', label: 'Chats' },
-  { key: 'me', href: '/app/friends/me', label: 'My profile' },
+  { key: 'me', href: '/app/friends/me', label: 'Me' },
 ]
 
 export async function FriendsTabs({ current, me }: { current: string; me: string }) {
   const unread = (await myChats(me)).filter((c) => c.unread > 0).length
   return (
-    <nav aria-label="Friends" className="mx-auto mb-4 grid max-w-xl grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-sm">
+    <nav aria-label={NAME} className="mx-auto mb-4 grid max-w-xl grid-cols-4 gap-1 rounded-full bg-white p-1 shadow-sm">
       {tabs.map((tab) => (
         <Link
           key={tab.key}

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ADMIN_HEADER, ADMIN_STORAGE_KEY } from '@/lib/admin-auth'
 import { stay } from '@/lib/friends/dates'
-import { countryName } from '@/lib/friends/options'
+import { countryName, GROUPS } from '@/lib/friends/options'
+import { NAME } from '@/lib/friends/words'
 
 interface Profile {
   id: string
@@ -22,6 +23,9 @@ interface Profile {
   here_until: string | null
   created_at: string
   photo?: string | null
+  says_whatsapp?: boolean
+  on_list?: string | null
+  reasons?: string[]
 }
 
 interface Report {
@@ -34,9 +38,18 @@ interface Report {
   details: string
   transcript: { from: string; body: string; at: string }[] | null
   created_at: string
+  group_slug: string | null
+  message_id: number | null
 }
 
+interface GroupMessage { id: number; group_slug: string; body: string; at: string; sender_id: string; name: string }
+interface Restricted { id: string; name: string; group_slug: string | null; until: string | null }
+
+const groupName = (slug: string) => GROUPS.find((g) => g.slug === slug)?.name ?? slug
+
 interface Overview {
+  messages: GroupMessage[]
+  restricted: Restricted[]
   waiting: Profile[]
   reports: Report[]
   members: Profile[]
@@ -87,11 +100,11 @@ export function FriendsDashboard() {
     load()
   }, [load])
 
-  async function act(action: string, id: string, extra: { note?: string; confirm?: string } = {}) {
+  async function act(action: string, id: string | number, extra: { note?: string; group?: string; confirm?: string } = {}) {
     if (extra.confirm && !window.confirm(extra.confirm)) return
     setError(null)
     try {
-      await api({ method: 'POST', body: JSON.stringify({ action, id, note: extra.note }) })
+      await api({ method: 'POST', body: JSON.stringify({ action, id, note: extra.note, group: extra.group }) })
     } catch (e) {
       setError((e as Error).message)
     }
@@ -103,6 +116,15 @@ export function FriendsDashboard() {
     if (note) act('send-back', id, { note })
   }
 
+  /** What the team can do about a group message and its writer. */
+  const groupButtons = (group: string, messageId: number | null, sender: string | null, name: string) => (
+    <>
+      {messageId && <button type="button" className={plain} onClick={() => act('remove-message', messageId, { confirm: 'Remove this message for everyone?' })}>Remove message</button>}
+      {sender && <button type="button" className={plain} onClick={() => act('mute', sender, { confirm: `Pause ${name} in all groups for 7 days? She can still read.` })}>Pause 7 days</button>}
+      {sender && <button type="button" className={plain} onClick={() => act('group-remove', sender, { group, confirm: `Take ${name} out of ${groupName(group)}? She can't rejoin unless you let her.` })}>Out of group</button>}
+    </>
+  )
+
   const removeText = (name: string) => `Remove ${name}? Her profile and chats are deleted and she can't join again with this email.`
   const wanted = search.trim().toLowerCase()
   const members = data?.members.filter((m) => !wanted || `${m.first_name} ${m.email}`.toLowerCase().includes(wanted)) ?? []
@@ -110,7 +132,7 @@ export function FriendsDashboard() {
   return (
     <main className="min-h-screen bg-cream px-5 py-12">
       <div className="mx-auto max-w-6xl">
-        <h1 className="mb-8 font-display text-3xl font-semibold uppercase tracking-normal">Lync <span className="text-lync">friends</span></h1>
+        <h1 className="mb-8 font-display text-3xl font-semibold uppercase tracking-normal"><span className="text-lync">{NAME}</span></h1>
         {error && <p role="alert" className="mb-5 font-semibold text-red-700">{error}</p>}
         {!data && !error && <p className="text-muted">Loading…</p>}
         {data && (
@@ -126,9 +148,10 @@ export function FriendsDashboard() {
                       <p className="font-semibold text-red-700">{r.reason}</p>
                       {r.details && <p className="whitespace-pre-line">{r.details}</p>}
                       {!r.reported_id && <p className="text-muted">She has since deleted her account.</p>}
+                      {r.group_slug && <p>In the group <span className="font-semibold">{groupName(r.group_slug)}</span></p>}
                       {r.transcript ? (
                         <details className="rounded-xl bg-cream p-4">
-                          <summary className="cursor-pointer font-semibold">Read the reported chat ({r.transcript.length} messages)</summary>
+                          <summary className="cursor-pointer font-semibold">{r.group_slug ? 'Read the reported message' : `Read the reported chat (${r.transcript.length} messages)`}</summary>
                           <ul className="mt-3 space-y-2">
                             {r.transcript.map((m, i) => (
                               <li key={i} className="break-words whitespace-pre-line"><span className="font-semibold">{m.from}:</span> {m.body} <span className="text-xs text-muted">{fmt(m.at)}</span></li>
@@ -139,7 +162,8 @@ export function FriendsDashboard() {
                         <p className="text-muted">They had no messages.</p>
                       )}
                       <div className="flex flex-wrap gap-2">
-                        <button type="button" className={plain} onClick={() => act('close-report', r.id)}>Close, no action</button>
+                        {r.group_slug && groupButtons(r.group_slug, r.message_id, r.reported_id, r.reported_name)}
+                        <button type="button" className={plain} onClick={() => act('close-report', r.id)}>Close report</button>
                         <button type="button" className={danger} onClick={() => act('close-report-remove', r.id, { confirm: removeText(r.reported_name) })}>Remove {r.reported_name}</button>
                       </div>
                     </li>
@@ -149,6 +173,7 @@ export function FriendsDashboard() {
 
               <section className={panel}>
                 <h2 className={title}>Waiting for you <span className="text-muted">({data.waiting.length})</span></h2>
+                <p className="px-5 pt-4 text-sm text-muted">Labels are hints, not decisions. Clear ones come first, the ones to check after.</p>
                 {data.waiting.length === 0 && <p className="px-5 py-6 text-muted">Nobody is waiting.</p>}
                 <ul className="divide-y divide-border">
                   {data.waiting.map((p) => (
@@ -162,6 +187,15 @@ export function FriendsDashboard() {
                         <p className="break-all text-muted">{p.email} · {fmt(p.created_at)}</p>
                         {p.status === 'pending' && (
                           <>
+                            <ul className="flex flex-wrap gap-1.5 py-1 text-xs font-bold">
+                              {p.on_list ? (
+                                <li className="rounded-full bg-green-100 px-3 py-1 text-green-900">On our list: {p.on_list}</li>
+                              ) : (
+                                <li className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">Not found, check</li>
+                              )}
+                              {p.says_whatsapp && <li className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">Says she’s in the WhatsApp group</li>}
+                              {p.reasons?.map((r) => <li key={r} className="rounded-full bg-red-100 px-3 py-1 text-red-900">{r}</li>)}
+                            </ul>
                             <p>{[countryName(p.country), p.occupation, p.neighbourhood, stay(p.here_from, p.here_until)].filter(Boolean).join(' · ')}</p>
                             {p.about && <p className="whitespace-pre-line">“{p.about}”</p>}
                             <p className="text-muted">Likes {p.hobbies.join(', ')}. Looking for {p.looking_for.join(', ')}.</p>
@@ -177,9 +211,45 @@ export function FriendsDashboard() {
                   ))}
                 </ul>
               </section>
+
+              <section className={panel}>
+                <h2 className={title}>Group chats <span className="text-muted">(latest {data.messages.length})</span></h2>
+                {GROUPS.map((g) => {
+                  const list = data.messages.filter((m) => m.group_slug === g.slug)
+                  return (
+                    <details key={g.slug} className="border-b border-border px-5 py-3 text-sm last:border-0">
+                      <summary className="cursor-pointer font-semibold">{g.name} <span className="text-muted">({list.length})</span></summary>
+                      <ul className="mt-3 space-y-4">
+                        {list.map((m) => (
+                          <li key={m.id}>
+                            <p className="break-words whitespace-pre-line"><span className="font-semibold">{m.name}:</span> {m.body} <span className="text-xs text-muted">{fmt(m.at)}</span></p>
+                            <div className="mt-2 flex flex-wrap gap-2">{groupButtons(m.group_slug, m.id, m.sender_id, m.name)}</div>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )
+                })}
+              </section>
             </div>
 
             <div className="space-y-8">
+              {data.restricted.length > 0 && (
+                <section className={panel}>
+                  <h2 className={title}>Paused or out of a group</h2>
+                  <ul className="divide-y divide-border text-sm">
+                    {data.restricted.map((r) => (
+                      <li key={`${r.id}${r.group_slug}`} className="flex items-center justify-between gap-3 px-5 py-3">
+                        <span><span className="font-semibold">{r.name}</span> · {r.group_slug ? `out of ${groupName(r.group_slug)}` : `paused until ${fmt(r.until!)}`}</span>
+                        <button type="button" className="shrink-0 text-xs font-semibold text-lync-dark underline"
+                          onClick={() => (r.group_slug ? act('group-allow', r.id, { group: r.group_slug }) : act('unmute', r.id))}>
+                          {r.group_slug ? 'Let her rejoin' : 'End pause'}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               <section className={panel}>
                 <h2 className={title}>Members <span className="text-muted">({data.members.length})</span></h2>
                 <div className="p-4"><input aria-label="Find a member" placeholder="Find by name or email" className="w-full rounded-lg border border-border px-3 py-2 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} /></div>

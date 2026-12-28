@@ -20,5 +20,11 @@ const EMAIL = /[^\s@]+\s?@\s?[^\s@]+\.[a-z]{2,}/i
 const HANDLE = /(^|\s)@\w{2,}/
 // Seven or more digits, however they are spaced out.
 const PHONE = /(?:\d[\s().+/-]*){7,}/
-export const hasContactDetails = (text: string) =>
-  hasLink(text) || EMAIL.test(text) || HANDLE.test(text) || PHONE.test(text)
+const SPELLED = /\b(at|arroba)\b.{1,20}\b(dot|punto)\b/i
+// Not phone numbers: years ("2026-2027") and prices ("1.200-1.500").
+const HARMLESS = /\b20\d\d\b|(?<![\d.,])\d{1,2}[.,]\d{3}\b(?![.,]?\d)/g
+
+export function hasContactDetails(input: string): boolean {
+  const text = input.normalize('NFKC') // turns look-alike digits and letters into plain ones
+  return hasLink(text) || EMAIL.test(text) || SPELLED.test(text) || HANDLE.test(text) || PHONE.test(text.replace(HARMLESS, 'x'))
+}

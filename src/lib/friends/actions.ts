@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requestCode, signOut, verifyCode } from './auth'
 import { eventChoices } from './events'
+import * as groups from './groups'
 import * as members from './members'
 import { clearSession, clientIp, currentMe, sessionToken, setSession } from './session'
 import { FriendlyError } from './text'
@@ -102,6 +103,31 @@ export async function unblock(other: string) {
     await members.unblock(me, other)
     refresh()
   })
+}
+
+export async function joinGroup(slug: string) {
+  return asMember(async (me) => {
+    await groups.joinGroup(me, slug)
+    refresh()
+  })
+}
+
+export async function leaveGroup(slug: string) {
+  return asMember(async (me) => {
+    await groups.leaveGroup(me, slug)
+    refresh()
+  })
+}
+
+export async function postToGroup(slug: string, text: string) {
+  return asMember(async (me) => {
+    await groups.postToGroup(me, slug, text)
+    refresh()
+  })
+}
+
+export async function reportGroupMessage(messageId: number, reason: string, details: string) {
+  return asMember((me) => groups.reportGroupMessage(me, messageId, reason, details))
 }
 
 export async function report(other: string, reason: string, details: string) {

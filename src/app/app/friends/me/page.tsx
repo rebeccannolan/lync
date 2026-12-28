@@ -18,7 +18,7 @@ export default async function MyProfilePage() {
   const [events, blocked] = await Promise.all([eventChoices(), myBlocks(me.id)])
   return (
     <>
-      <AppHeader title="My profile" intro="What other members see about you." />
+      <AppHeader title="My profile" intro="this is what the other girls see." />
       <main className="mx-auto max-w-xl space-y-5 px-4 pt-4">
         {me.status === 'approved' && <FriendsTabs current="me" me={me.id} />}
         <ProfileForm me={me} countries={allCountries()} events={events} />

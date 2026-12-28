@@ -4,20 +4,21 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { CalendarHeart, Menu, MessageCircle, Palmtree, UsersRound } from 'lucide-react'
 import { WHATSAPP_URL } from '@/lib/constants'
+import { TAB } from '@/lib/friends/words'
 import { cn } from '@/lib/utils'
 
 // Items share the width evenly.
 const items = [
   { href: '/app', label: 'Events', icon: CalendarHeart },
   { href: '/app/retreats', label: 'Retreats', icon: Palmtree },
-  { href: '/app/friends', label: 'Friends', icon: UsersRound },
+  { href: '/app/friends', label: TAB, icon: UsersRound },
   { href: WHATSAPP_URL, label: 'WhatsApp', icon: MessageCircle, external: true },
   { href: '/app/more', label: 'More', icon: Menu, alsoOn: '/app/install' },
 ]
 
 const itemClass = 'flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold transition-colors'
 
-/** The Friends tab only shows where that area is switched on. */
+/** The members' tab only shows where that area is switched on. */
 export function AppNav({ friends }: { friends: boolean }) {
   const pathname = usePathname()
 

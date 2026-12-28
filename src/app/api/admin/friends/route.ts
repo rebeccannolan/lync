@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { isAdminRequest } from '@/lib/admin-auth'
-import { adminApprove, adminCloseReport, adminRemove, adminSendBack, overview } from '@/lib/friends/admin'
+import {
+  adminApprove, adminCloseReport, adminGroupMember, adminMute, adminRemove, adminRemoveMessage, adminSendBack, overview,
+} from '@/lib/friends/admin'
 import { friendsOn } from '@/lib/friends/db'
 import { FriendlyError } from '@/lib/friends/text'
 
@@ -19,14 +21,17 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const no = refuse(req)
   if (no) return no
-  const { action, id, note } = (await req.json().catch(() => ({}))) as Record<string, unknown>
-  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
+  const { action, id, note, group } = (await req.json().catch(() => ({}))) as Record<string, unknown>
+  if (action === 'remove-message' ? !Number.isSafeInteger(id) : typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Bad request' }, { status: 400 })
   try {
-    if (action === 'approve') await adminApprove(id)
+    if (typeof id !== 'string') await adminRemoveMessage(id as number)
+    else if (action === 'approve') await adminApprove(id)
     else if (action === 'send-back') await adminSendBack(id, note)
     else if (action === 'remove') await adminRemove(id)
     else if (action === 'close-report') await adminCloseReport(id, false)
     else if (action === 'close-report-remove') await adminCloseReport(id, true)
+    else if (action === 'mute' || action === 'unmute') await adminMute(id, action === 'mute')
+    else if (action === 'group-remove' || action === 'group-allow') await adminGroupMember(id, String(group), action === 'group-remove')
     else return NextResponse.json({ error: 'Bad request' }, { status: 400 })
     return NextResponse.json({ ok: true })
   } catch (error) {

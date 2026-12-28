@@ -1,6 +1,8 @@
 # Friends area (`/app/friends`)
 
-First round, **test mode only**. Off everywhere unless `FRIENDS_MODE=test`; when off the tab is hidden and the pages
+Shown to members as "Find your girls" (working title). The name, subtitle and tab are in `src/lib/friends/words.ts`.
+
+Two rounds so far, **test mode only**. Off everywhere unless `FRIENDS_MODE=test`; when off the tab is hidden and the pages
 answer "not found". Test mode refuses to run on Vercel and never reads `DATABASE_URL`: it uses a local file database
 (`.friends-test/`, not in git).
 
@@ -17,10 +19,14 @@ Sign in as `emma@example.com`. Emails are recorded, not sent: read the code at `
 ## Where things are
 
 - `src/lib/friends/members.ts`: every permission rule, checked on the server on each call. Start here.
-- `src/lib/friends/admin.ts`: the team's actions. Never reads chats, only the copy inside a report.
+- `src/lib/friends/groups.ts`: the same for group chats.
+- `src/lib/friends/options.ts`: the list of groups, profile choices and limits. Edit groups here; never change a `slug`.
+- `src/lib/friends/known.ts`: who is "on our list" (made-up list in test mode). `checks.ts`: reasons to look closer.
+- `src/lib/friends/admin.ts`: the team's actions. Never reads private chats, only the copy inside a report.
 - `src/lib/friends/auth.ts`: email codes, sessions, and `tidyUp()`, which deletes old data.
 - `db/friends.sql`: the tables. Not run on the hosted database.
-- `FRIENDS_APPROVAL=off` lets new profiles and photos in without the team's OK. Default: they wait.
+- `FRIENDS_APPROVAL=off` lets in new profiles that are on our list with nothing to look at, and new photos, without
+  the team's OK. Everyone else still waits. Default: all wait.
 
 ## Decisions
 
@@ -28,6 +34,12 @@ Sign in as `emma@example.com`. Emails are recorded, not sent: read the code at `
 - Hidden works both ways: not seen, can't browse. Existing chats go on.
 - A new photo waits for approval while the old one stays. Text changes show at once.
 - Reporting also blocks, and copies up to 200 latest messages for the team.
+- Groups: a girl sees messages from after she joined, also when she leaves and comes back. Hidden girls and their
+  messages disappear from groups until they show themselves again. Five messages a minute and 30 an hour per person,
+  over all groups. A report sends that one message and blocks its writer for the reporter.
+- The team can remove a message, pause someone in all groups for 7 days, or take her out of one group. A pause or
+  removal can't be undone by leaving and rejoining.
+- The queue labels are hints. No label comes from a photo, a name or a country, and nothing is refused by itself.
 - An open report survives account deletion. Removed emails are kept as a fingerprint so they can't rejoin.
 
 ## What is stored, and for how long
@@ -36,7 +48,9 @@ Sign in as `emma@example.com`. Emails are recorded, not sent: read the code at `
 | --- | --- |
 | Email, consent date, profile, photo (640 px, no hidden data) | Until she deletes it, or 12 months without signing in |
 | Hellos, blocks | Same as the account |
-| Messages | 12 months, or until either woman deletes her account |
+| Private messages | 12 months, or until either girl deletes her account |
+| Group messages | 12 months, or until the writer deletes her account or the team removes them |
+| Group membership, pauses | Until she leaves or deletes her account; removals stay until the team lifts them |
 | Reports with chat copy | 30 days after closing |
 | Sign-in codes (fingerprint) / sessions | 10 minutes / 30 days |
 | Rate-limit counters (fingerprint of email and IP) | 2 days |
@@ -54,7 +68,10 @@ Old data is cleared when someone asks for a sign-in code. Going live needs a dai
 4. **Admin**: today one shared password with no limit on guesses. Add a limit, ideally personal logins, first.
 5. **Privacy**: the text on `/app/friends/rules` is a draft. A professional must check it (company details, rights,
    suppliers, legal basis) and say whether an impact assessment is needed.
-6. **Cookie and tracking tools** must stay off `/app/friends`. Vercel Analytics already skips it; the `meta-pixel`
+   It must also cover the assistant below.
+6. **Lookups**: connect `known.ts` to the email list and event bookings.
+7. **Assistant**: give it its own access that can read the queue and approve, and nothing else. Not the admin password.
+8. **Cookie and tracking tools** must stay off `/app/friends`. Vercel Analytics already skips it; the `meta-pixel`
    branch must do the same when merged.
-7. Try it on a real iPhone, especially typing in a chat and taking a photo.
-8. Decide who reads reports, how fast, and warn members by email before the 12-month deletion.
+9. Try it on a real iPhone, especially typing in a chat and taking a photo.
+10. Decide who reads reports, how fast, and warn members by email before the 12-month deletion.

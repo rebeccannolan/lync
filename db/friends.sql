@@ -7,6 +7,10 @@ create table if not exists friend_members (
   -- new: still filling in her profile · pending: waiting for the team · approved
   status text not null default 'new' check (status in ('new', 'pending', 'approved')),
   hidden boolean not null default false,
+  -- She ticked "I'm in the Lync WhatsApp group"; a person checks it.
+  says_whatsapp boolean not null default false,
+  -- Until then she can read the groups but not write in them.
+  groups_muted_until timestamptz,
   -- Set together when she ticks the three boxes; consent_version says which text she saw.
   consented_at timestamptz,
   consent_version text,
@@ -89,8 +93,31 @@ create table if not exists friend_blocks (
 );
 create index if not exists friend_blocks_blocked_idx on friend_blocks (blocked_id);
 
+-- Group chats. The list of groups itself is in src/lib/friends/options.ts.
+create table if not exists friend_group_members (
+  group_slug text not null,
+  member_id uuid not null references friend_members(id) on delete cascade,
+  -- The latest message when she joined: she only sees later ones.
+  joined_after bigint not null,
+  read_id bigint not null,
+  -- Taken out by the team: she can't read, write or rejoin.
+  removed boolean not null default false,
+  joined_at timestamptz not null default now(),
+  primary key (group_slug, member_id)
+);
+create index if not exists friend_group_members_member_idx on friend_group_members (member_id);
+
+create table if not exists friend_group_messages (
+  id bigserial primary key,
+  group_slug text not null,
+  sender_id uuid not null references friend_members(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index if not exists friend_group_messages_group_idx on friend_group_messages (group_slug, id);
+
 -- transcript is a copy of the chat made when she reports it. The admin page
--- reads this copy and never the chats themselves. A report outlives a deleted
+-- reads this copy and never the private chats themselves. A report outlives a deleted
 -- account so nobody can delete her way out of one.
 create table if not exists friend_reports (
   id uuid primary key default gen_random_uuid(),
@@ -102,6 +129,9 @@ create table if not exists friend_reports (
   reason text not null,
   details text not null default '',
   transcript jsonb,
+  -- Only for a reported group message.
+  group_slug text,
+  message_id bigint,
   created_at timestamptz not null default now(),
   closed_at timestamptz
 );

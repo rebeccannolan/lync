@@ -8,3 +8,9 @@ export function stay(from: string, until: string | null, now = new Date()): stri
   }
   return until ? `In Madrid until ${month(until)}` : 'Living in Madrid'
 }
+
+const time = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Madrid', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+})
+/** Madrid time, whatever phone she reads it on. */
+export const chatTime = (at: Date) => time.format(at)

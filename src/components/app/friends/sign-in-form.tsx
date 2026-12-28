@@ -8,9 +8,9 @@ import { askForCode, signIn } from '@/lib/friends/actions'
 import { card, ErrorText, field, primary } from './ui'
 
 const points = [
-  { icon: Heart, text: 'Find women who like what you like' },
-  { icon: Coffee, text: 'Both say hi, and your chat opens' },
-  { icon: ShieldCheck, text: 'Members only, each profile checked by our team' },
+  { icon: Heart, text: 'Find girls who like what you like' },
+  { icon: Coffee, text: 'Join a group, or say hi one to one' },
+  { icon: ShieldCheck, text: 'For girls from the Lync community, each profile checked' },
 ]
 
 export function SignInForm() {

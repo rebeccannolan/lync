@@ -2,6 +2,14 @@
 
 ## December 28, 2026
 
+### Session — Four pieces live together (`release-4`)
+
+- New menu, neighbourhood next to the pin, new About page and the app at `/app` went live in one release. The app is not linked from the site and is noindex.
+- The coffee crawl reads "Coffee & Pastry Crawl" on every card: `cardTitle` in `src/data/event-types.ts`. Acuity keeps its own title.
+- Beauty Glow Up shows "Malasaña, Madrid" (`where` in `src/data/event-pages.ts`). The app shows the same place as the site.
+- `/about`: the title photo is Rebecca (`public/brand/about-rebecca.webp`); the big group photo moved to the photo group at the end.
+- The Guides menu says "Madrid Starter Pack", the same guide members get. `/membership` is in the sitemap.
+
 ### Session — New menu
 
 - Tabs: Events and Guides (each opens a menu with photos), Find an Apartment, Retreats, About. The button is "Book an event" (`/events`) instead of "Get Started" (`/quiz`); `/quiz` stays linked in the footer and in the sign-up sections.

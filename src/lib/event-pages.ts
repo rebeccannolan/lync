@@ -2,7 +2,7 @@ import type { Event } from './types'
 import { getUpcomingEvents, loadUpcomingEvents } from './acuity'
 import { displayTitle, eventWhere } from './event-place'
 import { getRetreatLinks, getSanityEventPage, getSanityEventRules } from './sanity/event-pages'
-import { appointmentTypeId, cleanText, eventSlug } from '@/data/event-types'
+import { appointmentTypeId, cleanText, eventSlug, eventTypes } from '@/data/event-types'
 import { eventPages, type EventPageContent } from '@/data/event-pages'
 import { sampleTestimonials } from '@/data/event-pages.sample'
 
@@ -21,9 +21,10 @@ export async function withPageLinks(events: Event[]): Promise<Event[]> {
     // From the untouched Acuity title, so addresses never change.
     const slug = eventSlug(event.title, rules)
     const pageWhere = (rules.find((r) => r.slug === slug) ?? eventPages.find((p) => p.slug === slug))?.where
+    const cardTitle = retreat ? undefined : eventTypes.find((t) => t.slug === slug)?.cardTitle
     return {
       ...event,
-      title: displayTitle(event.title),
+      title: cardTitle ?? displayTitle(event.title),
       description: cleanText(event.description),
       pageHref: retreat ? `/retreats/${retreat.slug}` : `/events/${slug}`,
       where: retreat ? retreat.location || undefined : eventWhere(event, pageWhere || undefined),

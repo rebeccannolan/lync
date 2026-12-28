@@ -64,7 +64,7 @@ export function menuContent(eventDates: string[]): Record<MenuId, { items: MenuI
         note: g.price,
         image: g.image,
       })),
-      member: 'The Madrid Start Pack comes with membership',
+      member: 'The Madrid Starter Pack comes with membership',
     },
   }
 }

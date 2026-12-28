@@ -11,10 +11,10 @@ interface Photo {
   position?: string
 }
 
-/** The photo next to the title. To change it (say, to one of Rebecca), edit only this. */
+/** The photo next to the title. To change it, edit only this. */
 const TITLE_PHOTO: Photo = {
-  src: '/brand/EVENTS/coffee-crawl/big-group-photo.webp',
-  alt: 'A big group of girls smiling together by a fountain in Madrid on a sunny day',
+  src: '/brand/about-rebecca.webp',
+  alt: 'Rebecca Nolan, founder of Lync',
 }
 
 const THREE_PHOTOS: Photo[] = [
@@ -46,8 +46,9 @@ const TWO_PHOTOS: Photo[] = [
 ]
 
 const WIDE_PHOTO: Photo = {
-  src: '/brand/EVENTS/vision-board/group-with-boards.webp',
-  alt: 'Six girls showing the vision boards they made that night',
+  src: '/brand/EVENTS/coffee-crawl/big-group-photo.webp',
+  alt: 'A big group of girls smiling together by a fountain in Madrid on a sunny day',
+  position: '50% 75%',
 }
 const SMALL_PHOTOS: Photo[] = [
   {
@@ -56,9 +57,8 @@ const SMALL_PHOTOS: Photo[] = [
     position: '50% 48%',
   },
   {
-    src: '/brand/EVENTS/back/ice-skating.webp',
-    alt: 'Girls ice skating together',
-    position: '50% 65%',
+    src: '/brand/EVENTS/vision-board/group-with-boards.webp',
+    alt: 'Six girls showing the vision boards they made that night',
   },
 ]
 
@@ -69,7 +69,7 @@ const shareImage = {
   url: '/brand/about-share.jpg',
   width: 1200,
   height: 630,
-  alt: TITLE_PHOTO.alt,
+  alt: WIDE_PHOTO.alt,
 }
 
 export const metadata: Metadata = {

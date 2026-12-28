@@ -14,6 +14,7 @@ Other parts of the site get the link from `withPageLinks(events)` in `src/lib/ev
 
 - A known Madrid neighbourhood in brackets, or after a dash at the end, is left out of the event name everywhere on the site: "(Malasaña)". The list is in `src/lib/event-place.ts`; other words never change. Acuity, page addresses and Book links keep the full title.
 - The neighbourhood shows next to the pin on the page and the cards. It comes from the Acuity title or location of that date, then "Where" on the page (Sanity, or `src/data/event-pages.ts`), then the Acuity description. If nobody wrote it down, it says "Madrid" (or the Acuity location).
+- A card shows the Acuity title, unless its type has a `cardTitle` in `src/data/event-types.ts` (the coffee crawl does).
 - A retreat shows the location of its retreat page.
 - For a new place, write the neighbourhood in brackets in the Acuity title.
 - Test: `npx tsx --test src/lib/event-place.test.ts`

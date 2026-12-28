@@ -32,7 +32,7 @@ export function toAppEvent(event: Event): AppEvent {
     day,
     month,
     when: `${when} · ${formatTime(event.date)}`,
-    location: event.location,
+    location: event.where ?? event.location,
     spotsLeft: event.spotsLeft,
     image: event.image,
     price: event.price,

@@ -2,6 +2,10 @@
 
 ## December 28, 2026
 
+### Session — "See how it works" on the app's welcome screen
+
+- Three short films of the app with made-up girls (`public/brand/HOW/`, `how-it-works.tsx`). They load and play only on the screen, and stay a picture for girls who asked for less motion.
+
 ### Session — Who's coming, sooner
 
 - Event pages show countries with round flags from 3 answers. What is still missing (ages, countries) is said about the girls at past events. Cards on `/events` and the homepage show up to 4 small flags. Rules and limits: `docs/event-pages.md`, tests in `tests/whos-coming.test.ts`.

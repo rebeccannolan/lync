@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
+import { HowItWorks } from './how-it-works'
 import { SignInForm } from './sign-in-form'
 import { card, primary } from './ui'
 
@@ -41,6 +42,7 @@ export function Welcome({ test }: { test: boolean }) {
         It’s free. Girls only, 18 or older. A person checks every photo.{' '}
         <Link href="/app/rules" className="font-semibold text-lync-dark underline">Rules and privacy</Link>
       </p>
+      <HowItWorks />
     </>
   )
 }

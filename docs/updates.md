@@ -2,6 +2,10 @@
 
 ## December 27, 2026
 
+### Session — Answering a hello
+
+- "Say hi back" is a button in the row on top of her matches and opens the chat. One reminder two days after an unanswered hello. No new tables.
+
 ### Session — Discount code in the welcome email
 
 - The welcome email has a line with 10% off a first event when `FRIENDS_WELCOME_CODE` is set. `/hi` now writes "hi lync!".

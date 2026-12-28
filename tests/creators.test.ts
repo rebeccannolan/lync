@@ -4,6 +4,7 @@
  * with a fetch that never leaves this computer.
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { after, before, beforeEach, test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket'
@@ -23,14 +24,19 @@ if (!LIVE) {
   process.env.CREATORS_TEST_DB = 'memory://'
 }
 
+import * as loginRoute from '../src/app/api/admin/login/route'
+import * as partnersRoute from '../src/app/api/admin/partners/route'
+import * as scansRoute from '../src/app/api/admin/scans/route'
 import * as adminRoute from '../src/app/api/admin/creators/route'
 import * as shotRoute from '../src/app/api/admin/creators/screenshot/[id]/route'
 import * as applyRoute from '../src/app/api/creators/route'
 import * as cronRoute from '../src/app/api/cron/creators/route'
+import { checkAdminPassword, isAdminRequest, newAdminSession, validSession } from '../src/lib/admin-auth'
+import { alertTeam } from '../src/lib/creators/alert'
 import { cleanHandle, cleanVideo } from '../src/lib/creators/apply'
 import { creatorsMode, q, TABLES } from '../src/lib/creators/db'
 import { toHtml } from '../src/lib/creators/letters'
-import { addDays, type Draft, isLate, madridDay, type Overview, qualifies, qualifiesText, START_LEVELS } from '../src/lib/creators/rules'
+import { addDays, type Draft, isLate, madridDay, monthsToFill, type Overview, qualifies, qualifiesText, START_LEVELS } from '../src/lib/creators/rules'
 import { db } from '../src/lib/db'
 
 const world = fakeWorld()
@@ -67,6 +73,7 @@ beforeEach(async () => {
   await q('delete from creators')
   delete process.env.CREATORS_NOT_YET_CODE
   delete process.env.ACUITY_USER_ID
+  delete process.env.FRIENDS_TEAM_EMAILS
   onSale = null
   world.reset()
 })
@@ -79,8 +86,8 @@ async function applyWith(extra: { [field: string]: string | Blob | undefined } =
   const res = await applyRoute.POST(new Request('http://localhost/api/creators', { method: 'POST', body: form, headers: { 'x-forwarded-for': `10.0.0.${++visitor}`, ...headers } }))
   return { status: res.status, ...(await res.json()) as { ok?: boolean; error?: string } }
 }
-const PASSWORD = { 'x-admin-password': 'secret-for-tests' }
-async function team<T = Overview>(body?: object, headers: Record<string, string> = PASSWORD): Promise<T & { status: number; error?: string }> {
+const SIGNED_IN = { cookie: `lync_admin=${newAdminSession()}` }
+async function team<T = Overview>(body?: object, headers: Record<string, string> = SIGNED_IN): Promise<T & { status: number; error?: string }> {
   const url = 'http://localhost/api/admin/creators'
   const res = body ? await adminRoute.POST(new Request(url, { method: 'POST', headers, body: JSON.stringify(body) })) : await adminRoute.GET(new Request(url, { headers }))
   return { status: res.status, ...(await res.json()) }
@@ -136,8 +143,8 @@ test('a screenshot is redrawn, and only the team can open it', async () => {
   const [{ id }] = await q<{ id: string }>('select id from creators')
   const open = (headers: Record<string, string>) => shotRoute.GET(new Request('http://localhost/x', { headers }), { params: Promise.resolve({ id }) })
   assert.equal((await open({})).status, 404)
-  assert.equal((await open({ 'x-admin-password': 'wrong' })).status, 404)
-  const res = await open(PASSWORD)
+  assert.equal((await open({ 'x-admin-password': 'secret-for-tests' })).status, 404)
+  const res = await open(SIGNED_IN)
   const image = Buffer.from(await res.arrayBuffer())
   const meta = await sharp(image).metadata()
   assert.deepEqual([meta.format, meta.height, meta.exif, image.includes('hidden-note')], ['webp', 1600, undefined, false])
@@ -146,14 +153,129 @@ test('a screenshot is redrawn, and only the team can open it', async () => {
   assert.equal((await q(`select 1 from creators where email = 'x@example.com'`)).length, 0, 'a bad picture saves nothing')
 })
 
-test('the team page needs the team password', async () => {
+test('the team page needs the team sign-in', async () => {
   await girl()
-  for (const headers of [{}, { 'x-admin-password': 'wrong' }] as Record<string, string>[]) {
+  for (const headers of [{}, { 'x-admin-password': 'secret-for-tests' }, { cookie: 'lync_admin=1.x' }] as Record<string, string>[]) {
     assert.deepEqual(await team(undefined, headers), { status: 401, error: 'Unauthorized' })
     assert.deepEqual(await team({ do: 'draft' }, headers), { status: 401, error: 'Unauthorized' })
   }
   assert.equal((await team()).creators.length, 1)
   assert.equal((await team({ do: 'constructor' })).status, 400)
+})
+
+// ── The team's sign-in ──────────────────────────────────────
+
+const signIn = (password: string, ip: string, headers: Record<string, string> = {}) =>
+  loginRoute.POST(new Request('http://localhost/api/admin/login', { method: 'POST', headers: { 'x-forwarded-for': ip, ...headers }, body: JSON.stringify({ password }) }))
+const asked = (cookie: string, init: RequestInit = {}) => new Request('http://localhost/x', { ...init, headers: { cookie, ...(init.headers as object) } })
+
+test('signing in gives a 30-day session that page scripts cannot read', async () => {
+  const res = await signIn('secret-for-tests', '1.1.1.1')
+  const cookie = res.headers.get('set-cookie')!
+  assert.match(cookie, /HttpOnly/i); assert.match(cookie, /SameSite=strict/i); assert.match(cookie, /Max-Age=2592000/)
+  assert.ok(!cookie.includes('secret-for-tests'))
+  const value = cookie.split(';')[0]
+  assert.deepEqual(await (await loginRoute.GET(asked(value))).json(), { signedIn: true })
+  assert.deepEqual(await (await loginRoute.GET(asked(''))).json(), { signedIn: false })
+  assert.match(loginRoute.DELETE(asked(value, { method: 'DELETE' })).headers.get('set-cookie')!, /lync_admin=;.*Max-Age=0/)
+  assert.equal((await signIn('secret-for-tests', '1.1.1.1', { origin: 'https://evil.example' })).status, 403)
+})
+
+test('a session ends after 30 days, can’t be made longer, and dies with the password', () => {
+  const day = 86_400_000
+  const value = newAdminSession()
+  assert.ok(validSession(value) && validSession(value, Date.now() + 29.9 * day) && !validSession(value, Date.now() + 30.1 * day))
+  const [ends, signature] = value.split('.')
+  for (const bad of [`${Number(ends) + day}.${signature}`, `${ends}.`, `${ends}.${signature}x`, ends, `${value}.x`, '', undefined]) assert.ok(!validSession(bad), String(bad))
+  process.env.ADMIN_PASSWORD = 'a-new-one'
+  assert.ok(!validSession(value))
+  delete process.env.ADMIN_PASSWORD
+  assert.ok(!validSession(value) && !checkAdminPassword('') && !checkAdminPassword('undefined'), 'no password set means closed')
+  process.env.ADMIN_PASSWORD = 'secret-for-tests'
+  assert.ok(validSession(value))
+  const from = (origin: string) => asked(`lync_admin=${value}`, { method: 'POST', headers: { origin, host: 'localhost' } })
+  assert.ok(isAdminRequest(from('http://localhost')) && !isAdminRequest(from('https://evil.example')), 'other websites can change nothing')
+})
+
+test('ten wrong tries in one network, also at the same moment, and the right one waits too', async () => {
+  const tries = await Promise.all(Array.from({ length: 14 }, () => signIn('nope', '2.2.2.2')))
+  assert.deepEqual([401, 429].map((s) => tries.filter((t) => t.status === s).length), [10, 4])
+  assert.equal((await signIn('secret-for-tests', '2.2.2.2')).status, 429)
+  assert.equal((await signIn('secret-for-tests', '3.3.3.3')).status, 200, 'another network is fine')
+  assert.ok(!JSON.stringify(await q('select key from creator_limits')).includes('2.2.2.2'))
+  for (let i = 0; i < 10; i++) await signIn('nope', `2a01:db8:1:2:${i}::1`)
+  assert.equal((await signIn('nope', '2a01:db8:1:2:ffff::1')).status, 429, 'one home has many long addresses')
+})
+
+test('fifty wrong tries an hour from everywhere; right ones don’t count', async () => {
+  for (let i = 0; i < 15; i++) assert.equal((await signIn('secret-for-tests', '4.4.4.4')).status, 200)
+  for (let i = 0; i < 50; i++) assert.equal((await signIn('nope', `5.5.5.${i}`)).status, 401)
+  assert.equal((await signIn('nope', '6.6.6.6')).status, 429)
+  assert.equal((await team()).status, 200, 'who is signed in stays signed in')
+})
+
+test('without a database the limit still counts', { skip: LIVE }, async () => {
+  delete process.env.CREATORS_MODE
+  try {
+    for (let i = 0; i < 10; i++) assert.equal((await signIn('nope', '7.7.7.7')).status, 401)
+    assert.equal((await signIn('nope', '7.7.7.7')).status, 429)
+  } finally { process.env.CREATORS_MODE = 'test' }
+})
+
+test('card scans and partners: the session opens them, the old password header doesn’t', { skip: !LIVE }, async () => {
+  await db().unsafe(readFileSync('db/schema.sql', 'utf8'))
+  await db().unsafe(readFileSync('db/002-partner-details.sql', 'utf8'))
+  for (const headers of [{}, { 'x-admin-password': 'secret-for-tests' }] as Record<string, string>[]) {
+    assert.equal((await scansRoute.GET(new Request('http://localhost/x', { headers }))).status, 401)
+    assert.equal((await partnersRoute.POST(new Request('http://localhost/x', { method: 'POST', headers, body: '{}' }))).status, 401)
+  }
+  const { scans, partners } = await (await scansRoute.GET(new Request('http://localhost/x', { headers: SIGNED_IN }))).json()
+  assert.deepEqual([scans.length, partners.length], [0, 15])
+  assert.equal((await partnersRoute.POST(new Request('http://localhost/x', { method: 'POST', headers: SIGNED_IN, body: '{}' }))).status, 400, 'let in, but the name is missing')
+})
+
+// ── "New creator application" ───────────────────────────────
+
+test('the team hears about new applications, every 30 minutes at most', { skip: !LIVE }, async () => {
+  process.env.FRIENDS_TEAM_EMAILS = 'one@example.com, two@example.com'
+  const settled = () => new Promise((done) => setTimeout(done, 150))
+  await alertTeam()
+  assert.equal(world.mails.length, 0, 'nobody applied')
+  await applyWith(); await settled()
+  await applyWith({ email: 'second@example.com' }); await settled()
+  assert.deepEqual(world.mails.map((m) => m.subject), ['New creator application'])
+  const all = JSON.stringify(world.mails[0])
+  assert.ok(all.includes('https://lyncevents.com/admin/creators'))
+  assert.doesNotMatch(all, /Test Girl|girl@example|test\.girl|Malasaña/, 'nothing about her')
+  const later = () => q(`update creator_settings set value = (now() - interval '31 minutes')::text where key = 'alerted_at'`)
+  // The second girl came right after that email: the daily job still tells the team, once.
+  await later()
+  await q(`update creators set created_at = now() - interval '40 minutes' where email = 'girl@example.com'`)
+  world.resend = 500
+  await alertTeam()
+  assert.equal(world.mails.length, 1)
+  world.resend = 200
+  await Promise.all([alertTeam(), alertTeam(), alertTeam()])
+  assert.equal(world.mails.length, 2, 'the failed one is tried again, and only one goes out')
+  await q(`update creators set created_at = now() - interval '40 minutes'`)
+  await later()
+  await alertTeam()
+  assert.equal(world.mails.length, 2, 'nothing new, no email')
+})
+
+test('starting places: one tap for a month, never over what the team chose', async () => {
+  Object.assign(process.env, { ACUITY_USER_ID: '1', ACUITY_API_KEY: 'made-up' })
+  const names = ['Vision Board', 'Day Party with a Live DJ', 'Morning Yoga', 'Coffee Crawl January', 'Beauty Glow Up', 'Food Tour', 'Gingerbread', 'Salsa']
+  const month = addDays(madridDay(new Date()), 40).slice(0, 7)
+  onSale = [...names, 'Morning Yoga'].map((name, i) => ({ id: i, name, time: `${month}-1${i}T12:00:00.000Z`, location: 'Madrid' }))
+  onSale.push({ id: 50, name: 'Morning Yoga', time: soon(100), location: 'Madrid' })
+  await team({ do: 'places', acuityId: '5', places: 0 })
+  assert.equal(monthsToFill((await team()).events)[0].places.length, 6)
+  const { events } = await team({ do: 'fillPlaces', month })
+  const places = Object.fromEntries(events.map((e) => [e.acuity_id, e.places]))
+  assert.deepEqual(places, { 0: 4, 1: 10, 2: 5, 3: 3, 4: 1, 5: 0, 6: 0, 7: 0, 8: 5, 50: 0 })
+  assert.ok(!monthsToFill(events).some((m) => m.month === month), 'the button is gone')
+  assert.equal((await team({ do: 'fillPlaces', month: 'x' })).status, 400)
 })
 
 test('off without a database, on previews, and test mode never on Vercel', () => {

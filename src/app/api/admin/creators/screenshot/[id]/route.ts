@@ -4,7 +4,7 @@ import { screenshot } from '@/lib/creators/team'
 
 export const dynamic = 'force-dynamic'
 
-/** Screenshots have no public address: every view checks the team password. */
+/** Screenshots have no public address: every view checks the team sign-in. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const image = isAdminRequest(req) && creatorsMode() !== 'off' ? await screenshot((await params).id) : null
   if (!image) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ADMIN_HEADER, ADMIN_STORAGE_KEY } from '@/lib/admin-auth'
+import { SignOut } from '@/components/admin/sign-out'
 
 interface Scan {
   id: number
@@ -36,20 +36,14 @@ export function ScansDashboard() {
   const [notice, setNotice] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  /** Admin API call; on a bad password, back to the login screen. */
+  /** Admin API call; when signed out, back to the login screen. */
   const api = useCallback(
     async (path: string, init: RequestInit = {}) => {
-      const pwd = sessionStorage.getItem(ADMIN_STORAGE_KEY)
-      if (!pwd) {
-        router.replace('/admin?next=/admin/scans')
-        return null
-      }
       const res = await fetch(path, {
         ...init,
-        headers: { [ADMIN_HEADER]: pwd, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
       })
       if (res.status === 401) {
-        sessionStorage.removeItem(ADMIN_STORAGE_KEY)
         router.replace('/admin?next=/admin/scans')
         return null
       }
@@ -93,9 +87,12 @@ export function ScansDashboard() {
   return (
     <main className="min-h-screen bg-cream px-5 py-12">
       <div className="mx-auto max-w-6xl">
-        <h1 className="mb-8 font-display text-3xl font-semibold uppercase tracking-normal">
-          Member card <span className="text-lync">scans</span>
-        </h1>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-3xl font-semibold uppercase tracking-normal">
+            Member card <span className="text-lync">scans</span>
+          </h1>
+          <SignOut next="/admin/scans" className="text-sm font-semibold text-lync-dark underline underline-offset-2" />
+        </div>
         {error && <p className="text-red-700">{error}</p>}
         {!data && !error && <p className="text-muted">Loading…</p>}
         {data && (

@@ -8,8 +8,8 @@ import { creatorsMode, DUPLICATE, errorCode, NOT_ALLOWED, q } from './db'
 import { inviteDraft, notYetCode, notYetDraft, remindDraft } from './letters'
 import { canSend, sendEmail } from './mail'
 import {
-  addDays, type CreatorRow, DAYS_TO_POST, type Draft, type EmailKind, type EventRow, type InviteRow, type InviteStatus,
-  KEEP_MONTHS, type Level, madridDay, type Overview, START_LEVELS,
+  addDays, canFill, type CreatorRow, DAYS_TO_POST, type Draft, type EmailKind, type EventRow, type InviteRow, type InviteStatus,
+  KEEP_MONTHS, type Level, madridDay, type Overview, START_LEVELS, START_PLACES,
 } from './rules'
 
 /* Everything the team page does. The route has already checked who is asking. */
@@ -75,6 +75,18 @@ export async function setPlaces(body: Body) {
   } catch (error) {
     if (errorCode(error) === NOT_ALLOWED) throw new FriendlyError('More girls than that already have a place. Take one away first.')
     throw error
+  }
+}
+
+/** The owner's starting places for one month. Dates the team already filled in are left alone. */
+export async function fillPlaces(body: Body) {
+  const month = clean(body.month)
+  if (!/^20\d\d-\d\d$/.test(month)) throw new FriendlyError('Pick a month.')
+  for (const e of (await liveEvents()).filter((x) => canFill({ ...x, id: null }, month))) {
+    await q(
+      `insert into creator_events (acuity_id, slug, title, place, starts_at, places) values ($1, $2, $3, $4, $5, $6) on conflict (acuity_id) do nothing`,
+      [e.acuity_id, e.slug, e.title, e.place, e.starts_at, START_PLACES[e.slug]]
+    )
   }
 }
 

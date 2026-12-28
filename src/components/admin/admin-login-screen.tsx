@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Lock } from 'lucide-react'
-import { ADMIN_STORAGE_KEY } from '@/lib/admin-auth'
 
 // Where to go after login: ?next=/admin/... if given, else the post editor.
 function nextPath() {
@@ -18,14 +17,13 @@ export function AdminLoginScreen() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // If the tab already has a password stored, skip straight into the app.
+  // Already signed in on this device: skip straight into the app.
   useEffect(() => {
-    const stored = sessionStorage.getItem(ADMIN_STORAGE_KEY)
-    if (stored) {
-      router.replace(nextPath())
-      return
-    }
-    setChecked(true)
+    sessionStorage.removeItem('lync_admin_pwd') // from before, when the tab kept the password itself
+    fetch('/api/admin/login')
+      .then((res) => res.json())
+      .then((answer: { signedIn: boolean }) => (answer.signedIn ? router.replace(nextPath()) : setChecked(true)))
+      .catch(() => setChecked(true))
   }, [router])
 
   async function handleSubmit(e: React.FormEvent) {
@@ -47,7 +45,6 @@ export function AdminLoginScreen() {
         return
       }
 
-      sessionStorage.setItem(ADMIN_STORAGE_KEY, password)
       router.replace(nextPath())
     } catch {
       setError('Network error')
@@ -68,7 +65,7 @@ export function AdminLoginScreen() {
               LYNC <span className="text-lync">Admin</span>
             </h1>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted">
-              Enter the password to publish new posts.
+              Enter the team password. You stay signed in for 30 days.
             </p>
           </header>
 

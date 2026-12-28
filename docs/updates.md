@@ -5,6 +5,7 @@
 ### Session — Creator program
 
 - `/creators` (page and application form), `/creators/brief/<id>` (the brief for one event) and `/admin/creators` (team page). How it works and what to set up: `docs/creators.md`.
+- The team password for all `/admin` pages now has a limit on wrong tries and gives a 30-day session (`src/lib/admin-auth.ts`). Everyone signs in again once.
 
 ## December 27, 2026
 

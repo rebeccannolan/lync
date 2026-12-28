@@ -11,6 +11,7 @@ const ACTIONS: Record<string, (body: Body) => Promise<unknown>> = {
   creator: team.saveCreator,
   levels: team.saveLevels,
   places: team.setPlaces,
+  fillPlaces: team.fillPlaces,
   invite: team.saveInvite,
   removeInvite: (b) => team.removeInvite(b.id),
   removeCreator: (b) => team.removeCreator(b.id),

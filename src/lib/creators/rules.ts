@@ -119,6 +119,30 @@ export interface Draft {
 /** Late: her day to post is over and there is no video yet. */
 export const isLate = (i: Pick<InviteRow, 'status' | 'video_due'>, today: string) => i.status !== 'done' && i.video_due < today
 
+// ── Starting places ─────────────────────────────────────────
+
+/** Free places for each date of an event, as the owner set them. Offered with one tap, and only for dates nobody filled in yet. */
+export const START_PLACES: Record<string, number> = {
+  'vision-board-night': 4, 'dj-day-party': 10, 'yoga-in-the-park': 5, 'coffee-crawl': 3, 'beauty-glow-up': 1, 'food-tour': 3,
+  'gingerbread-house-night': 0,
+}
+type Fillable = Pick<EventRow, 'id' | 'slug' | 'starts_at'>
+/** Not filled in by the team (a 0 she chose herself stays 0), and we know a number for it. */
+export const canFill = (e: Fillable, month: string) =>
+  e.id === null && START_PLACES[e.slug] > 0 && madridDay(e.starts_at).startsWith(`${month}-`)
+/** Every month that has dates to fill in, with one entry per date. */
+export function monthsToFill(events: Fillable[]) {
+  const months = [...new Set(events.map((e) => madridDay(e.starts_at).slice(0, 7)))].sort()
+  return months
+    .map((month) => ({
+      month,
+      places: events.filter((e) => canFill(e, month)).map((e) => ({ text: `${shortEvent(e.slug)} ${dayText(madridDay(e.starts_at))}`, places: START_PLACES[e.slug] })),
+    }))
+    .filter((m) => m.places.length > 0)
+}
+/** "2027-01" -> "January" */
+export const monthText = (month: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long' }).format(new Date(`${month}-01T00:00:00Z`))
+
 // ── Days, always as they are in Madrid ──────────────────────
 
 /** "2027-01-12" */

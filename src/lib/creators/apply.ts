@@ -35,11 +35,11 @@ export function cleanVideo(input: unknown): string {
   throw new FriendlyError('Paste the link of one video on TikTok, Instagram or YouTube.')
 }
 
-/** Saves one application. The answer is the same whether we know her email or not. */
-export async function apply(form: FormData, ip: string) {
+/** Saves one application; false when a robot sent it. She sees the same answer whether we know her email or not. */
+export async function apply(form: FormData, ip: string): Promise<boolean> {
   await limit('apply-ip', ip, 8, 60)
   // A box people never see. Robots fill it in.
-  if (clean(form.get('website'))) return
+  if (clean(form.get('website'))) return false
   const name = need(line(form.get('name'), 80), 'Tell us your name.')
   const email = clean(form.get('email')).toLowerCase()
   if (email.length > 200 || !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(email)) {
@@ -66,4 +66,5 @@ export async function apply(form: FormData, ip: string) {
      insert into creator_screenshots (creator_id, image) select id, $8::bytea from her where $8::bytea is not null`,
     [name, email, tiktok, instagram, video, neighborhood, AGREED_TO, image]
   )
+  return true
 }

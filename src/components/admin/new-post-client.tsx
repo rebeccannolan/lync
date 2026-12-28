@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LogOut, Sparkles } from 'lucide-react'
-import { ADMIN_HEADER, ADMIN_STORAGE_KEY } from '@/lib/admin-auth'
 import type {
   BlogBrief,
   BlogCategory,
@@ -28,7 +27,7 @@ type ImageState = {
 
 export function NewPostClient() {
   const router = useRouter()
-  const [password, setPassword] = useState<string | null>(null)
+  const [signedIn, setSignedIn] = useState(false)
   const [brief, setBrief] = useState<BlogBrief>(DEFAULT_BRIEF)
   const [image, setImage] = useState<ImageState>(null)
   const [generating, setGenerating] = useState(false)
@@ -38,21 +37,17 @@ export function NewPostClient() {
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null)
 
   useEffect(() => {
-    const stored = sessionStorage.getItem(ADMIN_STORAGE_KEY)
-    if (!stored) {
-      router.replace('/admin')
-      return
-    }
-    setPassword(stored)
+    fetch('/api/admin/login')
+      .then((res) => res.json())
+      .then((answer: { signedIn: boolean }) => (answer.signedIn ? setSignedIn(true) : router.replace('/admin')))
+      .catch(() => router.replace('/admin'))
   }, [router])
 
   function handleAuthError() {
-    sessionStorage.removeItem(ADMIN_STORAGE_KEY)
     router.replace('/admin')
   }
 
   async function handleGenerate() {
-    if (!password) return
     if (!brief.workingTitle.trim() || !brief.founderNote.trim()) {
       setError('Working title and founder note are required')
       return
@@ -65,7 +60,6 @@ export function NewPostClient() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          [ADMIN_HEADER]: password,
         },
         body: JSON.stringify(brief),
       })
@@ -87,7 +81,6 @@ export function NewPostClient() {
   }
 
   async function handlePublish() {
-    if (!password) return
     if (!post || !image) {
       setError('Need a generated post and an image to publish')
       return
@@ -101,7 +94,6 @@ export function NewPostClient() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          [ADMIN_HEADER]: password,
         },
         body: JSON.stringify({
           ...post,
@@ -129,12 +121,12 @@ export function NewPostClient() {
     }
   }
 
-  function handleLogout() {
-    sessionStorage.removeItem(ADMIN_STORAGE_KEY)
+  async function handleLogout() {
+    await fetch('/api/admin/login', { method: 'DELETE' }).catch(() => {})
     router.replace('/admin')
   }
 
-  if (!password) {
+  if (!signedIn) {
     return <main className="min-h-screen bg-cream" />
   }
 

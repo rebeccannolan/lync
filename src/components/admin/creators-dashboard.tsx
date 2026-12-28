@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { ADMIN_HEADER, ADMIN_STORAGE_KEY } from '@/lib/admin-auth'
+import { SignOut } from '@/components/admin/sign-out'
 import {
   type CreatorRow, type CreatorStatus, dayText, type Draft, EVENT_SLUGS, type EventRow, type InviteRow, isLate, KEEP_MONTHS,
-  type Level, madridDay, type Overview, qualifies, qualifiesText, shortEvent, STORIES,
+  type Level, madridDay, monthsToFill, monthText, type Overview, qualifies, qualifiesText, shortEvent, STORIES,
 } from '@/lib/creators/rules'
 import { clock, cn } from '@/lib/utils'
 
@@ -299,12 +299,10 @@ export function CreatorsDashboard() {
   const [busy, setBusy] = useState(false)
   const [picture, setPicture] = useState('')
 
-  /** On a missing or wrong password: back to the sign-in screen. */
+  /** When signed out: back to the sign-in screen. */
   const call = useCallback(async (path: string, body?: object): Promise<Response | null> => {
-    const password = sessionStorage.getItem(ADMIN_STORAGE_KEY)
-    const res = password && (await fetch(path, { method: body ? 'POST' : 'GET', headers: { [ADMIN_HEADER]: password, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) }))
-    if (res && res.status !== 401) return res
-    sessionStorage.removeItem(ADMIN_STORAGE_KEY)
+    const res = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+    if (res.status !== 401) return res
     router.replace('/admin?next=/admin/creators')
     return null
   }, [router])
@@ -359,7 +357,7 @@ export function CreatorsDashboard() {
     [String(fresh.length), 'new applications'],
     [String(page.creators.filter((c) => c.status === 'active').length), 'active creators'],
     [String(page.invites.filter((i) => isLate(i, page.today)).length), 'videos late'],
-    [page.soldCents === null ? '–' : `€${(page.soldCents / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`, page.soldCents === null ? 'sold with codes (not counted yet)' : 'sold with codes'],
+    [page.soldCents === null ? '–' : `€${(page.soldCents / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}`, page.soldCents === null ? 'sold with codes (counted by hand for now)' : 'sold with codes'],
   ]
 
   return (
@@ -368,6 +366,7 @@ export function CreatorsDashboard() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="headline text-[34px]">creators</h1>
           {page?.test && <Tag tone="butter">test mode: nothing is sent</Tag>}
+          <SignOut next="/admin/creators" className="ml-auto text-sm font-semibold underline underline-offset-2" />
         </div>
       </header>
       <div className="mx-auto max-w-6xl space-y-3 px-3 pt-3 md:px-6 md:pt-4">
@@ -399,6 +398,12 @@ export function CreatorsDashboard() {
 
             <Card title="free places" note="How many creators may come for free. An invitation takes one place, and it never goes over. These places are not booked in Acuity: add each girl there yourself.">
               {!page.acuity && <Empty>The booking system gave us no events just now, so new ones may be missing here.</Empty>}
+              {monthsToFill(page.events).map(({ month, places }) => (
+                <div key={month} className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl bg-cream p-4 text-sm">
+                  <button className={BLUE} onClick={() => act({ do: 'fillPlaces', month })}>fill in {monthText(month)} places</button>
+                  <span className="min-w-0 flex-1 basis-60">{places.map((p) => `${p.text}: ${p.places}`).join(' · ')}. You can change them after.</span>
+                </div>
+              ))}
               {page.events.length > 0 && (
                 <table className="w-full min-w-[520px] text-sm">
                   <Head cells={['event', 'when', 'free places', 'taken', '']} />
@@ -407,7 +412,7 @@ export function CreatorsDashboard() {
                       <tr key={e.acuity_id}>
                         <td className={cn(CELL, 'font-semibold')}>{e.title.toLowerCase()}</td>
                         <td className={CELL}>{eventDay(e)}<span className="block text-[13px] text-slate">{e.place.toLowerCase()}</span></td>
-                        <td className={CELL}><NumberBox key={e.places} label={`Free places for ${e.title}, ${eventDay(e)}`} value={e.places} onSave={(places) => act({ do: 'places', acuityId: e.acuity_id, places: places ?? 0 })} /></td>
+                        <td className={CELL}><NumberBox key={`${e.id} ${e.places}`} label={`Free places for ${e.title}, ${eventDay(e)}`} value={e.places} onSave={(places) => act({ do: 'places', acuityId: e.acuity_id, places: places ?? 0 })} /></td>
                         <td className={cn(CELL, 'whitespace-nowrap')}>{e.places > 0 && e.taken === e.places ? <Tag tone="butter">all {e.places} taken</Tag> : `${e.taken} of ${e.places}`}</td>
                         <td className={cn(CELL, 'text-right')}>{e.id && <a href={`/creators/brief/${e.id}`} target="_blank" className={LINK}>see the brief</a>}</td>
                       </tr>
@@ -438,7 +443,7 @@ export function CreatorsDashboard() {
       {page && draft && <DraftSheet key={draft.key} draft={draft} page={page} busy={busy} error={draftError} onSend={send} onClose={() => setDraft(null)} />}
       {picture && (
         <button aria-label="Close the screenshot" onClick={() => setPicture('')} className="fixed inset-0 z-50 flex cursor-pointer items-center justify-center bg-black/70 p-4">
-          {/* eslint-disable-next-line @next/next/no-img-element -- opened with the team password, so it can't go through the image optimizer */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- opened with the team sign-in, so it can't go through the image optimizer */}
           <img src={picture} alt="The stats she sent" className="max-h-full max-w-full rounded-xl" />
         </button>
       )}

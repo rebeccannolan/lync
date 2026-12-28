@@ -40,7 +40,7 @@ import { cleanPhoto } from '../src/lib/friends/photos'
 import { stay } from '../src/lib/friends/dates'
 import { hasContactDetails, hasLink } from '../src/lib/friends/text'
 import * as notify from '../src/lib/friends/notify'
-import { CAN_WAIT_UNTIL, mailMustWork } from '../src/lib/friends/mail'
+import { dailyEmails, mailMustWork, roomToday } from '../src/lib/friends/mail'
 import * as team from '../src/lib/friends/team'
 import { dailyJob, tidyUp } from '../src/lib/friends/daily'
 import { checkKnown, lookUp } from '../src/lib/friends/known'
@@ -187,11 +187,71 @@ test('sign in: five wrong guesses kill the code, and old codes and sessions stop
   assert.equal(await auth.memberIdForToken(token), null)
 })
 
-test('sign in: asking for codes is limited per email and per connection', async () => {
+/** As if this many had passed already, in the current hour or day. */
+const usedUp = (key: string, count: number, minutes: number) =>
+  q('insert into friend_limits (key, bucket, count) values ($1, $2, $3) on conflict (key, bucket) do update set count = excluded.count', [`${key}/${minutes}`, Math.floor(Date.now() / (minutes * 60_000)), count])
+
+test('sign in: codes are limited per email, by the hour and the day', async () => {
   for (let i = 0; i < 5; i++) await auth.requestCode('ana@example.com', '1')
   await assert.rejects(auth.requestCode('ana@example.com', '2'), /a lot/)
-  for (let i = 0; i < 15; i++) await auth.requestCode(`p${i}@example.com`, '1')
-  await assert.rejects(auth.requestCode('new@example.com', '1'), /a lot/)
+  await usedUp(`code:${auth.hash('eva@example.com')}`, 20, 24 * 60)
+  await assert.rejects(auth.requestCode('eva@example.com', '1'), /codes for one day/)
+})
+
+test('sign in: a whole campus on one wifi gets in, a machine is stopped, and the team stays strict', async () => {
+  const wifi = '81.0.0.1'
+  for (let i = 0; i < 60; i++) {
+    await auth.requestCode(`p${i}@example.com`, wifi)
+    assert.ok(await auth.verifyCode(`p${i}@example.com`, await lastCode(), wifi))
+  }
+  await usedUp(`code-ip:${auth.hash(wifi)}`, 299, 60)
+  await auth.requestCode('last@example.com', wifi)
+  const last = await lastCode()
+  await assert.rejects(auth.requestCode('new@example.com', wifi), /mobile data/)
+  assert.ok(await auth.verifyCode('last@example.com', last, wifi), 'who has a code can still use it')
+  await auth.requestCode('new@example.com', '81.0.0.2')
+  await usedUp(`code-ip:${auth.hash('81.0.0.2')}`, 1000, 24 * 60)
+  await assert.rejects(auth.requestCode('other@example.com', '81.0.0.2'), /mobile data/)
+  await usedUp(`verify-ip:${auth.hash(wifi)}`, 600, 60)
+  await assert.rejects(auth.verifyCode('p1@example.com', '000000', wifi), /mobile data/)
+  await usedUp(`team-code-ip:${auth.hash(wifi)}`, 20, 60)
+  await assert.rejects(team.requestTeamCode(HER, wifi), /mobile data/)
+})
+
+test('one home with many IPv6 addresses counts as one network', () => {
+  const home = auth.networkOf('2a02:9130:80a2:0001:1111:2222:3333:4444')
+  assert.equal(home, '2a02:9130:80a2:1')
+  assert.equal(auth.networkOf('2A02:9130:80a2:1::9'), home)
+  assert.notEqual(auth.networkOf('2a02:9130:80a2:2::9'), home)
+  assert.deepEqual(['1.2.3.4', '::ffff:1.2.3.4', 'local', '::1'].map(auth.networkOf), ['1.2.3.4', '1.2.3.4', 'local', '0:0:0:0'])
+})
+
+test('emails that can wait: 1,500 a day, or what the setting says', async () => {
+  assert.equal(dailyEmails(), 1500)
+  for (const [set, is] of [['60', 60], [' 4000 ', 4000], ['0', 0], ['', 1500], ['lots', 1500], ['-5', 1500]] as const) await withEnv({ FRIENDS_DAILY_EMAILS: set }, async () => assert.equal(dailyEmails(), is))
+  await withEnv({ FRIENDS_DAILY_EMAILS: '2' }, async () => {
+    await usedUp('mails', 1, 60)
+    assert.equal(await roomToday(), true)
+    await usedUp('mails', 2, 60)
+    assert.equal(await roomToday(), false)
+  })
+})
+
+test('the check queue: photos come first, unsure ones last, and it says how many there are in all', async () => {
+  await member('Old')
+  await q(`update friend_members set about = 'New words', waiting_since = now() - interval '9 days'`)
+  const ids = []
+  for (const name of ['Ana', 'Eva', 'Zoe']) ids.push(await joined(name))
+  await admin.adminPhoto(ids[0], 'unsure', await revOf(ids[0]))
+  const { waiting, queue } = await admin.overview()
+  assert.deepEqual(queue, { all: 4, photos: 2 })
+  assert.equal(waiting.length, 4)
+  // 25 text changes older than any photo may not hide the photos.
+  await q(`insert into friend_members (email, status, first_name, country, about, here_from, waiting_since) select 'x' || n || '@example.com', 'approved', 'X', 'ES', 'New words', now(), now() - interval '5 days' from generate_series(1, 25) n`)
+  const more = await admin.overview()
+  assert.equal(more.waiting.length, 20)
+  assert.equal(more.waiting.filter((x) => x.photo && !x.photo_unsure).length, 2)
+  assert.equal(more.queue.all, 29)
 })
 
 test('joining needs all three ticks, and a new profile waits for the team', async () => {
@@ -1604,7 +1664,7 @@ test('new matches email: when there is someone new she hasn’t seen, once, howe
 })
 
 const NEW_PROFILE = 'New profile to check'
-test('the team hears about a new profile: one email, every two hours at most, and nothing about her in it', async () => {
+test('the team hears about a new profile: one email, every half hour at most, and nothing about her in it', async () => {
   assert.equal(await notify.tellTeam(), 0, 'nobody waits')
   await joined('Ana')
   await Promise.all([1, 2, 3].map(() => notify.tellTeam()))
@@ -1613,9 +1673,10 @@ test('the team hears about a new profile: one email, every two hours at most, an
   assert.match(mail.body, /Check it now: https?:\/\/[^\s]+\/admin\/friends\/check\n/)
   assert.doesNotMatch(mail.body + mail.html, /Ana|ana@|Malasa/)
   await joined('Eva')
+  await q(`update friend_sent set created_at = created_at - interval '29 minutes' where key = 'team-told'`)
   await notify.tellTeam()
   assert.equal((await mailsTo(HER)).length, 1, 'too soon')
-  const later = () => q(`update friend_sent set created_at = created_at - interval '3 hours' where key = 'team-told'`)
+  const later = () => q(`update friend_sent set created_at = created_at - interval '31 minutes' where key = 'team-told'`)
   await later()
   await notify.tellTeam()
   assert.equal((await mailsTo(HER)).length, 2, 'Eva came in after the first one')
@@ -1633,7 +1694,7 @@ test('no new profile email right after a reminder, for someone let in, or when e
   await notify.tellTeam()
   assert.deepEqual(await mailsTo(HER), ['Something is waiting for you'])
   await q(`delete from friend_sent`)
-  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [Math.floor(Date.now() / 3_600_000) - 2, CAN_WAIT_UNTIL])
+  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [Math.floor(Date.now() / 3_600_000) - 2, dailyEmails()])
   assert.equal(await notify.tellTeam(), 0)
   await q(`delete from friend_limits`)
   await q(`update friend_members set status = 'approved', waiting_since = null`)
@@ -1651,7 +1712,7 @@ test('no emails left today: every email address gets the same clear message, and
   await auth.requestCode('ana@example.com', '1')
   assert.equal((await mailsTo('ana@example.com')).length, 1)
   // Only too many in one second: it is sent a moment later.
-  Object.assign(world, { resend: 429, why: 'rate_limit_exceeded' })
+  Object.assign(world, { resend: 429, why: 'rate_limit_exceeded', busy: 3 })
   await auth.requestCode('eva@example.com', '1')
   assert.equal((await mailsTo('eva@example.com')).length, 1)
   await mailMustWork()
@@ -1802,7 +1863,7 @@ test('no "new matches" email right after the first one', async () => {
 test('emails that can wait leave room for sign-in codes, and go out the next day', async () => {
   const [ana] = [await member('Ana'), await member('Eva')]
   const hour = Math.floor(Date.now() / 3_600_000)
-  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [hour - 3, CAN_WAIT_UNTIL - 1])
+  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [hour - 3, dailyEmails() - 1])
   await dailyJob()
   assert.deepEqual((await mails()).length, 1, 'room for one')
   await dailyJob()
@@ -2400,7 +2461,7 @@ test('reminders wait while today’s emails are used up, and go out the next day
   const [ana, eva] = [await member('Ana'), await member('Eva')]
   await m.answer(ana, eva, 'hi')
   await helloAge(50)
-  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [Math.floor(Date.now() / 3_600_000), CAN_WAIT_UNTIL])
+  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [Math.floor(Date.now() / 3_600_000), dailyEmails()])
   assert.equal(await notify.remindHellos(), 0)
   await q(`delete from friend_limits where key = 'mails/60'`)
   assert.equal((await dailyJob()).done['hellos waiting for an answer'], '1')
@@ -2425,7 +2486,7 @@ pushTest('a reminder on her phone replaces the email, also when emails are used 
   await m.answer(ana, eva, 'hi')
   await m.answer(zoe, eva, 'hi')
   await helloAge(50)
-  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [Math.floor(Date.now() / 3_600_000), CAN_WAIT_UNTIL])
+  await q(`insert into friend_limits (key, bucket, count) values ('mails/60', $1, $2)`, [Math.floor(Date.now() / 3_600_000), dailyEmails()])
   assert.equal(await notify.remindHellos(), 1)
   assert.equal(await notify.remindHellos(), 0)
   assert.deepEqual(eves.read().map(({ title, url }) => [title, url]), [[AGAIN, '/app']])

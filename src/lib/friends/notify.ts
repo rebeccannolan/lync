@@ -283,7 +283,7 @@ const TEAM_TOLD = 'team-told'
 
 /**
  * "New profile to check", when one started waiting since the last email about it.
- * Every two hours at most, and never when today's emails are nearly used up.
+ * Every half hour at most, and never when today's emails are nearly used up.
  */
 export async function tellTeam(): Promise<number> {
   const team = teamEmails()
@@ -292,7 +292,7 @@ export async function tellTeam(): Promise<number> {
   const claimed = await q(
     `insert into friend_sent (key) select $1 where exists (select 1 from friend_members m where m.status = 'pending'
          and m.waiting_since > coalesce((select created_at from friend_sent where key = $1), '-infinity'))
-     on conflict (key) do update set created_at = now() where friend_sent.created_at < now() - interval '2 hours' returning key`,
+     on conflict (key) do update set created_at = now() where friend_sent.created_at < now() - interval '30 minutes' returning key`,
     [TEAM_TOLD]
   )
   if (!claimed.length) return 0

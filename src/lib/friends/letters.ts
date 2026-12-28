@@ -149,7 +149,7 @@ export const reportLetter = (urgent: boolean, reason: string) =>
 export const newProfileLetter = () =>
   letter({
     subject: 'New profile to check', title: 'New profile to check', lines: ['Someone sent in her profile and is waiting for your yes. There may be more than one by now.'],
-    button: { label: 'Check it now', href: `${TEAM_PAGE}/check` }, why: `${TEAM} We send this once every two hours at most.`,
+    button: { label: 'Check it now', href: `${TEAM_PAGE}/check` }, why: `${TEAM} We send this once every 30 minutes at most.`,
   })
 export const waitingLetter = (count: number) =>
   letter({

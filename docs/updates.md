@@ -2,6 +2,11 @@
 
 ## December 27, 2026
 
+### Session — Ready for many sign-ups at once
+
+- Resend Pro: 1,500 emails a day that can wait (`FRIENDS_DAILY_EMAILS`), more patience when many go out in one second.
+- Wider limits per network, "New profile to check" every 30 minutes, and a photo check that saves and loads in the background.
+
 ### Session — Answering a hello
 
 - "Say hi back" is a button in the row on top of her matches and opens the chat. One reminder two days after an unanswered hello. No new tables.

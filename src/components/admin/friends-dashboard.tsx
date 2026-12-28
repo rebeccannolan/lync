@@ -126,9 +126,10 @@ export function FriendsDashboard() {
               </section>
 
               <section className={panel}>
-                <h2 className={title}>Waiting for you <span className="text-muted">({data.waiting.length})</span></h2>
+                <h2 className={title}>Waiting for you <span className="text-muted">({data.queue.all})</span></h2>
                 {data.waiting.some((p) => p.photo) && <div className="px-5 pt-4"><Link href="/admin/friends/check" className={`${main} inline-block px-6 py-3 text-base`}>Quick photo check</Link></div>}
                 <p className="px-5 pt-4 text-sm text-muted">Labels are hints, not decisions. Changed text already shows in the app; “Ask for a change” puts the old one back. Clear ones come first.</p>
+                {data.queue.all > data.waiting.length && <p className="px-5 pt-4 text-sm text-muted">The first {data.waiting.length} are here. The next ones come when these are done.</p>}
                 {data.waiting.length === 0 && <p className="px-5 py-6 text-muted">Nobody is waiting.</p>}
                 <ul className="divide-y divide-border">
                   {data.waiting.map((p) => (

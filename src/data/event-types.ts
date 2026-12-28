@@ -14,6 +14,8 @@ export interface EventTypeRule {
   title: string
   /** Lowercase, no accents. One match in the event title is enough. */
   match: string[]
+  /** Set on the page in Sanity. */
+  where?: string | null
 }
 
 export const eventTypes: EventTypeRule[] = [

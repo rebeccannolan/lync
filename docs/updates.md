@@ -2,6 +2,10 @@
 
 ## December 28, 2026
 
+### Session — Neighbourhood next to the pin
+
+- Event names no longer show "(Malasaña)"; the neighbourhood is next to the pin on event pages and cards. See `docs/event-pages.md`.
+
 ### Session — Retreats link and Study Abroad
 
 - "Retreats" in the menu and footer opens https://www.lyncretreats.com/ in the same tab. The `/retreats` pages here still work.

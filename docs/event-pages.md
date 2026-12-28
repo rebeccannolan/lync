@@ -10,6 +10,14 @@ One page per type of event. Dates, price, spots and the booking link come from A
 
 Other parts of the site get the link from `withPageLinks(events)` in `src/lib/event-pages.ts`, which fills `event.pageHref`.
 
+## Names and neighbourhoods
+
+- A known Madrid neighbourhood in brackets, or after a dash at the end, is left out of the event name everywhere on the site: "(Malasaña)". The list is in `src/lib/event-place.ts`; other words never change. Acuity, page addresses and Book links keep the full title.
+- The neighbourhood shows next to the pin on the page and the cards. It comes from the Acuity title or location of that date, then "Where" on the page (Sanity, or `src/data/event-pages.ts`), then the Acuity description. If nobody wrote it down, it says "Madrid" (or the Acuity location).
+- A retreat shows the location of its retreat page.
+- For a new place, write the neighbourhood in brackets in the Acuity title.
+- Test: `npx tsx --test src/lib/event-place.test.ts`
+
 ## When a page exists
 
 Only while at least one date of that kind is published and upcoming in Acuity. Otherwise the page leaves the lists and the sitemap, and its address sends visitors to `/events` (a temporary redirect). With the next date it comes back by itself, with its videos and photos. If Acuity can't be reached, pages stay as they were.

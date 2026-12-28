@@ -33,7 +33,7 @@ interface AcuityAppointmentType {
 type EventCategory = Event['category']
 
 const CATEGORY_KEYWORDS: Record<EventCategory, string[]> = {
-  Wellness: ['yoga', 'pilates', 'meditation', 'wellness', 'breathwork', 'sound bath', 'spa', 'massage', 'stretch', 'mindful'],
+  Wellness: ['yoga', 'pilates', 'beauty', 'meditation', 'wellness', 'breathwork', 'sound bath', 'spa', 'massage', 'stretch', 'mindful'],
   Adventure: ['run', 'hike', 'adventure', 'climb', 'outdoor', 'kayak', 'surf', 'bike', 'walk', 'tour', 'explore'],
   Creative: ['craft', 'paint', 'art', 'pottery', 'workshop', 'create', 'vision board', 'sushi', 'cook', 'bake', 'flower'],
   Nightlife: ['nightlife', 'club', 'party', 'rooftop', 'cocktail', 'bar crawl', 'night out', 'dj'],
@@ -44,7 +44,8 @@ function categorize(name: string, description: string): EventCategory {
   const text = `${name} ${description}`.toLowerCase()
 
   for (const [category, keywords] of Object.entries(CATEGORY_KEYWORDS) as [EventCategory, string[]][]) {
-    if (keywords.some((kw) => text.includes(kw))) return category
+    // Whole words, so "Spain" is not a "spa" and "start" is not "art".
+    if (keywords.some((kw) => new RegExp(`\\b${kw}(s|es|ing)?\\b`).test(text))) return category
   }
 
   return 'Social'
@@ -104,47 +105,51 @@ const RETREAT_KEYWORDS = ['retreat', 'getaway']
 
 // ── Main exports ────────────────────────────────────────────
 
+/** Same list as getUpcomingEvents, but throws when Acuity can't be reached,
+ *  so the caller can tell "no events" apart from "couldn't load events". */
+export async function loadUpcomingEvents(): Promise<Event[]> {
+  const [classes, types] = await Promise.all([
+    fetchClasses(),
+    fetchAppointmentTypes(),
+  ])
+
+  // Build a lookup of appointment types by ID
+  const typeMap = new Map<number, AcuityAppointmentType>()
+  for (const t of types) {
+    if (t.active && !t.private) typeMap.set(t.id, t)
+  }
+
+  const now = new Date()
+
+  return classes
+    .filter((c) => {
+      const date = new Date(c.time)
+      return date > now && typeMap.has(c.appointmentTypeID)
+    })
+    .map((c) => {
+      const type = typeMap.get(c.appointmentTypeID)!
+      const category = categorize(c.name, type.description || '')
+      const image = type.image || FALLBACK_IMAGES[category]
+
+      return {
+        id: String(c.id),
+        title: c.name,
+        date: new Date(c.time),
+        location: c.location || 'Madrid',
+        category,
+        spotsLeft: c.slotsAvailable,
+        image,
+        price: type.price === '0.00' ? 'Free' : `€${type.price}`,
+        description: type.description || '',
+        schedulingUrl: type.schedulingUrl,
+      }
+    })
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+}
+
 export async function getUpcomingEvents(): Promise<Event[]> {
   try {
-    const [classes, types] = await Promise.all([
-      fetchClasses(),
-      fetchAppointmentTypes(),
-    ])
-
-    // Build a lookup of appointment types by ID
-    const typeMap = new Map<number, AcuityAppointmentType>()
-    for (const t of types) {
-      if (t.active && !t.private) typeMap.set(t.id, t)
-    }
-
-    const now = new Date()
-
-    const events: Event[] = classes
-      .filter((c) => {
-        const date = new Date(c.time)
-        return date > now && typeMap.has(c.appointmentTypeID)
-      })
-      .map((c) => {
-        const type = typeMap.get(c.appointmentTypeID)!
-        const category = categorize(c.name, type.description || '')
-        const image = type.image || FALLBACK_IMAGES[category]
-
-        return {
-          id: String(c.id),
-          title: c.name,
-          date: new Date(c.time),
-          location: c.location || 'Madrid',
-          category,
-          spotsLeft: c.slotsAvailable,
-          image,
-          price: type.price === '0.00' ? 'Free' : `€${type.price}`,
-          description: type.description || '',
-          schedulingUrl: type.schedulingUrl,
-        }
-      })
-      .sort((a, b) => a.date.getTime() - b.date.getTime())
-
-    return events
+    return await loadUpcomingEvents()
   } catch (error) {
     console.error('[acuity] Failed to fetch events:', error)
     return []

@@ -1,5 +1,29 @@
 # LYNC — Updates
 
+## December 28, 2026
+
+### Session — One branch for launch
+
+- `launch` joins site-menu, country-flags and event-pages.
+- Homepage event buttons and the monthly popup open pages on this site instead of doing nothing or going to Acuity.
+- Full menu from 1024 px; below that the menu button.
+- Event labels match whole words ("Spain" no longer counts as "spa").
+- On preview deployments no form saves anything.
+- Five clips from Rebecca's own TikToks on the vision board and beauty pages, without sound, each with a link to the original.
+- "Who's coming" on event pages: group facts from the bookings. See `docs/event-pages.md`.
+- No blog for now: `/blog` goes to `/events` (temporary) and left the sitemap. The posts stay in Sanity.
+- Privacy page: company details, booking questions and database host filled in. Complete since December 28; no lawyer has checked the text. Nothing deletes card scans after 1 year yet.
+
+## December 27, 2026
+
+### Session — A page for every event
+
+- New `/events/[slug]` pages; event cards and the popup open them instead of Acuity. See `docs/event-pages.md`.
+- A page is only there while its event is bookable in Acuity; otherwise its address goes to `/events`.
+- New section on `/events`: "Want one of these back?", saved in MailerLite (needs the text field "event wish").
+- New Sanity types: Event Page, Event Video, Testimonial.
+- Event times now always show in Madrid time (they were showing one hour early in winter).
+
 ## April 8, 2026
 
 ### Session — Retreat page enhancements + mobile polish

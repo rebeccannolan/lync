@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'cdn.sanity.io' },
     ],
   },
+  redirects: async () => [
+    { source: '/accommodations', destination: '/find-an-apartment', permanent: true },
+    // No blog for now. Temporary, and the posts stay in Sanity.
+    { source: '/blog', destination: '/events', permanent: false },
+    { source: '/blog/:path*', destination: '/events', permanent: false },
+  ],
   headers: async () => [
     {
       source: '/(.*)',

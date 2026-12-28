@@ -1,6 +1,7 @@
 import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
 import { EventPopup } from '@/components/layout/event-popup'
+import { WhatsAppJoinSheet } from '@/components/layout/whatsapp-join-sheet'
 import { SITE_URL } from '@/lib/constants'
 
 const jsonLd = {
@@ -31,6 +32,7 @@ export default function SiteLayout({
       <main>{children}</main>
       <Footer />
       <EventPopup />
+      <WhatsAppJoinSheet />
     </>
   )
 }

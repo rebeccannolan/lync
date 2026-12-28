@@ -1,3 +1,5 @@
+import { MEMBER_COUNT, plus } from '@/lib/community-stats'
+
 export interface Guide {
   title: string
   description: string
@@ -27,7 +29,7 @@ export const guides: Guide[] = [
   {
     title: 'The Ultimate Madrid Guide',
     description:
-      'Best activities, restaurants, cafes, and more — community-curated insider recommendations from 4,000+ women covering dining, neighborhoods, and hidden gems.',
+      `Best activities, restaurants, cafes, and more — community-curated insider recommendations from ${plus(MEMBER_COUNT)} women covering dining, neighborhoods, and hidden gems.`,
     image: '/brand/GUIDES/madrid-guide.png',
     price: '$20.00',
     compareAt: '$35.99',
@@ -36,7 +38,7 @@ export const guides: Guide[] = [
       'Top restaurants & cafes by neighborhood',
       'Best activities & day plans',
       'Hidden gems only locals know',
-      'Curated by 4,000+ community members',
+      `Curated by ${plus(MEMBER_COUNT)} community members`,
     ],
   },
   {

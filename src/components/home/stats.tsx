@@ -1,9 +1,10 @@
 'use client'
 
 import CountUp from '@/components/ui/count-up'
+import { MEMBER_COUNT } from '@/lib/community-stats'
 
 const stats = [
-  { to: 2300, suffix: '+', label: 'Girls Have Joined LYNC' },
+  { to: MEMBER_COUNT, suffix: '+', label: 'Girls Have Joined LYNC' },
   { to: 87, suffix: '', label: 'New Members This Week' },
   { to: 48, suffix: '', label: 'Hours to Sell Out Events' },
 ]

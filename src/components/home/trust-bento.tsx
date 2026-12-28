@@ -4,11 +4,12 @@ import { motion, useInView } from 'motion/react'
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { Heart, Star, Globe, Users } from 'lucide-react'
 import { HighlightStroke } from '@/components/ui/highlight-stroke'
+import { plus, roundedPlus } from '@/lib/community-stats'
 import { PAGE_SHELL } from '@/lib/page-shell'
 
 const stats = [
   {
-    displayText: '2,300+',
+    stat: 'members' as const,
     label: 'Members',
     icon: Heart,
     hoverBg: 'md:hover:bg-lync md:hover:border-lync',
@@ -24,7 +25,7 @@ const stats = [
     rotation: 2,
   },
   {
-    displayText: '40+',
+    stat: 'countries' as const,
     label: 'Nationalities',
     icon: Globe,
     hoverBg: 'md:hover:bg-emerald-500 md:hover:border-emerald-500',
@@ -52,7 +53,14 @@ function useIsMobile() {
   return mobile
 }
 
-export function TrustBento() {
+export function TrustBento({
+  memberCount,
+  countryCount,
+}: {
+  memberCount: number
+  countryCount: number
+}) {
+  const live = { members: plus(memberCount), countries: roundedPlus(countryCount) }
   const ref = useRef<HTMLDivElement>(null)
   const isInView = useInView(ref, { once: true, margin: '-40px 0px' })
   const isMobile = useIsMobile()
@@ -151,7 +159,7 @@ export function TrustBento() {
                   <Icon size={18} className="opacity-70 sm:hidden" strokeWidth={2} />
                   <Icon size={22} className="hidden opacity-70 sm:block" strokeWidth={2} />
                   <span className="text-lg font-bold leading-none sm:text-3xl md:text-4xl">
-                    {stat.displayText}
+                    {stat.stat ? live[stat.stat] : stat.displayText}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] font-semibold opacity-70 sm:mt-1.5 sm:text-sm md:text-base">

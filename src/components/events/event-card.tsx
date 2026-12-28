@@ -1,9 +1,10 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { Event } from '@/lib/types'
 import { formatDate, formatTime } from '@/lib/utils'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 
 interface EventCardProps {
   event: Event
@@ -19,6 +20,9 @@ const catColor: Record<string, { bg: string; text: string }> = {
 
 export function EventCard({ event }: EventCardProps) {
   const colors = catColor[event.category] || { bg: 'bg-gray-100', text: 'text-gray-700' }
+
+  const label = event.pageHref ? 'See the event' : 'Book Now'
+  const Arrow = event.pageHref ? ArrowRight : ArrowUpRight
 
   const card = (
     <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white transition-all duration-300 hover:border-lync/30 hover:shadow-lg">
@@ -44,11 +48,11 @@ export function EventCard({ event }: EventCardProps) {
           </span>
         </div>
 
-        {/* Book Now hover overlay — desktop only */}
-        {event.schedulingUrl && (
+        {/* Hover overlay — desktop only */}
+        {(event.pageHref || event.schedulingUrl) && (
           <div className="absolute inset-0 hidden items-center justify-center bg-dark/0 transition-colors duration-300 group-hover:bg-dark/40 lg:flex">
             <span className="flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-dark opacity-0 shadow-lg transition-all duration-300 group-hover:opacity-100">
-              Book Now <ArrowUpRight size={15} />
+              {label} <Arrow size={15} />
             </span>
           </div>
         )}
@@ -83,17 +87,25 @@ export function EventCard({ event }: EventCardProps) {
           </div>
         )}
 
-        {/* Book Now button — always visible on mobile/tablet, hidden on desktop (hover overlay used instead) */}
-        {event.schedulingUrl && (
+        {/* Button — always visible on mobile/tablet, hidden on desktop (hover overlay used instead) */}
+        {(event.pageHref || event.schedulingUrl) && (
           <div className="mt-auto pt-4 lg:hidden">
             <span className="flex w-full items-center justify-center gap-1.5 rounded-full bg-lync py-2.5 text-sm font-semibold text-white transition-colors group-hover:bg-lync-dark">
-              Book Now <ArrowUpRight size={15} />
+              {label} <Arrow size={15} />
             </span>
           </div>
         )}
       </div>
     </div>
   )
+
+  if (event.pageHref) {
+    return (
+      <Link href={event.pageHref} className="block h-full">
+        {card}
+      </Link>
+    )
+  }
 
   if (event.schedulingUrl) {
     return (

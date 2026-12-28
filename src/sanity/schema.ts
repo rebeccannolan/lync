@@ -1,6 +1,6 @@
 import type { SchemaTypeDefinition } from 'sanity'
-import { retreat, blogPost } from './schemas'
+import { retreat, blogPost, eventPage, eventVideo, testimonial } from './schemas'
 
 export const schema: { types: SchemaTypeDefinition[] } = {
-  types: [retreat, blogPost],
+  types: [retreat, blogPost, eventPage, eventVideo, testimonial],
 }

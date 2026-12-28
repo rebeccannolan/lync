@@ -14,3 +14,12 @@ const time = new Intl.DateTimeFormat('en-GB', {
 })
 /** Madrid time, whatever phone she reads it on. */
 export const chatTime = (at: Date) => time.format(at)
+
+/** "today", "tomorrow" or "on Thursday 7 January", Madrid time. */
+export function soon(date: Date | string, now = new Date()): string {
+  const day = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(d)
+  const when = new Date(date)
+  if (day(when) <= day(now)) return 'later today'
+  if (day(when) === day(new Date(now.getTime() + 86_400_000))) return 'tomorrow'
+  return `on ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long' }).format(when)}`
+}

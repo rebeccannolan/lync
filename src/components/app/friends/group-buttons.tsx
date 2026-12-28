@@ -27,7 +27,7 @@ export function LeaveGroup({ slug, name }: { slug: string; name: string }) {
     if (!window.confirm(`Leave ${name}? If you come back, you’ll only see messages from then on.`)) return
     const result = await leaveGroup(slug)
     if (result.error !== undefined) return window.alert(result.error)
-    router.replace('/app/friends/groups')
+    router.replace('/app/groups')
   }
   return (
     <button type="button" onClick={leave} className="min-h-11 shrink-0 rounded-full border border-white/60 px-4 text-sm font-semibold">Leave</button>

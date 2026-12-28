@@ -3,17 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Coffee, Heart, ShieldCheck } from 'lucide-react'
 import { askForCode, signIn } from '@/lib/friends/actions'
 import { card, ErrorText, field, primary } from './ui'
 
-const points = [
-  { icon: Heart, text: 'Three girls picked for you, every week' },
-  { icon: Coffee, text: 'You both say hi? Your chat opens' },
-  { icon: ShieldCheck, text: 'For girls from the Lync community, each profile checked' },
-]
-
-export function SignInForm() {
+/** `early`: only invited emails get a code, and the text says so without telling who is. */
+export function SignInForm({ test, early }: { test?: boolean; early?: boolean }) {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -34,24 +28,13 @@ export function SignInForm() {
 
   return (
     <>
-      {!sentTo && (
-        <ul className="space-y-3 px-2">
-          {points.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-center gap-3 font-medium">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-lync shadow-sm">
-                <Icon size={20} aria-hidden />
-              </span>
-              {text}
-            </li>
-          ))}
-        </ul>
-      )}
       <form onSubmit={submit} className={`${card} space-y-4`}>
         {sentTo ? (
           <>
             <label htmlFor="code" className="block font-display text-2xl font-semibold uppercase">Check your email</label>
             <p className="text-[15px] text-dark/75">
-              We sent a 6-digit code to <span className="font-semibold break-all text-dark">{sentTo}</span>.
+              {early ? 'If this email is invited, a 6-digit code is on its way to ' : 'We sent a 6-digit code to '}
+              <span className="font-semibold break-all text-dark">{sentTo}</span>. Not there in a minute? Look in spam.
             </p>
             <input
               key="code" id="code" className={`${field} text-center text-2xl font-semibold tracking-[0.4em]`} inputMode="numeric"
@@ -81,11 +64,9 @@ export function SignInForm() {
             Use another email or get a new code
           </button>
         )}
-        <p className="rounded-2xl bg-lync-light px-4 py-3 text-sm font-medium text-lync-dark">
-          Test version: emails are recorded for the team, not sent.
-        </p>
+        {test && <p className="rounded-2xl bg-lync-light px-4 py-3 text-sm font-medium text-lync-dark">Test version: emails are recorded for the team, not sent.</p>}
       </form>
-      <Link href="/app/friends/rules" className="block text-center text-sm font-semibold text-lync-dark underline">
+      <Link href="/app/rules" className="block text-center text-sm font-semibold text-lync-dark underline">
         Community rules and privacy
       </Link>
     </>

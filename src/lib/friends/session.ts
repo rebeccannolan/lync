@@ -17,7 +17,7 @@ export const currentMe = cache(async (): Promise<Me | null> => {
 /** For the inner pages: anyone who isn't an approved member goes to the start. */
 export async function requireApproved(): Promise<Me> {
   const me = await currentMe()
-  if (!me || me.status !== 'approved' || !me.consented) redirect('/app/friends')
+  if (!me || me.status !== 'approved' || !me.consented || me.paused) redirect('/app')
   return me
 }
 

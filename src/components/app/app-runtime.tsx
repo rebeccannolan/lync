@@ -13,15 +13,13 @@ export function AppRuntime() {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return
     navigator.serviceWorker
       .register('/app-sw.js', { scope: '/app', updateViaCache: 'none' })
-      .then(() => navigator.serviceWorker.ready)
-      .then((reg) => reg.active?.postMessage('save-app-pages'))
       .catch(() => {
         /* the app works fine without it, just not offline */
       })
   }, [])
 
   // Phones keep home screen apps asleep for days. When she comes back to it,
-  // fetch the latest events (and the latest version of the site).
+  // fetch the latest (and the latest version of the site).
   useEffect(() => {
     let freshAt = Date.now()
     const refresh = () => {
@@ -42,6 +40,28 @@ export function AppRuntime() {
       window.removeEventListener('online', backOnline)
     }
   }, [router])
+
+  // While the phone's keyboard is open, the menu hides and the chat box sits
+  // right above the keys. iPhones don't make the page itself smaller.
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!view) return
+    const root = document.documentElement
+    const measure = () => {
+      const typing = document.activeElement?.matches('input, textarea, select') ?? false
+      const covered = Math.round(window.innerHeight - view.height - view.offsetTop)
+      const open = typing && view.scale < 1.1 && window.innerHeight - view.height > 120
+      root.toggleAttribute('data-keyboard', open)
+      root.style.setProperty('--keyboard', `${open ? Math.max(0, covered) : 0}px`)
+    }
+    view.addEventListener('resize', measure)
+    view.addEventListener('scroll', measure)
+    return () => {
+      view.removeEventListener('resize', measure)
+      view.removeEventListener('scroll', measure)
+      root.removeAttribute('data-keyboard')
+    }
+  }, [])
 
   return null
 }

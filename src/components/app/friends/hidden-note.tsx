@@ -11,7 +11,7 @@ export function HiddenNote() {
       <p className="mt-2 mb-6 text-[15px] leading-relaxed text-dark/75">
         Nobody new can see you, and matches and browsing are paused until you show your profile again. Your private chats still work.
       </p>
-      <Link href="/app/friends/me" className={`${primary} inline-block`}>Go to my profile</Link>
+      <Link href="/app/me" className={`${primary} inline-block`}>Go to Me</Link>
     </div>
   )
 }

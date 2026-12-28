@@ -1,5 +1,6 @@
 import { loadUpcomingEvents } from '@/lib/acuity'
-import { toAppEvent } from '@/lib/app-events'
+import { formatDate, formatTime } from '@/lib/utils'
+import { friendsMode } from './db'
 
 export type EventChoice = { id: string; title: string; when: string }
 
@@ -9,12 +10,11 @@ const SAMPLES: EventChoice[] = [
   { id: 'test-craft', title: 'Craft night', when: 'Thursday, January 21 · 7:30 PM' },
 ]
 
-/** Upcoming events she can say she is going to. Made-up ones when this
- *  computer has no Acuity key; null when Acuity can't be reached. */
+/** Upcoming events she can say she is going to, or null when they can't be loaded. Made-up ones in test mode. */
 export async function eventChoices(): Promise<EventChoice[] | null> {
-  if (!process.env.ACUITY_API_KEY) return SAMPLES
+  if (friendsMode() === 'test' && !process.env.ACUITY_API_KEY) return SAMPLES
   try {
-    return (await loadUpcomingEvents()).map(toAppEvent).map(({ id, title, when }) => ({ id, title, when }))
+    return (await loadUpcomingEvents()).map((e) => ({ id: e.id, title: e.title, when: `${formatDate(e.date)} · ${formatTime(e.date)}` }))
   } catch {
     return null
   }

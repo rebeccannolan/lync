@@ -1,10 +1,14 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requestCode, signOut, verifyCode } from './auth'
+import { after } from 'next/server'
+import { extendSession, requestCode, signOut, verifyCode } from './auth'
+import { friendsOn } from './db'
 import { eventChoices } from './events'
 import * as groups from './groups'
+import { checkKnown } from './known'
 import * as members from './members'
+import { alertTeam, announceHi, setMail, stopMail } from './notify'
 import { clearSession, clientIp, currentMe, sessionToken, setSession } from './session'
 import { FriendlyError } from './text'
 
@@ -18,7 +22,7 @@ async function run<T>(work: () => Promise<T>): Promise<Result<T>> {
     return { data: await work() }
   } catch (error) {
     if (error instanceof FriendlyError) return { error: error.message }
-    console.error('[friends]', error)
+    console.error('[friends]', error instanceof Error ? error.message : 'unknown')
     return { error: 'Something went wrong. Please try again.' }
   }
 }
@@ -30,16 +34,31 @@ const asMember = <T>(work: (me: string) => Promise<T>) =>
     return work(me.id)
   })
 
-const refresh = () => revalidatePath('/app/friends', 'layout')
+/** Emails and lookups happen once she has her answer. If one fails, what she did still counts. */
+const later = (work: () => Promise<unknown>) =>
+  after(() => work().then(() => {}, (error) => console.error('[friends] afterwards:', error instanceof Error ? error.message : 'unknown')))
+
+const refresh = () => revalidatePath('/app', 'layout')
 
 export async function askForCode(email: string) {
-  return run(async () => requestCode(email, await clientIp()))
+  return run(async () => {
+    if (!friendsOn()) throw new FriendlyError('We’re opening soon!')
+    return requestCode(email, await clientIp(), later)
+  })
 }
 
 export async function signIn(email: string, code: string) {
   return run(async () => {
     await setSession(await verifyCode(email, code, await clientIp()))
     refresh()
+  })
+}
+
+/** Called once a day while she uses the app. */
+export async function staySignedIn() {
+  return run(async () => {
+    const token = await sessionToken()
+    if (token && (await currentMe()) && (await extendSession(token))) await setSession(token)
   })
 }
 
@@ -63,6 +82,7 @@ export async function saveProfile(input: Record<string, unknown>) {
   return asMember(async (me) => {
     const events = await eventChoices()
     await members.saveProfile(me, input, events && events.map((e) => e.id))
+    later(() => checkKnown(me))
     refresh()
   })
 }
@@ -84,7 +104,11 @@ export async function deleteAccount() {
 
 // No refresh here: the Browse card stays put to show what happened.
 export async function answer(other: string, kind: 'hi' | 'later') {
-  return asMember((me) => members.answer(me, other, kind))
+  return asMember(async (me) => {
+    const chat = await members.answer(me, other, kind)
+    if (kind === 'hi') later(() => announceHi(me, other, chat))
+    return chat
+  })
 }
 
 export async function sendMessage(chatId: string, text: string) {
@@ -127,9 +151,23 @@ export async function postToGroup(slug: string, text: string) {
 }
 
 export async function reportGroupMessage(messageId: number, reason: string, details: string) {
-  return asMember((me) => groups.reportGroupMessage(me, messageId, reason, details))
+  return asMember(async (me) => sendAlert(await groups.reportGroupMessage(me, messageId, reason, details)))
 }
 
 export async function report(other: string, reason: string, details: string) {
-  return asMember((me) => members.report(me, other, reason, details))
+  return asMember(async (me) => sendAlert(await members.report(me, other, reason, details)))
+}
+
+const sendAlert = (id: string) => later(() => alertTeam(id))
+
+export async function switchMail(kind: string, on: boolean) {
+  return asMember(async (me) => {
+    await setMail(me, kind, on)
+    refresh()
+  })
+}
+
+/** From the link in an email: no sign-in needed. */
+export async function stopEmails(token: string, kind: string) {
+  return run(() => stopMail(token, kind))
 }

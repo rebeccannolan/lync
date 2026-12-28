@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint src/",
     "test": "tsx --test tests/*.test.ts",
-    "friends:seed": "tsx scripts/friends-seed.ts"
+    "friends:seed": "tsx scripts/friends-seed.ts",
+    "friends:setup": "tsx scripts/friends-setup-db.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.90.0",

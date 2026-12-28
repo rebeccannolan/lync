@@ -1,5 +1,7 @@
--- "Friends" area (/app/friends). In test mode this runs in a local file
--- database. It has NOT been run on the hosted database. Safe to re-run.
+-- "Friends" area (/app/friends): its own database, set in FRIENDS_DATABASE_URL.
+-- Run it with "npm run friends:setup", never on the member-card database.
+-- Safe to run again: it only adds what is missing. New columns for tables that
+-- already exist go at the end, as "alter table ... add column if not exists".
 
 create table if not exists friend_members (
   id uuid primary key default gen_random_uuid(),
@@ -27,15 +29,38 @@ create table if not exists friend_members (
   events text[] not null default '{}',
   -- "Get to know me": [{"q": question id, "a": her answer}], in her order.
   answers jsonb not null default '[]',
-  -- The answers as the team last approved them, to point out what changed since.
-  checked_answers jsonb not null default '[]',
+  -- Her own words (name, neighbourhood, about, answers) as the team last approved
+  -- them, to point out what changed since and to put them back if needed.
+  checked jsonb not null default '{}',
+  -- Goes up with every edit, so the team can only approve the version they read.
+  rev integer not null default 1,
+  -- Set by the team: nobody sees her and she can't do anything until it is lifted.
+  paused_at timestamptz,
+  -- What the email list and the bookings said. Null: could not check (yet).
+  known text,
+  -- How many new girls she may meet. Only the team can change it.
+  plan text not null default 'free' check (plan in ('free', 'plus')),
+  -- Since when something of hers waits for the team. Null: nothing waits.
+  waiting_since timestamptz,
+  -- The assistant's word on version helper_rev of her text, and the version it said yes to.
+  helper_label text,
+  helper_note text,
+  helper_rev integer,
+  text_ok_rev integer,
+  -- A person looked at the waiting photo and wasn't sure.
+  photo_unsure boolean not null default false,
   learning text[] not null default '{}',
   -- photo_id is what members see; a replacement waits in new_photo_id.
   photo_id uuid,
   new_photo_id uuid,
   created_at timestamptz not null default now(),
   approved_at timestamptz,
-  last_seen_at timestamptz not null default now()
+  last_seen_at timestamptz not null default now(),
+  -- Emails she can switch off, and the secret in the link that does it.
+  mail_hi boolean not null default true,
+  mail_match boolean not null default true,
+  mail_fresh boolean not null default true,
+  mail_token uuid not null default gen_random_uuid()
 );
 
 create table if not exists friend_photos (
@@ -46,12 +71,14 @@ create table if not exists friend_photos (
 );
 create index if not exists friend_photos_member_idx on friend_photos (member_id);
 
--- One sign-in code per email at a time. Only a hash is kept.
+-- One sign-in code per email at a time, apart for members and team. Only a hash is kept.
 create table if not exists friend_codes (
-  email text primary key,
+  purpose text not null check (purpose in ('member', 'team')),
+  email text not null,
   code_hash text not null,
   attempts integer not null default 0,
-  expires_at timestamptz not null
+  expires_at timestamptz not null,
+  primary key (purpose, email)
 );
 
 create table if not exists friend_sessions (
@@ -69,13 +96,13 @@ create table if not exists friend_hellos (
 );
 create index if not exists friend_hellos_to_idx on friend_hellos (to_id);
 
--- The girls picked for her each week. week is that week's Monday.
+-- The matches she was given. How many and how often: src/lib/friends/plans.ts
 create table if not exists friend_picks (
   id bigserial primary key,
   member_id uuid not null references friend_members(id) on delete cascade,
   other_id uuid not null references friend_members(id) on delete cascade,
-  week date not null,
-  unique (member_id, other_id, week)
+  created_at timestamptz not null default now(),
+  unique (member_id, other_id)
 );
 
 create table if not exists friend_chats (
@@ -154,6 +181,13 @@ create table if not exists friend_reports (
   -- Only for a reported group message.
   group_slug text,
   message_id bigint,
+  -- Safety, threats, harassment or under 18.
+  urgent boolean not null default false,
+  -- When every team email got the alert. The daily job tries again while null.
+  alerted_at timestamptz,
+  -- The assistant's word. It never closes a report.
+  helper_label text,
+  helper_note text,
   created_at timestamptz not null default now(),
   closed_at timestamptz
 );
@@ -172,11 +206,36 @@ create table if not exists friend_limits (
   primary key (key, bucket)
 );
 
--- Test mode only: emails land here instead of being sent.
-create table if not exists friend_test_emails (
+-- Emails that may come in while FRIENDS_ACCESS is "invite".
+create table if not exists friend_invites (
+  email text primary key,
+  added_by text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists friend_team_sessions (
+  token_hash text primary key,
+  email text not null,
+  expires_at timestamptz not null
+);
+
+-- Who on the team did what. "about" is a first name or short note, never a chat or an email address.
+create table if not exists friend_team_log (
   id bigserial primary key,
   email text not null,
-  subject text not null,
-  body text not null,
+  action text not null,
+  about text not null default '',
+  created_at timestamptz not null default now()
+);
+
+-- Small on/off switches for the team page. No row means on.
+create table if not exists friend_switches (
+  name text primary key,
+  is_on boolean not null
+);
+
+-- One line per email that must never go out twice.
+create table if not exists friend_sent (
+  key text primary key,
   created_at timestamptz not null default now()
 );

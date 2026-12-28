@@ -43,7 +43,7 @@ export function FriendCard({ card, myHobbies, sent }: {
             {done.chat ? `You and ${card.first_name} both said hi!` : done.kind === 'hi' ? `You said hi to ${card.first_name} 👋` : 'No rush'}
           </p>
           {done.chat ? (
-            <Link href={`/app/friends/chats/${done.chat}`} className="font-semibold underline">Open your chat</Link>
+            <Link href={`/app/chats/${done.chat}`} className="font-semibold underline">Open your chat</Link>
           ) : (
             <p className="text-sm">
               {done.kind === 'hi' ? 'If she says hi back, your chat opens.' : `You may see ${card.first_name} here again in a couple of weeks.`}
@@ -93,7 +93,7 @@ export function FriendCard({ card, myHobbies, sent }: {
         <div className="mt-4">
           <Answers answers={sent === undefined ? card.answers.slice(0, 1) : card.answers} learning={card.learning} />
           {sent === undefined && card.answers.length > 1 && (
-            <Link href={`/app/friends/people/${card.id}`} className="inline-block py-2.5 text-sm font-semibold text-lync-dark underline">
+            <Link href={`/app/people/${card.id}`} className="inline-block py-2.5 text-sm font-semibold text-lync-dark underline">
               Get to know {card.first_name}
             </Link>
           )}
@@ -112,7 +112,7 @@ export function FriendCard({ card, myHobbies, sent }: {
 
       {sent ? (
         sent.chat ? (
-          <Link href={`/app/friends/chats/${sent.chat}`} className={`${primary} mt-5 block text-center`}>Open your chat</Link>
+          <Link href={`/app/chats/${sent.chat}`} className={`${primary} mt-5 block text-center`}>Open your chat</Link>
         ) : (
           <p className="mt-5 rounded-full bg-lync-light px-4 py-3 text-center font-semibold text-lync-dark">You said hi 👋 If she does too, your chat opens.</p>
         )

@@ -49,15 +49,24 @@ export const GROUPS: Group[] = [
   { slug: 'new-here', section: 'Help', name: 'New here, ask anything', emoji: '👋', about: 'no question is too small', fits: { newcomers: true } },
 ]
 
+/** These go to the team at once, marked urgent (checks.ts adds a list of words). */
+export const URGENT_REASONS = ['I feel unsafe or threatened', 'Harassment or pressure', 'May be under 18'] as const
 export const REPORT_REASONS = [
-  'Unkind or threatening', 'Not who she says she is', 'Selling or spam', 'Inappropriate photo or text',
-  'May be under 18', 'Something else',
+  ...URGENT_REASONS, 'Unkind', 'Not who she says she is', 'Selling or spam', 'Inappropriate photo or text', 'Something else',
 ] as const
 
 export const MAX = { name: 20, neighbourhood: 40, about: 300, message: 1000, details: 500, types: 2, hobbies: 8, events: 10 }
 
+/** The emails she can switch off. Codes and news about her own account always go out. */
+export const MAIL_KINDS = {
+  hi: 'When a girl says hi to you',
+  match: 'When you both said hi',
+  fresh: 'When new matches are here',
+} as const
+export type MailKind = keyof typeof MAIL_KINDS
+
 /** Change this when the rules or privacy text change in a way members must agree to again. */
-export const CONSENT_VERSION = '2026-12-draft-4'
+export const CONSENT_VERSION = '2026-12-draft-5'
 
 const COUNTRY_CODES =
   'AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI KH CM CA CV CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT PR QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VE VN YE ZM ZW'.split(

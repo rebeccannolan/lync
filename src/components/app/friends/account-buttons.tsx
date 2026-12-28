@@ -1,16 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useOptimistic, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { deleteAccount, leave, setHidden, unblock } from '@/lib/friends/actions'
-import { card, ErrorText, secondary } from './ui'
+import { deleteAccount, leave, setHidden, stopEmails, switchMail, unblock } from '@/lib/friends/actions'
+import { MAIL_KINDS, type MailKind } from '@/lib/friends/options'
+import { openJoinSheet } from '@/lib/open-join'
+import { cn } from '@/lib/utils'
+import { card, ErrorText, primary, secondary } from './ui'
 
 export function LeaveButton() {
   const router = useRouter()
   return (
     <button
       type="button" className="w-full py-2 text-center text-sm font-semibold text-lync-dark underline"
-      onClick={async () => { await leave(); router.replace('/app/friends'); router.refresh() }}
+      onClick={async () => { await leave(); router.replace('/app'); router.refresh() }}
     >
       Sign out
     </button>
@@ -66,7 +69,7 @@ export function DeleteAccount() {
     const result = await deleteAccount()
     setBusy(false)
     if (result.error !== undefined) return setError(result.error)
-    router.replace('/app/friends')
+    router.replace('/app')
     router.refresh()
   }
 
@@ -86,6 +89,54 @@ export function DeleteAccount() {
         {busy ? 'Deleting…' : 'Yes, delete my account'}
       </button>
       <button type="button" onClick={() => setSure(false)} className={`${secondary} w-full`}>Keep my account</button>
+    </section>
+  )
+}
+
+/** The three emails she can do without. Codes and news about her account always arrive. */
+export function MailSwitches({ on }: { on: Record<MailKind, boolean> }) {
+  const [, start] = useTransition()
+  const [shown, flip] = useOptimistic(on, (now, kind: MailKind) => ({ ...now, [kind]: !now[kind] }))
+  return (
+    <section className={card}>
+      <h2 className="font-display text-2xl font-semibold uppercase">Emails</h2>
+      <ul className="mt-1">
+        {(Object.keys(MAIL_KINDS) as MailKind[]).map((kind) => (
+          <li key={kind}>
+            <button type="button" role="switch" aria-checked={shown[kind]} onClick={() => start(async () => { flip(kind); await switchMail(kind, !shown[kind]) })}
+              className="flex min-h-12 w-full items-center justify-between gap-4 py-2 text-left text-[15px] font-medium">
+              {MAIL_KINDS[kind]}
+              <span aria-hidden className={cn('flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors', shown[kind] ? 'justify-end bg-lync-dark' : 'bg-dark/45')}>
+                <span className="size-5 rounded-full bg-white" />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Group chat lives on WhatsApp. Opens the site's own join step, so the invite link is never in the app. */
+export function WhatsAppRow({ className, children }: { className: string; children: React.ReactNode }) {
+  return <button type="button" aria-haspopup="dialog" onClick={openJoinSheet} className={className}>Lync WhatsApp group{children}</button>
+}
+
+export function StopEmails({ token, kind, what }: { token: string; kind: MailKind; what: string }) {
+  const [state, setState] = useState<'ask' | 'busy' | 'done'>('ask')
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <section className={`${card} space-y-4 p-6`}>
+      <p role="status" className="text-[15px] leading-relaxed">
+        {state === 'done' ? 'Done, we won’t send you this one any more. You can switch it on again in Me.' : <>Stop this email? <span className="block pt-1 text-lg font-semibold">{what}</span></>}
+      </p>
+      <ErrorText>{error}</ErrorText>
+      {state !== 'done' && (
+        <button type="button" disabled={state === 'busy'} className={`${primary} w-full`}
+          onClick={async () => { setState('busy'); const r = await stopEmails(token, kind); setError(r.error ?? null); setState(r.error === undefined ? 'done' : 'ask') }}>
+          Yes, stop it
+        </button>
+      )}
     </section>
   )
 }

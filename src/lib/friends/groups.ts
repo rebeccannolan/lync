@@ -169,7 +169,7 @@ export async function reportGroupMessage(me: string, messageId: unknown, reason:
     [me, messageId]
   )
   if (!row) throw gone
-  await fileReport(my, { id: row.sender, first_name: row.name, email: row.email }, reason, details, {
+  return fileReport(my, { id: row.sender, first_name: row.name, email: row.email }, reason, details, {
     transcript: [{ from: `${row.name} (reported)`, body: row.body, at: row.at }],
     group: row.slug,
     message: messageId as number,

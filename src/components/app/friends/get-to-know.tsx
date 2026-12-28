@@ -20,7 +20,7 @@ export function GetToKnow({ answers, learning, onChange }: {
     <section aria-labelledby="get-to-know" className={`${card} space-y-4`}>
       <div>
         <h2 id="get-to-know" className="font-display text-2xl font-semibold uppercase">Get to know me</h2>
-        <p className="mt-1 text-sm text-dark/75">Pick {ANSWERS.min} to {ANSWERS.max} questions you like. One short line each.</p>
+        <p className="mt-1 text-sm text-dark/75">Pick up to {ANSWERS.max} questions you like. One short line each.</p>
         <p className="mt-2 rounded-2xl bg-lync-light px-4 py-2.5 text-sm font-medium text-lync-dark">Everyone in the app can see this, so share only what you like.</p>
       </div>
 

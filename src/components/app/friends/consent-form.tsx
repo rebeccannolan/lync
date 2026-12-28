@@ -16,8 +16,8 @@ export function ConsentForm({ groups }: { groups: boolean }) {
 
   const boxes = [
     { key: 'adult', text: <>I’m a woman and I’m 18 or older.</> },
-    { key: 'rules', text: <>I’ll follow the <Link href="/app/friends/rules" className={link}>community rules</Link>: be kind, no selling, not for dating{groups && ', no links or numbers in groups'}.</> },
-    { key: 'privacy', text: <>I agree that Lync keeps my profile shows it to approved members, uses it to pick matches, and checks my email against its own lists, as the <Link href="/app/friends/rules" className={link}>privacy text</Link> explains. I can delete it any time.</> },
+    { key: 'rules', text: <>I’ll follow the <Link href="/app/rules" className={link}>community rules</Link>: be kind, no selling, not for dating{groups && ', no links or numbers in groups'}.</> },
+    { key: 'privacy', text: <>I agree that Lync keeps my profile, shows it to approved members, uses it to pick matches, and checks my email against its own lists, as the <Link href="/app/rules" className={link}>privacy text</Link> explains. I can delete it any time.</> },
   ] as const
 
   async function submit(e: React.FormEvent) {

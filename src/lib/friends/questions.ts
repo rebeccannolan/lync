@@ -48,7 +48,7 @@ export const LEARNING = [
   'Science', 'Music', 'Writing', 'Nature',
 ] as const
 
-export const ANSWERS = { min: 2, max: 5, length: 120, learning: 5 }
+export const ANSWERS = { max: 5, length: 120, learning: 5 }
 
 /** One answer: `q` is the question's id, `a` her own words. */
 export type Answer = { q: string; a: string }

@@ -65,7 +65,7 @@ export function ChatRoom({ name, note, send, messages, ideas = [] }: Props) {
           <li key={m.id} className={cn('flex flex-col', m.mine ? 'items-end' : 'items-start')}>
             {m.sender && !m.mine && (
               <span className="mb-1 flex items-center">
-                <Link href={`/app/friends/people/${m.sender.id}`} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                <Link href={`/app/people/${m.sender.id}`} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
                   <FriendPhoto id={m.sender.photo_id} className="size-9" /> {m.sender.name}
                 </Link>
                 <span className="ml-2"><SafetyMenu id={m.sender.id} name={m.sender.name} message={m.id} /></span>
@@ -85,7 +85,7 @@ export function ChatRoom({ name, note, send, messages, ideas = [] }: Props) {
       <div ref={end} className="h-24 scroll-mb-28" />
       <form
         onSubmit={submit}
-        className="fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl px-3"
+        className="fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-xl px-3 in-data-[keyboard]:bottom-[calc(var(--keyboard,0px)+0.5rem)]"
       >
         <div className="rounded-3xl bg-white p-2 shadow-lg">
           <div className="px-3"><ErrorText>{error}</ErrorText></div>

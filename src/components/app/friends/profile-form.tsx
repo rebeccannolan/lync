@@ -53,8 +53,9 @@ function MonthPick({ label, value, empty, onChange }: { label: string; value: st
 const heading = 'font-display text-2xl font-semibold uppercase'
 const small = 'mb-1.5 block text-sm font-semibold'
 
-export function ProfileForm({ me, countries, events }: {
+export function ProfileForm({ me, countries, events, short = false }: {
   me: Me; countries: { code: string; name: string }[]; events: EventChoice[] | null
+  /** Signing up: only what matching and safety need. The rest is for later, in Me. */ short?: boolean
 }) {
   const router = useRouter()
   const [form, setForm] = useState({
@@ -114,7 +115,7 @@ export function ProfileForm({ me, countries, events }: {
           <label className="inline-block cursor-pointer rounded-full border border-lync-dark/30 px-5 py-2.5 font-semibold text-lync-dark focus-within:ring-2 focus-within:ring-lync">
             {busy === 'photo' ? 'Uploading…' : photo ? 'Change photo' : 'Add a photo'}
             <input
-              type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy !== null}
+              type="file" accept="image/*" className="sr-only" disabled={busy !== null}
               onChange={(e) => { upload(e.target.files?.[0]); e.target.value = '' }}
             />
           </label>
@@ -155,11 +156,11 @@ export function ProfileForm({ me, countries, events }: {
           ))}
         </div>
         <MonthPick label={moving ? 'Moving in' : 'Here since'} empty="Month" value={form.here_from} onChange={(v) => set({ here_from: v })} />
-        <MonthPick label="Until (leave empty if you’re staying)" empty="Not sure" value={form.here_until} onChange={(v) => set({ here_until: v })} />
-        <div>
+        {!short && <MonthPick label="Until (leave empty if you’re staying)" empty="Not sure" value={form.here_until} onChange={(v) => set({ here_until: v })} />}
+        {!short && <div>
           <label htmlFor="neighbourhood" className={small}>Neighbourhood (optional, never your address)</label>
           <input id="neighbourhood" className={field} maxLength={MAX.neighbourhood} placeholder="Malasaña" value={form.neighbourhood} onChange={(e) => set({ neighbourhood: e.target.value })} />
-        </div>
+        </div>}
       </section>
 
       <section className={`${card} space-y-4`}>
@@ -174,13 +175,13 @@ export function ProfileForm({ me, countries, events }: {
         <Chips name="Looking for" options={LOOKING_FOR} value={form.looking_for} max={LOOKING_FOR.length} onChange={(looking_for) => set({ looking_for })} />
       </section>
 
-      <GetToKnow answers={form.answers} learning={form.learning} onChange={set} />
+      {!short && <GetToKnow answers={form.answers} learning={form.learning} onChange={set} />}
 
-      <section className={`${card} space-y-3`}>
+      {!short && <section className={`${card} space-y-3`}>
         <label htmlFor="about" className={`${heading} block`}>A little about you</label>
         <textarea id="about" rows={4} maxLength={MAX.about} className={field} placeholder="What does your perfect Sunday in Madrid look like?" value={form.about} onChange={(e) => set({ about: e.target.value })} />
         <p className="text-sm text-dark/75">{form.about.length}/{MAX.about}. No phone numbers, emails, usernames or links.</p>
-      </section>
+      </section>}
 
       {events && events.length > 0 && (
         <section className={`${card} space-y-3`}>
@@ -216,6 +217,7 @@ export function ProfileForm({ me, countries, events }: {
         <button disabled={busy !== null} className={`${primary} w-full py-4 text-lg`}>
           {busy === 'save' ? 'Saving…' : me.status === 'new' ? 'Send my profile' : 'Save changes'}
         </button>
+        {short && <p className="text-center text-sm text-dark/75">You can add more about you later, in Me.</p>}
         <p role="status" className="text-center text-sm font-semibold text-lync-dark">{saved ? 'Saved!' : ''}</p>
       </div>
     </form>

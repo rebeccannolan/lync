@@ -113,6 +113,13 @@ async function main() {
   await m.sendMessage(emma, chat, 'Perfect, that’s right after my Rastro walk')
   await m.sendMessage(ids.Maya, chat, 'See you there! I’ll be the one in the yellow jumper 💛')
 
+  // What the lookups and the assistant would have added by now.
+  const { checkKnown } = await import('../src/lib/friends/known')
+  for (const p of waiting) await checkKnown(ids[p.name])
+  await q(`update friend_members set text_ok_rev = rev, helper_label = 'fine', helper_note = 'Short and friendly, nothing to worry about.', helper_rev = rev where id = $1`, [ids.Sofie])
+  await q(`update friend_members set helper_label = 'ask', helper_note = 'Her text sells something. I would ask her to change it.', helper_rev = rev where id = $1`, [ids.Olivia])
+  await q(`insert into friend_invites (email, added_by) values ('emma@example.com', 'team@example.com'), ('maya@example.com', 'team@example.com')`)
+
   // A reported chat for the admin page.
   await m.answer(ids.Mei, ids['Lucía'], 'hi')
   const bad = (await m.answer(ids['Lucía'], ids.Mei, 'hi'))!
@@ -120,6 +127,8 @@ async function main() {
   await m.sendMessage(ids.Mei, bad, 'No thanks, I’m just here to make friends')
   await m.sendMessage(ids['Lucía'], bad, 'You only need 50 euros to start, trust me')
   await m.report(ids.Mei, ids['Lucía'], 'Selling or spam', 'She keeps asking me to pay for something.')
+  await q(`update friend_reports set helper_label = 'ask', helper_note = 'She asks for money twice, also after a no. I would remove her.'`)
+  await m.report(ids.Hannah, ids.Camille, 'I feel unsafe or threatened', 'She wrote that she knows where I live.')
   console.log('Ready. Sign in as emma@example.com (or hannah@example.com for "few matches"); the code is under "Test emails" at /admin/friends.')
   if (!groupsOn()) return
 

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Ellipsis } from 'lucide-react'
-import { block, report, reportGroupMessage } from '@/lib/friends/actions'
+import { block, report, reportGroupMessage, type Result } from '@/lib/friends/actions'
 import { MAX, REPORT_REASONS } from '@/lib/friends/options'
 import { cn } from '@/lib/utils'
 import { ErrorText, field, primary, secondary, selectField } from './ui'
@@ -21,7 +21,7 @@ export function SafetyMenu({ id, name, onBlue, message }: {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  async function act(work: () => ReturnType<typeof block>, thenClose: boolean) {
+  async function act(work: () => Promise<Result>, thenClose: boolean) {
     setBusy(true)
     setError(null)
     const result = await work()
@@ -34,7 +34,7 @@ export function SafetyMenu({ id, name, onBlue, message }: {
   // Leaves the chat, or reloads the list without her.
   function finish() {
     dialog.current?.close()
-    if (onBlue) router.replace('/app/friends/chats')
+    if (onBlue) router.replace('/app/chats')
     router.refresh()
   }
 

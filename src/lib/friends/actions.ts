@@ -1,15 +1,15 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { after } from 'next/server'
 import { extendSession, requestCode, signOut, verifyCode } from './auth'
+import { letIn } from './auto'
 import { friendsOn } from './db'
 import { eventChoices } from './events'
 import * as groups from './groups'
 import { checkKnown } from './known'
 import * as members from './members'
 import { alertTeam, announceHi, notNewHere, setMail, stopMail } from './notify'
-import { clearSession, clientIp, currentMe, sessionToken, setSession } from './session'
+import { clearSession, clientIp, currentMe, later, sessionToken, setSession } from './session'
 import { FriendlyError } from './text'
 
 /* What the browser can ask for. Each one finds out who is asking from the
@@ -33,10 +33,6 @@ const asMember = <T>(work: (me: string) => Promise<T>) =>
     if (!me) throw new FriendlyError('You’re signed out. Sign in again to continue.')
     return work(me.id)
   })
-
-/** Emails and lookups happen once she has her answer. If one fails, what she did still counts. */
-const later = (work: () => Promise<unknown>) =>
-  after(() => work().then(() => {}, (error) => console.error('[friends] afterwards:', error instanceof Error ? error.message : 'unknown')))
 
 const refresh = () => revalidatePath('/app', 'layout')
 
@@ -78,12 +74,15 @@ export async function agree(ticks: { adult: boolean; rules: boolean; privacy: bo
   })
 }
 
+/** `in`: she is on the early access list, so she is approved this moment. */
 export async function saveProfile(input: Record<string, unknown>) {
   return asMember(async (me) => {
     const events = await eventChoices()
     await members.saveProfile(me, input, events && events.map((e) => e.id))
-    later(() => checkKnown(me))
+    const isIn = await letIn(me, later)
+    if (!isIn) later(() => checkKnown(me))
     refresh()
+    return { in: isIn }
   })
 }
 

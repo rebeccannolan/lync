@@ -13,7 +13,7 @@ export type Overview = AsJson<Omit<Awaited<ReturnType<typeof overview>>, 'waitin
   me: string
   waiting: WaitingGirl[]
   reports: AsJson<Report>[]
-  members: { id: string; first_name: string; email: string; hidden: boolean; paused: boolean; plan: 'free' | 'plus' }[]
+  members: { id: string; first_name: string; email: string; hidden: boolean; paused: boolean; /** Nobody looked before she came in. */ auto: boolean; plan: 'free' | 'plus' }[]
   emails: { id: number; email: string; subject: string; html: string; created_at: string }[]
   invites: { email: string; created_at: string }[]
   log: { id: number; email: string; action: string; about: string; created_at: string }[]

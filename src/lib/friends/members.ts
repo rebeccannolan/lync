@@ -184,6 +184,8 @@ export async function saveProfile(me: string, input: Record<string, unknown>, ev
   const going = events ? pick(input.events, events, MAX.events) : row.events
   if (!row.photo_id && !row.new_photo_id) throw new FriendlyError('Add a photo so people know it’s you.')
 
+  // The team asked her for a change, so a person looks at it again, whatever list she is on.
+  if (row.status === 'new' && row.team_note) await q(`insert into friend_sent (key) values ('once:person:' || $1::text) on conflict do nothing`, [me])
   await q(
     `update friend_members m set first_name = $2, country = $3, neighbourhood = $4, here_from = to_date($5, 'YYYY-MM'),
        here_until = to_date($6, 'YYYY-MM'), types = $7, hobbies = $8, looking_for = $9, about = $10, events = $11,
@@ -203,7 +205,7 @@ export const noteWaiting = (id: string) =>
     [id]
   )
 
-/** A person said yes: her profile and any waiting photo become visible, and her words count as looked at.
+/** A person said yes, or she is on the early access list (auto.ts): her profile and any waiting photo become visible, and her words count as looked at.
  *  With `rev`, only if that is still the version the person read. */
 export async function approve(id: string, rev?: number) {
   const [row] = await q<{ email: string }>(

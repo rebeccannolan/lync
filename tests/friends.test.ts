@@ -31,6 +31,7 @@ import { matches } from '../src/lib/friends/matches'
 import { FRIEND_GROUPS, GROUPS, HOBBIES, HOBBY_GROUPS, hobbyWord, LOOKING_FOR, TYPES } from '../src/lib/friends/options'
 import { ANSWERS, LEARNING, QUESTION_SECTIONS, QUESTIONS, starters } from '../src/lib/friends/questions'
 import * as auth from '../src/lib/friends/auth'
+import { letIn, letInWaiting } from '../src/lib/friends/auto'
 import { friendsOn, q } from '../src/lib/friends/db'
 import * as m from '../src/lib/friends/members'
 import { cleanPhoto } from '../src/lib/friends/photos'
@@ -1312,6 +1313,102 @@ test('early access: only invited emails get a code, and the answer never tells w
     assert.equal(await auth.memberIdForToken(token), null, 'a typing mistake never opens it')
   })
 })
+
+// ── Invited girls come in by themselves ─────────────────────
+
+const statusOf = async (id: string) => (await m.getMe(id))?.status
+const invited = (work: () => Promise<void>) => withEnv({ FRIENDS_ACCESS: 'invite' }, work)
+
+test('invited in invite mode: in at once, matched, and one email at most', () => invited(async () => {
+  await admin.adminInvite('ana@example.com eva@example.com', HER)
+  const ana = await joined('Ana')
+  assert.equal(await letIn(ana), true)
+  const me = (await m.getMe(ana))!
+  assert.deepEqual([me.status, me.photo_id !== null, me.new_photo_id], ['approved', true, null])
+  assert.equal(await notify.newHere(ana), true, '"You’re in!" waits for her')
+  assert.deepEqual(await mailsTo('ana@example.com'), [], 'she is in the app and nobody is there yet: no email')
+  assert.equal((await admin.overview()).waiting.length, 0)
+  const eva = await joined('Eva')
+  // Her matches open before the emails go out, like in the app. And twice at the same time.
+  const jobs: (() => Promise<void>)[] = []
+  const wait = (work: () => Promise<void>) => { jobs.push(work) }
+  await Promise.all([letIn(eva, wait), letIn(eva, wait)])
+  assert.equal((await matches(eva)).picks[0].card.first_name, 'Ana')
+  await Promise.all(jobs.map((job) => job()))
+  await dailyJob()
+  assert.deepEqual(await mailsTo('eva@example.com'), [FIRST])
+  assert.deepEqual(await mailsTo('ana@example.com'), [FIRST])
+  const { members, log } = (await admin.overview()) as unknown as { members: { first_name: string; auto: boolean }[]; log: { email: string; about: string }[] }
+  assert.deepEqual(members.map((x) => x.auto), [true, true])
+  assert.deepEqual(log.filter((l) => l.email === 'automatic').map((l) => l.about).sort(), ['Ana', 'Eva'])
+  // The team can still pause and remove, and that holds.
+  await admin.adminPause(ana, true)
+  assert.equal(await letIn(ana), false)
+  assert.equal((await m.getMe(ana))!.paused, true)
+  await admin.adminRemove(eva)
+  assert.equal(await m.getMe(eva), null)
+}))
+
+test('not on the list, or the app is open: a person checks, also with an old invite', async () => {
+  const ana = await joined('Ana')
+  await invited(async () => assert.equal(await letIn(ana), false, 'not invited'))
+  await admin.adminInvite('ana@example.com', HER)
+  for (const mode of ['open', 'off', 'opne', '']) {
+    await withEnv({ FRIENDS_ACCESS: mode }, async () => {
+      assert.equal(await letIn(ana), false)
+      assert.equal(await letInWaiting(), 0)
+    })
+  }
+  await dailyJob()
+  assert.equal(await statusOf(ana), 'pending')
+  await member('Eva')
+  assert.equal(((await admin.overview()).members as { auto: boolean }[])[0].auto, false)
+})
+
+test('never by itself: an unfinished profile, sent back, photo in doubt, reported, paused, banned or the old rules', () => invited(async () => {
+  const names = ['New', 'Back', 'Photo', 'Reported', 'Paused', 'Banned', 'Rules']
+  await admin.adminInvite(names.map((n) => `${n}@example.com`).join(' '), HER)
+  const [{ id: fresh }] = await q<{ id: string }>(`insert into friend_members (email) values ('new@example.com') returning id`)
+  assert.equal(await letIn(fresh), false)
+  await m.giveConsent(fresh, { adult: true, rules: true, privacy: true })
+  await assert.rejects(m.saveProfile(fresh, { ...profile, first_name: 'New' }, []), /photo/)
+  assert.equal(await letIn(fresh), false)
+
+  const back = await joined('Back')
+  await admin.adminSendBack(back, 'Another photo, please', await revOf(back))
+  assert.equal(await letIn(back), false)
+  assert.equal(await statusOf(back), 'new')
+  await m.saveProfile(back, { ...profile, first_name: 'Back' }, [])
+  assert.equal(await letIn(back), false, 'sent again: a person looks')
+
+  const photo = await joined('Photo')
+  await admin.adminPhoto(photo, 'unsure', await revOf(photo))
+  const reported = await joined('Reported')
+  await q(`insert into friend_reports (reporter_name, reported_name, reported_email, reason) values ('a', 'Reported', 'reported@example.com', 'd')`)
+  const paused = await joined('Paused')
+  await q('update friend_members set paused_at = now() where id = $1', [paused])
+  const banned = await joined('Banned')
+  await q('insert into friend_banned (email_hash) values ($1)', [auth.hash('banned@example.com')])
+  const old = await joined('Rules')
+  await q(`update friend_members set consent_version = 'old' where id = $1`, [old])
+  for (const id of [photo, reported, paused, banned, old]) assert.equal(await letIn(id), false)
+  await dailyJob()
+  for (const id of [back, photo, reported, paused, banned, old]) assert.equal(await statusOf(id), 'pending')
+  // Then the team says yes, as always.
+  await yes(back)
+  assert.equal(await statusOf(back), 'approved')
+}))
+
+test('already waiting: in when she opens the app, or with the daily job and its one email', () => invited(async () => {
+  const [ana, eva, zoe] = [await joined('Ana'), await joined('Eva'), await joined('Zoe')]
+  await admin.adminInvite('ana@example.com eva@example.com', HER)
+  assert.equal(await letIn(ana), true)
+  await dailyJob()
+  await dailyJob()
+  assert.deepEqual([await statusOf(ana), await statusOf(eva), await statusOf(zoe)], ['approved', 'approved', 'pending'])
+  assert.deepEqual(await mailsTo('eva@example.com'), [BOTH], 'she wasn’t in the app, so the email says both')
+  assert.deepEqual(await mailsTo('ana@example.com'), [FIRST])
+}))
 
 test('a session is stored as a fingerprint, lasts 90 days and moves on while she uses the app', async () => {
   await auth.requestCode('ana@example.com', '1')

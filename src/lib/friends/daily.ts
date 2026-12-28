@@ -1,3 +1,4 @@
+import { letInWaiting } from './auto'
 import { q } from './db'
 import { checkKnown } from './known'
 import { KEEP_PICKS_WEEKS } from './matches'
@@ -35,6 +36,7 @@ export async function dailyJob(): Promise<{ ok: boolean; done: Record<string, st
   const steps: Record<string, () => Promise<unknown>> = {
     'clear old data': tidyUp,
     'late report alerts': async () => retry(await q('select id from friend_reports where alerted_at is null and closed_at is null'), alertTeam),
+    'let in invited girls': letInWaiting,
     'look up new girls': async () => retry(await q(`select id from friend_members where status = 'pending' and known is null limit 20`), checkKnown),
     'remind the team': remindTeam,
     'goodbye emails': goodbyeEmails,

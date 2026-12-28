@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { AutoRefresh } from './auto-refresh'
 import { ProfileForm } from './profile-form'
 import { card, primary } from './ui'
+import { showArrival, YouAreIn } from './you-are-in'
 
 const narrow = 'mx-auto max-w-md space-y-5 px-4 pt-6'
 const big = 'font-display text-3xl leading-tight font-semibold uppercase outline-none'
@@ -35,12 +36,22 @@ function useArrive<T extends HTMLElement>(on: boolean) {
 export function Join({ me, countries, children }: { me: Me; countries: { code: string; name: string }[]; children: React.ReactNode }) {
   // The `me` she sent it from. A newer one from the server says itself where she is.
   const [sentFrom, setSentFrom] = useState<Me | null>(null)
+  const [isIn, setIsIn] = useState(false)
   const [fixing, setFixing] = useState(false)
+  // Approved at once: the same card, until her matches are there.
+  if (sentFrom === me && isIn) {
+    return (
+      <>
+        <AppHeader title="Your matches" intro="Picked for you, from what you share." />
+        <main className="mx-auto max-w-xl px-4 pt-5"><YouAreIn name={null} loading /></main>
+      </>
+    )
+  }
   if (me.status === 'pending' || sentFrom === me) return <Sent name={me.first_name} now={sentFrom !== null}>{children}</Sent>
   if (me.team_note && !fixing) return <ChangeAsked note={me.team_note} onFix={() => setFixing(true)}>{children}</ChangeAsked>
   return (
     <Form note={me.team_note}>
-      <ProfileForm me={me} countries={countries} events={null} short onSent={() => { setSentFrom(me); setFixing(false) }} />
+      <ProfileForm me={me} countries={countries} events={null} short onSent={(now) => { if (now) showArrival(); setIsIn(now); setSentFrom(me); setFixing(false) }} />
       {children}
     </Form>
   )

@@ -56,7 +56,7 @@ const small = 'mb-1.5 block text-sm font-semibold'
 export function ProfileForm({ me, countries, events, short = false, onSent }: {
   me: Me; countries: { code: string; name: string }[]; events: EventChoice[] | null
   /** Signing up: only what matching and safety need. The rest is for later, in Me. */ short?: boolean
-  /** Signing up: her profile is saved, so show the next screen. */ onSent?: () => void
+  /** Signing up: her profile is saved, so show the next screen. `isIn`: approved at once. */ onSent?: (isIn: boolean) => void
 }) {
   const router = useRouter()
   const [form, setForm] = useState({
@@ -104,7 +104,7 @@ export function ProfileForm({ me, countries, events, short = false, onSent }: {
     try {
       const result = await saveProfile(form)
       if (result.error !== undefined) setError(result.error)
-      else if (onSent) return onSent() // the button stays off until the next screen is there
+      else if (onSent) return onSent(result.data.in) // the button stays off until the next screen is there
       else {
         setSaved(true)
         router.refresh()

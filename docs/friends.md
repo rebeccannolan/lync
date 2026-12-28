@@ -100,7 +100,11 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 - Up to three groups are suggested: her types first, then "New here" in her first months, then shared hobbies.
 - The team can remove a message, pause someone in all groups for 7 days, or take her out of one group. A pause or
   removal can't be undone by leaving and rejoining.
-- A person says yes to every first or new photo, on `/admin/friends/check` (Yes, Not sure, No). An approval counts only for
+- Early access (`FRIENDS_ACCESS=invite`): a girl on the list is approved the moment she sends her profile (`auto.ts`; owner, December
+  2026). Profiles already waiting come in when she opens the app, or with the daily job. Not when the team sent her back or wasn't
+  sure of her photo, or when there is an open report or a ban. The team page marks her "Approved automatically". With `open`,
+  a person checks every profile, also of girls on the old list.
+- Otherwise a person says yes to every first photo, and always to a new one, on `/admin/friends/check` (Yes, Not sure, No). An approval counts only for
   the version that was looked at.
 - The assistant reads waiting profiles (no email, no photo) and open reports, approves clear words, leaves a note, or pauses a
   reported girl. It can't refuse, remove, close or read chats. Its key is not the team login; daily limits and a switch on the

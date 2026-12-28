@@ -1,5 +1,6 @@
 import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
+import { CookieConsent } from '@/components/layout/cookie-consent'
 import { EventPopup } from '@/components/layout/event-popup'
 import { SITE_URL } from '@/lib/constants'
 
@@ -27,6 +28,7 @@ export default function SiteLayout({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <CookieConsent />
       <Navbar />
       <main>{children}</main>
       <Footer />

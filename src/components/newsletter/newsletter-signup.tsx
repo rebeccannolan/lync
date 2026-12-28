@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import { WHATSAPP_URL } from '@/lib/constants'
+import { track } from '@/lib/track'
 
 const INPUT_CLASS =
   'w-full rounded-xl border border-border bg-white px-3 py-2.5 text-dark shadow-sm outline-none transition-all placeholder:text-muted/60 focus:border-lync focus:ring-2 focus:ring-lync/10 sm:py-3'
@@ -35,6 +36,7 @@ export function NewsletterSignup() {
         throw new Error(body.error ?? 'Something went wrong. Please try again.')
       }
 
+      track('Lead', { content_name: 'newsletter' })
       setStatus('done')
     } catch (err) {
       setError(

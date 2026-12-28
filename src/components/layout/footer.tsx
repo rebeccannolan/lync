@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { CtaMotionA } from '@/components/ui/cta-hover'
 import { MessageCircle } from 'lucide-react'
 import { WHATSAPP_URL } from '@/lib/constants'
+import { pixelEnabled, setSettingsOpen } from '@/lib/track'
 
 function WhatsAppFab() {
   const [lifted, setLifted] = useState(false)
@@ -27,7 +28,7 @@ function WhatsAppFab() {
       target="_blank"
       rel="noopener noreferrer"
       className="fixed right-6 z-40 rounded-full bg-[#25D366] p-3.5 text-white shadow-lg transition-all duration-300 hover:shadow-xl"
-      style={{ bottom: lifted ? 76 : 24 }}
+      style={{ bottom: `calc(${lifted ? 76 : 24}px + var(--cookie-h, 0px))` }}
       aria-label="WhatsApp"
     >
       <MessageCircle size={22} />
@@ -40,7 +41,7 @@ export function Footer() {
     <>
       <WhatsAppFab />
 
-      <footer className="bg-lync text-white">
+      <footer className="bg-lync pb-[var(--cookie-h,0px)] text-white">
         <div className="mx-auto max-w-6xl px-5 py-10 md:py-12">
           <div className="flex flex-col items-center gap-8 md:flex-row md:items-start md:justify-between">
             {/* Logo + tagline */}
@@ -113,6 +114,11 @@ export function Footer() {
             <div className="flex items-center gap-5">
               <a href="#" className="transition-colors hover:text-white/55">Privacy</a>
               <a href="#" className="transition-colors hover:text-white/55">Cookies</a>
+              {pixelEnabled && (
+                <button id="cookie-settings" type="button" onClick={() => setSettingsOpen(true)} className="cursor-pointer text-white/80 transition-colors hover:text-white">
+                  Cookie settings
+                </button>
+              )}
               <span className="mx-1 hidden h-3 w-px bg-white/15 md:block" />
               <div className="flex items-center gap-3">
                 <a href="https://www.instagram.com/lyncevents/" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white/55" aria-label="Instagram">

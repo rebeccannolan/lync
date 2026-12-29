@@ -180,7 +180,7 @@ export function ProfileForm({ me, countries, events, short = false, onSent }: {
         </div>}
       </section>
 
-      <section className={`${card} space-y-4`}>
+      <section id="likes" className={`${card} scroll-mt-4 space-y-4`}>
         <h2 className={heading}>What you like</h2>
         <ChipGroups name="What you like" groups={HOBBY_GROUPS} search="Search, like surfing" value={form.hobbies} max={MAX.hobbies} onChange={(hobbies) => set({ hobbies })} />
       </section>

@@ -4,12 +4,14 @@ import { redirect } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { AutoRefresh } from '@/components/app/friends/auto-refresh'
 import { ChatRoom } from '@/components/app/friends/chat-room'
+import { LyncBadge } from '@/components/app/friends/lync-badge'
 import { SafetyMenu } from '@/components/app/friends/safety-menu'
 import { FriendPhoto } from '@/components/app/friends/ui'
 import { sendMessage } from '@/lib/friends/actions'
 import { chatTime } from '@/lib/friends/dates'
 import { firstMessages, readChat } from '@/lib/friends/members'
 import { requireApproved } from '@/lib/friends/session'
+import { chatNote } from '@/lib/friends/started'
 
 export const metadata: Metadata = { title: 'Chat' }
 /** Sending a message goes on for some seconds after the answer: see announceMessage. */
@@ -30,13 +32,14 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
           </Link>
           <FriendPhoto id={chat.photo_id} className="size-11" />
           <h1 className="flex-1 truncate font-display text-2xl font-semibold uppercase">{chat.name}</h1>
+          {chat.lync && <LyncBadge />}
           <SafetyMenu id={chat.other} name={chat.name} onBlue />
         </div>
       </header>
       <AutoRefresh seconds={6} />
       <ChatRoom
         name={chat.name}
-        note="You both said hi! Meet the first time in a public place, and never send money."
+        note={chatNote(chat.started, chat.name)}
         send={sendMessage.bind(null, chat.id)}
         ideas={ideas}
         messages={chat.messages.map((m) => ({ ...m, at: chatTime(m.at) }))}

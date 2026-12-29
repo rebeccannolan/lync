@@ -15,15 +15,17 @@ const rules = (groups: boolean) => [
   ['Not a dating app', 'This is a place to make friends.'],
   ['Keep private things private', 'Don’t share anyone’s photo, messages or details outside the chat.'],
   ...(groups ? [['In groups, everyone can read you', 'Every member of the group, and the Lync team. No links, phone numbers, emails or usernames there. We can remove a message, pause someone for a few days, or take her out of a group.']] : []),
+  ['The Lync team in the app', 'One profile belongs to the Lync team and always has a “Lync team” badge. She can start a chat with you without a hi first, and the chat says so. Answer if you like, or block or report her like anyone.'],
   ['Meet safely', 'Meet the first time in a public place and tell someone where you’ll be. Never send money.'],
   ['Tell us', 'Report anything that feels wrong. We read every report and remove people who break the rules. In danger? Call 112 first.'],
 ]
 
 // DRAFT: needs a check by a privacy professional before going live (docs/friends.md).
 const privacy = (groups: boolean) => [
-  ['What we keep', `Your email, the profile you fill in, your “Get to know me” answers, your photo, your matches, who you said hi or “not now” to, your chats${groups ? ', groups and group messages' : ''}, blocks and reports.`],
-  ['Who sees it', 'Your profile: only signed-in, approved members. Your email: only the Lync team. Your private chats: only you and the other person. If one of you reports the chat, the team gets a copy of its latest messages. When someone reports you, they also get a copy of your profile text and answers.'],
+  ['What we keep', `Your email, the profile you fill in, your “Get to know me” answers, your photo, your matches, who you said hi or “not now” to, your chats${groups ? ', groups and group messages' : ''}, blocks and reports. Every interest is optional, also one like faith: only pick what you’re happy for other members to see.`],
+  ['Who sees it', 'Your profile: only signed-in, approved members. Your email: only the Lync team. Your private chats: only you and the other person. If one of you reports the chat, the team gets a copy of its latest messages. That is the same for the Lync team profile: she only sees chats she is in. When someone reports you, they also get a copy of your profile text and answers.'],
   ['How we pick your matches', 'We compare what you and other members picked: hobbies, things you love learning about, what kind of friend you want, dates in Madrid, what you do here, neighbourhood and, a little, home country. A simple sum on our side puts the closest first. Your answers in your own words don’t count, and no AI reads them for this. No other company, and never your photo, your age or how you look. We only suggest: you both decide. We tell each of you what you share, and it is always something already in your profiles.'],
+  ['How many we are', 'We show how many girls are members and which countries they come from. Never who, and never how many from one country. Hidden profiles don’t count.'],
   ['If you’d rather not be matched', 'Hide your profile in Me. You won’t be suggested to anyone, and you won’t get suggestions.'],
   ...(groups ? [['Group chats', 'Everyone in the group can read what you write from the moment they join, and see your profile. The Lync team can read group chats at any time.']] : []),
   ['First message ideas', 'When you both say hi, we suggest a first message that repeats one or two of her answers. You choose, change and send it yourself.'],

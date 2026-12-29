@@ -37,10 +37,12 @@ export function ChipGroups({ name, groups, value, max, search, onChange }: {
   /** Example text for the search box. */ search?: string; onChange: (v: string[]) => void
 }) {
   const id = useId()
-  const [open, setOpen] = useState<string[]>([Object.keys(groups)[0]])
+  const [open, setOpen] = useState<string[]>([])
   const [words, setWords] = useState('')
   const looking = plain(words.trim())
-  const found = Object.values(groups).flat().filter((o) => plain(o).includes(looking))
+  // "music" finds everything under that heading too. What fits by its own name comes first.
+  const byName = Object.values(groups).flat().filter((o) => plain(o).includes(looking))
+  const found = [...new Set([...byName, ...Object.entries(groups).flatMap(([title, options]) => (looking.length > 2 && plain(title).includes(looking) ? options : []))])]
   const full = value.length >= max
   return (
     <div className="space-y-3">
@@ -69,7 +71,10 @@ export function ChipGroups({ name, groups, value, max, search, onChange }: {
                       <span className="block font-semibold">{title}</span>
                       {!on && <span className={cn('block truncate text-sm', mine.length ? 'font-semibold text-lync-dark' : 'text-dark/75')}>{(mine.length ? mine : options.slice(0, 3)).join(', ')}</span>}
                     </span>
-                    <ChevronDown size={20} aria-hidden className={cn('shrink-0 text-lync transition-transform', on && 'rotate-180')} />
+                    <span className="flex shrink-0 items-center gap-2">
+                      {mine.length > 0 && <span className="min-w-6 rounded-full bg-lync-dark px-2 text-center text-sm leading-6 font-bold text-white">{mine.length}<span className="sr-only"> picked</span></span>}
+                      <ChevronDown size={20} aria-hidden className={cn('shrink-0 text-lync transition-transform', on && 'rotate-180')} />
+                    </span>
                   </button>
                 </h3>
                 <div id={`${id}-${i}`} hidden={!on} className="pb-4"><Chips name={title} options={options} value={value} max={max} onChange={onChange} /></div>

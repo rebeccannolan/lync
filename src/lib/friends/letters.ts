@@ -120,6 +120,13 @@ export const matchLetter = (to: To, from: string, chat: string) =>
     subject: `You and ${from} both said hi 🎉`, title: 'You both said hi!', lines: [`Hi ${to.name}, your chat with ${from} is open. Who writes first?`],
     button: open('Open our chat', `/chats/${chat}`), why: MEMBER, off: { kind: 'match', token: to.token },
   })
+/** The owner started this chat, so it never says that both said hi. */
+export const lyncChatLetter = (to: To, from: string, chat: string) =>
+  letter({
+    subject: `${from} from Lync wrote to you`, title: `${from} from Lync wrote to you`,
+    lines: [`Hi ${to.name}, ${from} from the Lync team started a chat with you in the app. You can answer straight away.`],
+    button: open('Open our chat', `/chats/${chat}`), why: MEMBER, off: { kind: 'match', token: to.token },
+  })
 export const freshLetter = (to: To, count: number) =>
   letter({
     subject: count === 1 ? 'A new match is here' : 'Your new matches are here', title: count === 1 ? 'A new match is here' : 'Your new matches are here',

@@ -29,7 +29,9 @@ import * as admin from '../src/lib/friends/admin'
 import { reasonsToLook } from '../src/lib/friends/checks'
 import * as g from '../src/lib/friends/groups'
 import { GOOD_FIT, match, POINTS, type Matchable } from '../src/lib/friends/match'
-import { matches } from '../src/lib/friends/matches'
+import { matches, OWNER_PAGE } from '../src/lib/friends/matches'
+import { countMembers, publicFacts } from '../src/lib/friends/member-facts'
+import { chatNote } from '../src/lib/friends/started'
 import { FRIEND_GROUPS, GROUPS, HOBBIES, HOBBY_GROUPS, hobbyWord, LOOKING_FOR, TYPES } from '../src/lib/friends/options'
 import { ANSWERS, LEARNING, QUESTION_SECTIONS, QUESTIONS, starters } from '../src/lib/friends/questions'
 import * as auth from '../src/lib/friends/auth'
@@ -292,7 +294,7 @@ test('cards never carry an email or anything else beyond the profile', async () 
   await member('Eva')
   const [card] = await m.browse(ana)
   assert.deepEqual(Object.keys(card).sort(), [
-    'about', 'answers', 'country', 'events', 'first_name', 'here_from', 'here_until', 'hobbies', 'id', 'learning', 'looking_for', 'neighbourhood',
+    'about', 'answers', 'chat', 'country', 'events', 'first_name', 'here_from', 'here_until', 'hobbies', 'id', 'learning', 'looking_for', 'lync', 'neighbourhood',
     'photo_id', 'said_hi', 'types',
   ])
   assert.ok(!JSON.stringify(card).includes('@'))
@@ -970,7 +972,7 @@ test('choices: nothing twice, and every word that was ever saved is still there'
   const wants = ['Coffee', 'Gym buddy', 'Flatmate', 'Travel buddy', 'Nights out', 'Exploring Madrid', 'Language exchange', 'Study or work buddy']
   for (const h of before) assert.ok((HOBBIES as string[]).includes(h), h)
   for (const w of wants) assert.ok((LOOKING_FOR as string[]).includes(w), w)
-  assert.deepEqual([Object.keys(HOBBY_GROUPS).length, Object.keys(FRIEND_GROUPS).length], [8, 6])
+  assert.deepEqual([Object.keys(HOBBY_GROUPS).length, Object.keys(FRIEND_GROUPS).length], [18, 6])
   // Up to 12 and 8; more than that is cut on the server.
   const ana = await member('Ana')
   await m.saveProfile(ana, { ...profile, hobbies: [...HOBBIES], looking_for: [...LOOKING_FOR] }, [])
@@ -2452,7 +2454,7 @@ test('no reminder: answered, "not now", hidden, paused, blocked, removed, old ru
   await withEnv({ FRIENDS_ACCESS: 'invite' }, () => none('not invited'))
   await notify.setMail(eva, 'hi', false); await none('no emails about hellos'); await notify.setMail(eva, 'hi', true)
   await m.answer(eva, ana, 'later'); await none('not now'); await q('delete from friend_hellos where from_id = $1', [eva])
-  await m.answer(eva, ana, 'hi'); await none('she said hi back'); await q('delete from friend_hellos where from_id = $1', [eva])
+  await m.answer(eva, ana, 'hi'); await none('she said hi back'); await q('delete from friend_chats'); await q('delete from friend_hellos where from_id = $1', [eva])
   assert.equal((await reminders()).length, 0)
   assert.equal(await notify.remindHellos(), 1, 'nothing before used up her reminder')
 })
@@ -2491,4 +2493,239 @@ pushTest('a reminder on her phone replaces the email, also when emails are used 
   assert.equal(await notify.remindHellos(), 0)
   assert.deepEqual(eves.read().map(({ title, url }) => [title, url]), [[AGAIN, '/app']])
   assert.deepEqual(await reminders(), [])
+})
+
+// ── Interests ───────────────────────────────────────────────
+
+/** The list as it was before it grew on 28 December 2026. Saved profiles hold these exact words. */
+const HOBBIES_BEFORE = [
+  'Surfing', 'Hiking', 'Skiing + snowboarding', 'Climbing', 'Camping', 'Beach days', 'Paddleboarding', 'Sailing', 'Diving',
+  'Horse riding', 'Picnics', 'Cycling', 'Gym', 'Pilates', 'Yoga', 'Running', 'Padel', 'Tennis',
+  'Football', 'Volleyball', 'Basketball', 'Swimming', 'Boxing', 'Barre', 'Martial arts', 'Watching sports', 'Weekend trips',
+  'Day trips', 'Backpacking', 'Solo travel', 'Road trips', 'City breaks', 'Group trips', 'Live music', 'Concerts', 'Festivals',
+  'Playing an instrument', 'Singing', 'DJ sets', 'Dancing', 'Flamenco', 'Salsa + bachata', 'Karaoke', 'Rooftops', 'Coffee',
+  'Brunch', 'Cooking', 'Baking', 'Wine', 'Tapas', 'Trying new restaurants', 'Matcha', 'Crafts', 'Photography',
+  'Painting', 'Pottery', 'Writing', 'Content creation', 'Museums', 'Theatre', 'Films', 'Series', 'Books',
+  'Fashion', 'Shopping', 'Thrifting', 'Interior design', 'Entrepreneurship', 'Marketing', 'Tech', 'Investing', 'Networking',
+  'Languages', 'Podcasts', 'Volunteering', 'Board games', 'Gaming', 'Dogs', 'Cats', 'Beauty + skincare', 'Wellness',
+  'Meditation', 'Journaling', 'Astrology', 'Gardening',
+]
+
+test('interests: every old one is still there and can still be saved, and no two are the same', async () => {
+  for (const h of HOBBIES_BEFORE) assert.ok((HOBBIES as string[]).includes(h), h)
+  assert.ok(HOBBIES.length >= 2 * HOBBIES_BEFORE.length)
+  const plain = (h: string) => h.toLowerCase().replace(/[^a-z&]/g, '')
+  assert.equal(new Set(HOBBIES.map(plain)).size, HOBBIES.length)
+  const ana = await member('Ana')
+  for (let i = 0; i < HOBBIES_BEFORE.length; i += 12) {
+    const some = HOBBIES_BEFORE.slice(i, i + 12)
+    await m.saveProfile(ana, { ...profile, hobbies: some }, [])
+    assert.deepEqual((await m.getMe(ana))!.hobbies, some)
+  }
+  assert.deepEqual(['Learning Spanish', 'El Rastro', 'R&B', 'Reality TV'].map(hobbyWord), ['learning Spanish', 'El Rastro', 'R&B', 'reality TV'])
+})
+
+test('matching: a rare shared interest counts a little more and is said first, but ticking everything wins nothing', () => {
+  const rare = new Set(['Chess', 'Tarot', 'Jazz', 'Cheese'])
+  const score = (mine: string[], hers: string[]) => match(girl({ hobbies: mine }), other({ hobbies: hers }), NOW, rare)!
+  assert.equal(score(['Chess'], ['Chess']).score - score(['Coffee'], ['Coffee']).score, POINTS.rareHobby)
+  assert.match(score(['Coffee', 'Brunch', 'Chess'], ['Coffee', 'Brunch', 'Chess']).reasons[0], /you both love chess and coffee/)
+  const four = ['Chess', 'Tarot', 'Jazz', 'Cheese']
+  assert.equal(score(four, four).score, score(four.slice(0, 3), four.slice(0, 3)).score, 'three at most, and the extra point once')
+  assert.ok(score(['Coffee', 'Brunch'], ['Coffee', 'Brunch']).score > score(['Chess'], ['Chess']).score, 'two things in common beat one rare one')
+})
+
+test('the note about new interests: only for girls from before, until she closes it', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  await q(`update friend_members set approved_at = '2026-12-20' where id = $1`, [ana])
+  await q(`update friend_members set approved_at = '2027-01-10' where id = $1`, [eva])
+  assert.deepEqual([await notify.moreHobbies(ana), await notify.moreHobbies(eva)], [true, false])
+  await notify.sawHobbies(ana)
+  await notify.sawHobbies(ana)
+  assert.equal(await notify.moreHobbies(ana), false)
+  await tidyUp()
+  assert.equal(await notify.moreHobbies(ana), false, 'also after the daily clean-up')
+  assert.deepEqual((await mails()).filter((x) => /interest/i.test(x.subject)), [])
+})
+
+// ── Who's here ──────────────────────────────────────────────
+
+test('members: only approved girls on show count, never the team, our own or test addresses', async () => {
+  const from = async (name: string, country: string, email = `${name.toLowerCase()}@inbox.test`) => {
+    const id = await member(name, { country })
+    await q('update friend_members set email = $2 where id = $1', [id, email])
+    return id
+  }
+  await from('Ana', 'ES')
+  await from('Eva', 'FR')
+  await from('Zoe', 'FR')
+  const [paused, hidden] = [await from('Mia', 'IT'), await from('Lea', 'DE')]
+  await admin.adminPause(paused, true)
+  await m.setHidden(hidden, true)
+  await joined('Ida', { country: 'PT' }) // still waits for the team
+  await from('Rebecca', 'IE', HER)
+  await from('Helper', 'GB', 'helper+test@example.com')
+  await from('Office', 'NL', 'office@lyncevents.com')
+  await from('Fake', 'US', 'fake@example.com')
+  const facts = await countMembers(false)
+  assert.deepEqual(facts, { members: 3, countries: [{ code: 'FR', name: 'France' }, { code: 'ES', name: 'Spain' }] })
+  assert.doesNotMatch(JSON.stringify(facts), /@|Ana|Eva|Zoe/)
+  await m.setHidden(hidden, false)
+  assert.equal((await countMembers(false)).members, 4)
+  await m.deleteAccount(hidden)
+  assert.equal((await countMembers(false)).members, 3)
+})
+
+test('the public page: the number from 25 members, countries from 5, otherwise nothing', () => {
+  const some = (n: number) => ['ES', 'FR', 'IT', 'DE', 'PT', 'IE'].slice(0, n).map((code) => ({ code, name: code }))
+  assert.equal(publicFacts({ members: 24, countries: some(4) }), null)
+  assert.deepEqual(publicFacts({ members: 24, countries: some(5) }), { members: null, countries: some(5) })
+  assert.deepEqual(publicFacts({ members: 25, countries: some(4) }), { members: 25, countries: [] })
+  assert.deepEqual(publicFacts({ members: 25, countries: some(5) }), { members: 25, countries: some(5) })
+})
+
+// ── The owner ───────────────────────────────────────────────
+
+/** The owner's own profile: the first email in FRIENDS_TEAM_EMAILS. */
+async function owner() {
+  const id = await member('Rebecca')
+  await q('update friend_members set email = $2 where id = $1', [id, HER])
+  return id
+}
+
+test('owner: she opens a chat with any girl straight away, and both can write', async () => {
+  const [her, ana] = [await owner(), await member('Ana')]
+  const { chat, both } = await m.startChat(her, ana)
+  assert.equal(both, false)
+  assert.deepEqual(await m.startChat(her, ana), { chat, both: false }, 'twice is the same chat')
+  await m.sendMessage(ana, chat, 'hi Rebecca')
+  await m.sendMessage(her, chat, 'hi Ana')
+  assert.deepEqual((await m.readChat(ana, chat))!.messages.map((x) => x.body), ['hi Rebecca', 'hi Ana'])
+  const [row] = await m.myChats(ana)
+  assert.deepEqual([row.lync, row.started], [true, 'her'])
+  assert.deepEqual([(await m.myChats(her))[0].lync, (await m.myChats(her))[0].started], [false, 'me'])
+  assert.match(chatNote(row.started, row.name), /^Rebecca from Lync started this chat/)
+  assert.doesNotMatch(chatNote(row.started, row.name), /both said hi/)
+  assert.deepEqual((await matches(ana)).hellos, [], 'no hi to answer')
+  assert.doesNotMatch(JSON.stringify([row, await m.readChat(ana, chat), await m.getProfile(ana, her)]), /example\.com/)
+})
+
+test('owner: everyone else is refused, whatever she sends, also others on the team and with the badge word', async () => {
+  const [ana, eva, helper] = [await member('Ana'), await member('Eva'), await member('Helper')]
+  await q(`update friend_members set email = 'helper@example.com' where id = $1`, [helper])
+  for (const one of [ana, helper]) {
+    await m.saveProfile(one, { ...profile, lync: true, owner: true, email: HER, plan: 'plus' }, [])
+    await assert.rejects(m.startChat(one, eva), /Only the Lync team/)
+    assert.equal((await m.getMe(one))!.lync, false)
+  }
+  assert.equal((await q('select 1 from friend_chats')).length, 0)
+  // The setting decides, at every call.
+  const her = await owner()
+  assert.equal((await m.getMe(her))!.lync, true)
+  await withEnv({ FRIENDS_TEAM_EMAILS: 'someone@example.com' }, async () => {
+    assert.equal((await m.getMe(her))!.lync, false)
+    await assert.rejects(m.startChat(her, eva), /Only the Lync team/)
+  })
+  await withEnv({ FRIENDS_TEAM_EMAILS: '' }, async () => {
+    await assert.rejects(m.startChat(her, eva), /Only the Lync team/)
+  })
+  await admin.adminPause(her, true)
+  await assert.rejects(m.startChat(her, eva), /approved members only/)
+})
+
+test('owner: blocks and reports work both ways, and nobody out of sight can be written to', async () => {
+  const [her, ana, eva] = [await owner(), await member('Ana'), await member('Eva')]
+  const { chat } = await m.startChat(her, ana)
+  await m.block(ana, her)
+  await assert.rejects(m.sendMessage(her, chat, 'hello?'), notAvailable)
+  await assert.rejects(m.startChat(her, ana), notAvailable)
+  assert.equal(await m.readChat(her, chat), null)
+  assert.deepEqual(await names(her), ['Eva'])
+  assert.deepEqual((await matches(her)).picks.map((p) => p.card.first_name), ['Eva'])
+  const second = await m.startChat(her, eva)
+  await m.sendMessage(her, second.chat, 'hi Eva')
+  await m.report(eva, her, 'Something else', '')
+  assert.equal((await admin.openReports())[0].reported_name, 'Rebecca')
+  await assert.rejects(m.sendMessage(her, second.chat, 'why?'), notAvailable)
+
+  const [paused, hidden, waiting, gone] = [await member('Mia'), await member('Lea'), await joined('Ida'), await member('Uma')]
+  await admin.adminPause(paused, true)
+  await m.setHidden(hidden, true)
+  await admin.adminRemove(gone)
+  for (const id of [paused, hidden, waiting, gone, NOBODY, 'x', her]) await assert.rejects(m.startChat(her, id), notAvailable)
+  assert.deepEqual([await names(her), (await matches(her)).picks.length], [[], 0])
+})
+
+test('owner: she can’t read a chat between two girls', async () => {
+  const [her, ana, eva] = [await owner(), await member('Ana'), await member('Eva')]
+  const chat = await chatting(ana, eva)
+  await m.sendMessage(ana, chat, 'just for Eva')
+  assert.equal(await m.readChat(her, chat), null)
+  await assert.rejects(m.sendMessage(her, chat, 'let me in'), notAvailable)
+  assert.deepEqual([await m.myChats(her), await m.firstMessages(her, chat)], [[], []])
+})
+
+test('owner: every girl in Browse and Matches without limits, more on the next page, and nothing is counted', async () => {
+  const her = await owner()
+  const ids: string[] = []
+  for (let i = 0; i < OWNER_PAGE + 2; i++) ids.push((await q<{ id: string }>(
+    `insert into friend_members (email, status, first_name, country, here_from, here_until, types, hobbies, looking_for, photo_id, consented_at, consent_version, approved_at)
+     values ($1, 'approved', 'Girl', 'FR', '2020-01-01', $2, '{Local}', '{Wine}', '{Coffee}', gen_random_uuid(), now(), $3, now()) returning id`,
+    [`girl${i}@example.com`, i === 0 ? '2020-02-01' : null, m.consentVersion()]))[0].id)
+  const first = await matches(her)
+  assert.deepEqual([first.picks.length, first.more, first.left, first.best], [OWNER_PAGE, true, null, null])
+  assert.deepEqual([(await matches(her, 2)).picks.length, (await matches(her, 2)).more], [OWNER_PAGE + 2, false], 'also a girl who already left Madrid')
+  assert.deepEqual([(await m.browse(her)).length, (await m.browse(her, {}, 2)).length], [m.PAGE_SIZE, OWNER_PAGE + 2])
+  for (const id of ids.slice(0, 5)) await m.startChat(her, id)
+  assert.equal((await m.browse(her, {}, 2)).length, OWNER_PAGE + 2, 'they stay after a chat opened')
+  assert.equal((await q('select 1 from friend_picks')).length, 0)
+  const ana = await member('Ana')
+  assert.equal((await m.browse(ana, {}, 5)).length, m.PAGE_SIZE, 'more pages are only for the owner')
+})
+
+test('owner: she never takes a girl’s match or one of her new girls, also one from before', async () => {
+  const [her, ana] = [await owner(), await member('Ana')]
+  assert.deepEqual(await picked(ana), [], 'nobody’s match')
+  await q('insert into friend_picks (member_id, other_id) values ($1, $2)', [ana, her])
+  await crowd('Eva', 'Zoe', 'Mia', 'Lea')
+  const now = await matches(ana)
+  assert.deepEqual([now.picks.length, now.left], [2, 1])
+  assert.ok(!now.picks.some((p) => p.card.id === her))
+  // Browse still shows her, with the badge, and a hi to her is free.
+  assert.deepEqual((await m.browse(ana)).filter((c) => c.lync).map((c) => c.first_name), ['Rebecca'])
+  await m.answer(ana, her, 'hi')
+  assert.equal((await matches(ana)).left, 1)
+  assert.deepEqual((await matches(her)).hellos.map((h) => h.name), ['Ana'])
+  const back = await m.startChat(her, ana)
+  assert.equal(back.both, true)
+  assert.equal((await m.myChats(ana))[0].started, 'both', 'now they really both said hi')
+})
+
+test('owner: opening sends nothing, her first message brings one honest email, and no reminder about a hi', async () => {
+  const [her, ana, eva] = [await owner(), await member('Ana'), await member('Eva')]
+  await m.answer(her, ana, 'hi') // a hello from before, still open
+  const { chat } = await m.startChat(her, ana)
+  await notify.announceHi(her, ana, chat)
+  await notify.announceLyncChat(her, chat)
+  assert.deepEqual(await mailsTo('ana@example.com'), [])
+  for (const text of ['one', 'two']) {
+    await m.sendMessage(her, chat, text)
+    if (!(await notify.announceMessage(her, chat, 0))) await notify.announceLyncChat(her, chat)
+  }
+  assert.deepEqual(await mailsTo('ana@example.com'), ['Rebecca from Lync wrote to you'])
+  assert.doesNotMatch((await mails()).at(-1)!.body, /both said hi|\bone\b|@/)
+  await q(`update friend_hellos set created_at = now() - interval '3 days'`)
+  assert.equal(await notify.remindHellos(), 0)
+  // Emails about chats switched off: none.
+  await notify.setMail(eva, 'match', false)
+  const second = await m.startChat(her, eva)
+  await m.sendMessage(her, second.chat, 'hi')
+  await notify.announceLyncChat(her, second.chat)
+  assert.deepEqual(await mailsTo('eva@example.com'), [])
+  // A normal chat between two girls never brings this email.
+  const zoe = await member('Zoe')
+  const normal = await chatting(ana, zoe)
+  await m.sendMessage(ana, normal, 'hi')
+  await notify.announceLyncChat(ana, normal)
+  assert.deepEqual(await mailsTo('zoe@example.com'), [])
 })

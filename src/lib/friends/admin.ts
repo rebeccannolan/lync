@@ -11,7 +11,7 @@ import { firstMatchEmails, freshPushes, welcomeEmail } from './notify'
 import { pushReady } from './push'
 import type { Plan } from './plans'
 import { type Answer, LEARN } from './questions'
-import { teamEmails } from './team'
+import { ownerEmail, teamEmails } from './team'
 import { clean, FriendlyError } from './text'
 
 /* Used only by the team API (after the personal login) and, for the queue, by
@@ -102,7 +102,7 @@ const setup = (push: boolean) => [
 export async function overview() {
   const test = friendsMode() === 'test'
   const groups = groupsOn()
-  const [waiting, reports, members, emails, invites, log, helper, daily, messages, restricted, open, phones, [queue]] = await Promise.all([
+  const [waiting, reports, members, emails, invites, log, helper, daily, messages, restricted, open, phones, [queue], [mine]] = await Promise.all([
     waitingList({ photos: true }),
     openReports(),
     q(`select ${PROFILE}, exists (select 1 from friend_sent s where s.key = 'once:auto:' || m.id) as auto from friend_members m where m.status = 'approved' order by m.paused_at nulls last, m.approved_at desc limit 500`),
@@ -121,10 +121,11 @@ export async function overview() {
     pushReady(),
     // The list above only holds the first ones.
     q<{ all: number; photos: number }>(`select count(*)::int as all, count(*) filter (where m.new_photo_id is not null and not m.photo_unsure)::int as photos from friend_members m where ${WAITING}`),
+    q<{ status: string }>('select status from friend_members where email = $1', [ownerEmail()]),
   ])
   return {
     waiting, queue, reports, members, emails, invites, log, daily: daily[0] ?? null, assistant: { ready: assistantReady(), on: helper }, setup: setup(phones !== null),
-    test, access: access(), team: teamEmails(), groups, messages, restricted, open,
+    test, access: access(), team: teamEmails(), owner: { email: ownerEmail(), profile: mine?.status ?? null }, groups, messages, restricted, open,
   }
 }
 

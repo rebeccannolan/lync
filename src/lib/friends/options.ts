@@ -2,17 +2,28 @@
 
 /**
  * "What you like", by heading. Add, move or reorder freely, but never rename or
- * remove one: saved profiles hold these exact words. No politics, religion or health.
+ * remove one: saved profiles hold these exact words. No politics or health, and one
+ * neutral line for faith (owner, December 2026): never a religion by name.
  */
 export const HOBBY_GROUPS = {
-  Outdoors: ['Surfing', 'Hiking', 'Skiing + snowboarding', 'Climbing', 'Camping', 'Beach days', 'Paddleboarding', 'Sailing', 'Diving', 'Horse riding', 'Picnics', 'Cycling'],
-  'Sports + fitness': ['Gym', 'Pilates', 'Yoga', 'Running', 'Padel', 'Tennis', 'Football', 'Volleyball', 'Basketball', 'Swimming', 'Boxing', 'Barre', 'Martial arts', 'Watching sports'],
-  Travel: ['Weekend trips', 'Day trips', 'Backpacking', 'Solo travel', 'Road trips', 'City breaks', 'Group trips'],
-  'Music + going out': ['Live music', 'Concerts', 'Festivals', 'Playing an instrument', 'Singing', 'DJ sets', 'Dancing', 'Flamenco', 'Salsa + bachata', 'Karaoke', 'Rooftops'],
-  'Food + drink': ['Coffee', 'Brunch', 'Cooking', 'Baking', 'Wine', 'Tapas', 'Trying new restaurants', 'Matcha'],
-  'Creative + culture': ['Crafts', 'Photography', 'Painting', 'Pottery', 'Writing', 'Content creation', 'Museums', 'Theatre', 'Films', 'Series', 'Books', 'Fashion', 'Shopping', 'Thrifting', 'Interior design'],
-  'Career + ideas': ['Entrepreneurship', 'Marketing', 'Tech', 'Investing', 'Networking', 'Languages', 'Podcasts', 'Volunteering'],
-  'Easy days': ['Board games', 'Gaming', 'Dogs', 'Cats', 'Beauty + skincare', 'Wellness', 'Meditation', 'Journaling', 'Astrology', 'Gardening'],
+  Outdoors: ['Surfing', 'Hiking', 'Skiing + snowboarding', 'Climbing', 'Camping', 'Beach days', 'Paddleboarding', 'Kayaking', 'Sailing', 'Diving', 'Snorkelling', 'Wild swimming', 'Horse riding', 'Picnics', 'Long walks', 'Cycling', 'Stargazing', 'Sunsets'],
+  'Sports + fitness': ['Gym', 'Pilates', 'Yoga', 'Running', 'Padel', 'Tennis', 'Football', 'Volleyball', 'Basketball', 'Swimming', 'Boxing', 'Barre', 'Martial arts', 'Weightlifting', 'HIIT', 'CrossFit', 'Spinning', 'Ballet', 'Gymnastics', 'Pole fitness', 'Roller skating', 'Ice skating', 'Badminton', 'Golf', 'Rugby', 'Triathlons', 'Formula 1', 'Watching sports'],
+  'Madrid life': ['El Rastro', 'Retiro park', 'Terrazas', 'Tapas', 'Flamenco', 'Rooftops', 'Sunday vermouth', 'Churros', 'Food markets', 'Free museum hours', 'Hidden corners', 'Neighbourhood fiestas', 'Spanish cinema'],
+  Travel: ['Weekend trips', 'Day trips', 'Backpacking', 'Solo travel', 'Road trips', 'City breaks', 'Group trips', 'Train trips', 'Island hopping', 'Small villages', 'Theme parks'],
+  Music: ['Live music', 'Concerts', 'Festivals', 'DJ sets', 'Playing an instrument', 'Singing', 'Pop music', 'Rock music', 'Indie music', 'Reggaeton', 'R&B', 'Hip-hop', 'Afrobeats', 'K-pop', 'Techno', 'House music', 'Jazz', 'Classical music', 'Country music', 'Vinyl records', 'Making playlists'],
+  'Going out': ['Dancing', 'Salsa + bachata', 'Swing dancing', 'Clubbing', 'Day parties', 'Cocktail bars', 'Karaoke', 'Pub quizzes', 'Comedy nights', 'Drag shows', 'Open mic nights', 'Bowling', 'Escape rooms'],
+  'Food + drink': ['Coffee', 'Matcha', 'Tea', 'Brunch', 'Trying new restaurants', 'Cooking', 'Baking', 'Bakeries', 'Wine', 'Craft beer', 'Alcohol-free plans', 'Street food', 'Vegan food', 'Vegetarian food', 'Healthy recipes', 'Spicy food', 'Sushi', 'Pizza', 'Mexican food', 'Cheese', 'Chocolate', 'Ice cream', 'Hosting dinners'],
+  'Arts + crafts': ['Crafts', 'Photography', 'Film cameras', 'Painting', 'Drawing', 'Pottery', 'Crochet + knitting', 'Sewing', 'Embroidery', 'Jewellery making', 'Scrapbooking', 'Candle making', 'Flower arranging', 'DIY projects', 'Writing', 'Poetry', 'Interior design'],
+  Culture: ['Museums', 'Art galleries', 'Street art', 'Architecture', 'History', 'Theatre', 'Musicals', 'Psychology'],
+  'Books, films + series': ['Books', 'Book clubs', 'Romance books', 'Fantasy books', 'Thrillers', 'Manga', 'Audiobooks', 'Films', 'Romcoms', 'Horror films', 'Documentaries', 'Disney films', 'Series', 'Anime', 'K-dramas', 'Period dramas', 'Reality TV', 'True crime', 'Sci-fi'],
+  Games: ['Board games', 'Card games', 'Gaming', 'Chess', 'Puzzles', 'Lego', 'Crosswords', 'Role-playing games', 'Murder mystery games'],
+  'Beauty + fashion': ['Beauty + skincare', 'Make-up', 'Hair styling', 'Nails', 'Perfume', 'Fashion', 'Shopping', 'Thrifting', 'Jewellery', 'Sustainable fashion', 'Tattoos'],
+  'Wellness + easy days': ['Wellness', 'Meditation', 'Journaling', 'Self-care', 'Spa days', 'Saunas + cold plunges', 'Personal growth', 'Slow living', 'Manifesting', 'Astrology', 'Tarot', 'Nights in'],
+  'Animals + plants': ['Dogs', 'Cats', 'Small pets', 'Pet sitting', 'Wildlife', 'Birdwatching', 'Gardening', 'House plants'],
+  'Faith + giving back': ['Volunteering', 'Faith + spirituality', 'Charity events', 'Beach clean-ups', 'Sustainability'],
+  Languages: ['Languages', 'Learning Spanish', 'Learning French', 'Learning Italian', 'Learning German', 'Learning Portuguese', 'Learning Korean', 'Learning Japanese', 'Learning Mandarin', 'Learning Arabic', 'Sign language'],
+  'Study + career': ['Entrepreneurship', 'Marketing', 'Investing', 'Networking', 'Study sessions', 'Working from cafés', 'Public speaking', 'Event planning', 'Teaching', 'Science', 'Medicine', 'Engineering', 'Law', 'Journalism'],
+  'Tech + content': ['Tech', 'Coding', 'AI tools', 'Web design', 'Content creation', 'TikTok', 'YouTube', 'Podcasts', 'Vlogging', 'Video editing', 'Social media'],
 } as const
 export const HOBBIES = Object.values(HOBBY_GROUPS).flat()
 type Hobby = (typeof HOBBIES)[number]
@@ -28,8 +39,13 @@ export const FRIEND_GROUPS = {
 } as const
 export const LOOKING_FOR = Object.values(FRIEND_GROUPS).flat()
 
-/** A hobby inside a sentence: "the gym", "DJ sets", "surfing". */
-export const hobbyWord = (h: string) => (h === 'Gym' ? 'the gym' : h === 'Pilates' || h === 'DJ sets' ? h : h.toLowerCase())
+/** Names and short forms that keep their capital in the middle of a sentence. */
+const KEEP_CAPITAL = new Set<string>([
+  'Pilates', 'DJ sets', 'HIIT', 'CrossFit', 'Formula 1', 'El Rastro', 'Retiro park', 'Spanish cinema', 'R&B', 'K-pop', 'Mexican food', 'DIY projects',
+  'Disney films', 'K-dramas', 'Lego', 'AI tools', 'TikTok', 'YouTube',
+] satisfies Hobby[])
+/** A hobby inside a sentence: "the gym", "DJ sets", "learning Spanish", "surfing". */
+export const hobbyWord = (h: string) => (h === 'Gym' ? 'the gym' : KEEP_CAPITAL.has(h) ? h : h.charAt(0).toLowerCase() + h.slice(1))
 
 /** She picks one or two. */
 export const TYPES = ['Studying abroad', 'Working in Madrid', 'Digital nomad', 'Entrepreneur', 'Local', 'Moving soon'] as const
@@ -76,6 +92,9 @@ export const REPORT_REASONS = [
 ] as const
 
 export const MAX = { name: 20, neighbourhood: 40, about: 300, message: 1000, details: 500, types: 2, hobbies: 12, looking_for: 8, events: 10 }
+
+/** When the list of interests grew. Girls who were in before see a small note about it. */
+export const MORE_HOBBIES_SINCE = '2026-12-29T06:00:00Z'
 
 /** The emails she can switch off. Codes and news about her own account always go out. */
 export const MAIL_KINDS = {

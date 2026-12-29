@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { BlockedList, DeleteAccount, HideSwitch, LeaveButton, MailSwitches, WhatsAppRow } from '@/components/app/friends/account-buttons'
+import { OwnerLink } from '@/components/app/friends/owner-link'
 import { PushSwitch } from '@/components/app/friends/push'
 import { FriendPhoto, Notice } from '@/components/app/friends/ui'
 import { LEGAL_CONTACT_EMAIL } from '@/data/legal'
@@ -36,6 +37,7 @@ export default async function MePage() {
             {chevron}
           </Link>
         )}
+        {me.lync && <OwnerLink />}
         {pushKey && <PushSwitch publicKey={pushKey} />}
         <MailSwitches on={{ hi: me.mail_hi, match: me.mail_match, fresh: me.mail_fresh }} />
         <ul className="divide-y divide-border overflow-hidden rounded-3xl bg-white shadow-sm">

@@ -7,6 +7,7 @@ import type { Plan } from './plans'
 import { isFree, quota } from './quota'
 import { CONSENT_VERSION, HOBBIES, isCountry, LOOKING_FOR, MAX, REPORT_REASONS, TYPES } from './options'
 import { type Answer, ANSWERS, findQuestion, LEARN, LEARNING, starters } from './questions'
+import { ownerEmail, ownerId } from './team'
 import { clean, FriendlyError, hasContactDetails, hasLink } from './text'
 
 /*
@@ -27,6 +28,8 @@ export type Me = {
   mail_match: boolean
   mail_fresh: boolean
   plan: Plan
+  /** She is the owner (team.ts): no limits, and she may start a chat with any girl. */
+  lync: boolean
   consented: boolean
   says_whatsapp: boolean
   team_note: string | null
@@ -65,9 +68,15 @@ export type Card = {
   learning: string[]
   events: string[]
   said_hi: boolean
+  /** Their chat, if there is one. */
+  chat: string | null
+  /** The owner's profile: shown with the "Lync team" badge. */
+  lync: boolean
 }
 
-export type ChatRow = { id: string; name: string; photo_id: string; last: string | null; last_at: Date; unread: number }
+export type ChatRow = { id: string; name: string; photo_id: string; last: string | null; last_at: Date; unread: number; lync: boolean; started: Started }
+/** How the chat opened. "both": both said hi. "me" and "her": the owner started it. "team": the owner did, but she isn't the owner any more. */
+export type Started = 'both' | 'me' | 'her' | 'team'
 export type Message = { id: number; mine: boolean; body: string; at: Date }
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
@@ -94,14 +103,16 @@ export const CHANGED = `(m.first_name is distinct from m.checked->>'first_name'
 
 export async function getMe(me: string): Promise<Me | null> {
   if (!isId(me)) return null
-  const [row] = await q<Me>(
+  const [row] = await q<Omit<Me, 'lync'>>(
     `select id, email, status, hidden, paused_at is not null as paused, mail_hi, mail_match, mail_fresh, plan, coalesce(consented_at is not null and consent_version = $2, false) as consented,
        says_whatsapp, team_note, first_name, country, neighbourhood, to_char(here_from, 'YYYY-MM') as here_from,
        to_char(here_until, 'YYYY-MM') as here_until, types, hobbies, looking_for, about, answers, learning, events, photo_id, new_photo_id
      from friend_members where id = $1`,
     [me, consentVersion()]
   )
-  return row ?? null
+  if (!row) return null
+  const lync = row.email === ownerEmail()
+  return { ...row, lync, plan: lync ? 'plus' : row.plan }
 }
 
 export async function approved(me: string): Promise<Me> {
@@ -284,14 +295,20 @@ export const PAGE_SIZE = 30
 
 export const CARD = `m.id, m.first_name, m.photo_id, m.country, m.neighbourhood, to_char(m.here_from, 'YYYY-MM') as here_from,
   to_char(m.here_until, 'YYYY-MM') as here_until, m.types, m.hobbies, m.looking_for, m.about, m.answers, m.learning, m.events,
-  exists (select 1 from friend_hellos h where h.from_id = m.id and h.to_id = $1 and h.kind = 'hi') as said_hi`
+  exists (select 1 from friend_hellos h where h.from_id = m.id and h.to_id = $1 and h.kind = 'hi') as said_hi,
+  (select c.id from friend_chats c where c.a_id = least($1::uuid, m.id) and c.b_id = greatest($1::uuid, m.id)) as chat`
+/** Puts the badge on the owner's card. */
+export async function badge<T extends { id: string }>(rows: T[]): Promise<(T & { lync: boolean })[]> {
+  const owner = rows.length ? await ownerId() : null
+  return rows.map((row) => ({ ...row, lync: row.id === owner }))
+}
 
 /** One profile, opened from her matches (or a group). The same people as in Browse, plus those
  *  she already said hi to: `sent` says so, with their chat if it is open. */
 export async function getProfile(me: string, other: string): Promise<{ card: Card; sent: { chat: string | null } | null } | null> {
   const my = await approved(me)
   if (my.hidden || !isId(other) || other === me) return null
-  const [card] = await q<Card>(`select ${CARD} from friend_members m where m.id = $2 and ${ON_SHOW} and ${NO_BLOCK}`, [me, other])
+  const [card] = await badge(await q<Omit<Card, 'lync'>>(`select ${CARD} from friend_members m where m.id = $2 and ${ON_SHOW} and ${NO_BLOCK}`, [me, other]))
   if (!card) return null
   const [hello] = await q<{ chat: string | null }>(
     `select c.id as chat from friend_hellos h
@@ -302,15 +319,17 @@ export async function getProfile(me: string, other: string): Promise<{ card: Car
   return { card, sent: hello ?? null }
 }
 
-export async function browse(me: string, filters: Filters = {}): Promise<Card[]> {
+/** The owner sees everyone, also the girls she already chats with. `pages` is for her: the others answer to see more. */
+export async function browse(me: string, filters: Filters = {}, pages = 1): Promise<Card[]> {
   const my = await approved(me)
   if (my.hidden) return [] // hidden works both ways
-  return q<Card>(
+  return badge(await q<Omit<Card, 'lync'>>(
     `select ${CARD}
      from friend_members m
      where m.id <> $1 and ${ON_SHOW} and ${NO_BLOCK}
-       and not exists (select 1 from friend_hellos h where h.from_id = $1 and h.to_id = m.id
-         and (h.kind = 'hi' or h.created_at > now() - make_interval(days => ${LATER_DAYS})))
+       and ($9::boolean or not exists (select 1 from friend_chats c where c.a_id = least($1::uuid, m.id) and c.b_id = greatest($1::uuid, m.id)))
+       and ($9::boolean or not exists (select 1 from friend_hellos h where h.from_id = $1 and h.to_id = m.id
+         and (h.kind = 'hi' or h.created_at > now() - make_interval(days => ${LATER_DAYS}))))
        and ($2::text is null or $2 = any(m.hobbies))
        and ($3::text is null or m.country = $3)
        and ($8::text is null or $8 = any(m.types))
@@ -318,9 +337,10 @@ export async function browse(me: string, filters: Filters = {}): Promise<Card[]>
          and coalesce(m.here_until, 'infinity'::date) >= to_date($5, 'YYYY-MM')))
      order by said_hi desc, cardinality(array(select unnest(m.hobbies) intersect select unnest($7::text[]))) desc,
        m.approved_at desc, m.id
-     limit ${PAGE_SIZE}`,
-    [me, filters.hobby || null, filters.country || null, filters.overlap === true, my.here_from, my.here_until, my.hobbies, filters.type || null]
-  )
+     limit $10`,
+    [me, filters.hobby || null, filters.country || null, filters.overlap === true, my.here_from, my.here_until, my.hobbies, filters.type || null,
+      my.lync, my.lync ? PAGE_SIZE * Math.min(Math.max(pages, 1), 100) : PAGE_SIZE]
+  ))
 }
 
 /** Countries that have someone on show, so the filter never leads nowhere. */
@@ -333,6 +353,16 @@ export async function browseCountries(me: string): Promise<string[]> {
   return rows.map((r) => r.country)
 }
 
+/** What girls on show like, for the same reason. In the order of the list. */
+export async function browseHobbies(me: string): Promise<string[]> {
+  if ((await approved(me)).hidden) return []
+  const rows = await q<{ hobby: string }>(
+    `select distinct unnest(m.hobbies) as hobby from friend_members m where m.id <> $1 and ${ON_SHOW} and ${NO_BLOCK}`,
+    [me]
+  )
+  return HOBBIES.filter((h) => rows.some((r) => r.hobby === h))
+}
+
 const limitReached = (next: Date | null) =>
   new FriendlyError(`You’ve met your new girls for now${next ? `. You can say hi to someone new again ${soon(next)}` : ''}. Girls who said hi to you can always be answered.`)
 
@@ -342,13 +372,18 @@ export async function answer(me: string, other: string, kind: 'hi' | 'later'): P
   if (my.hidden) throw new FriendlyError('Your profile is hidden. Show it again to say hi.')
   const gone = new FriendlyError('This profile isn’t available any more.')
   if (!isId(other) || other === me || (kind !== 'hi' && kind !== 'later')) throw gone
+  // The owner started a chat with her already, so there is nothing to open.
+  if (kind === 'hi') {
+    const open = await startedChat(me, other)
+    if (open) return open
+  }
   // Every way to say hi comes through here: a match, Browse, a profile page.
   const isNew = kind === 'hi' && !(await isFree(me, other))
   if (isNew) {
     const { left, next } = await quota(me, my.plan)
     if (left === 0) throw limitReached(next)
   }
-  if (kind === 'hi') await limit(`hi:${me}`, 20, 24 * 60)
+  if (kind === 'hi') { if (!my.lync) await limit(`hi:${me}`, 20, 24 * 60) }
   else await limit(`later:${me}`, 200, 24 * 60)
   const added = await q(
     `insert into friend_hellos (from_id, to_id, kind)
@@ -380,16 +415,56 @@ export async function answer(me: string, other: string, kind: 'hi' | 'later'): P
   return chat?.id ?? null
 }
 
+/** A chat between the two that the owner started, so without two hellos. Only while they may see each other. */
+async function startedChat(me: string, other: string): Promise<string | null> {
+  const [row] = await q<{ id: string }>(
+    `select c.id from friend_chats c join friend_members m on m.id = $2
+     where c.a_id = least($1::uuid, $2::uuid) and c.b_id = greatest($1::uuid, $2::uuid) and not ${BOTH_HI} and ${ON_SHOW} and ${NO_BLOCK}`,
+    [me, other]
+  )
+  return row?.id ?? null
+}
+
+/**
+ * The owner opens a chat with one girl, without waiting for a hi. Everyone else is refused here, whatever the
+ * browser says. Nothing is sent: the girl hears about it with the first message. `both`: the girl had said hi
+ * already, so this is a normal hi back.
+ */
+export async function startChat(me: string, other: string): Promise<{ chat: string; both: boolean }> {
+  const my = await approved(me)
+  if (!my.lync) throw new FriendlyError('Only the Lync team can do this.')
+  if (my.hidden) throw new FriendlyError('Your profile is hidden. Show it again to start a chat.')
+  const gone = new FriendlyError('This profile isn’t available any more.')
+  if (!isId(other) || other === me) throw gone
+  await limit(`start:${me}`, 20, 1)
+  const [her] = await q<{ said_hi: boolean; chat: string | null }>(`select ${CARD} from friend_members m where m.id = $2 and ${ON_SHOW} and ${NO_BLOCK}`, [me, other])
+  if (!her) throw gone
+  if (her.chat) return { chat: her.chat, both: false }
+  if (her.said_hi) {
+    const chat = await answer(me, other, 'hi')
+    if (chat) return { chat, both: true }
+  }
+  await q('insert into friend_chats (a_id, b_id) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) on conflict do nothing', [me, other])
+  const [chat] = await q<{ id: string }>('select id from friend_chats where a_id = least($1::uuid, $2::uuid) and b_id = greatest($1::uuid, $2::uuid)', [me, other])
+  return { chat: chat.id, both: false }
+}
+
 // ── Chats ───────────────────────────────────────────────────
 
 /** Chats she is in, with m the other woman: approved, and no block either way. */
 const MY_CHATS = `friend_chats c join friend_members m on m.id = case when c.a_id = $1 then c.b_id else c.a_id end
   where (c.a_id = $1 or c.b_id = $1) and m.status = 'approved' and ${NO_BLOCK}`
 
+/** Both said hi. Every other chat was started by the owner. */
+export const BOTH_HI = `(select count(*) from friend_hellos bh where bh.kind = 'hi'
+  and ((bh.from_id = c.a_id and bh.to_id = c.b_id) or (bh.from_id = c.b_id and bh.to_id = c.a_id))) = 2`
+const startedBy = (me: Me, row: { both: boolean; lync: boolean }): Started => (row.both ? 'both' : me.lync ? 'me' : row.lync ? 'her' : 'team')
+
 export async function myChats(me: string): Promise<ChatRow[]> {
-  await approved(me)
-  return q<ChatRow>(
-    `select c.id, m.first_name as name, m.photo_id, l.body as last, coalesce(l.created_at, c.created_at) as last_at,
+  const my = await approved(me)
+  const owner = await ownerId()
+  const rows = await q<Omit<ChatRow, 'lync' | 'started'> & { other: string; both: boolean }>(
+    `select c.id, m.id as other, ${BOTH_HI} as both, m.first_name as name, m.photo_id, l.body as last, coalesce(l.created_at, c.created_at) as last_at,
        (select count(*)::int from friend_messages u where u.chat_id = c.id and u.sender_id <> $1
          and u.id > case when c.a_id = $1 then c.a_read else c.b_read end) as unread
      from ${MY_CHATS.replace(' where ', ` left join lateral (select body, created_at from friend_messages
@@ -397,18 +472,25 @@ export async function myChats(me: string): Promise<ChatRow[]> {
      order by coalesce(l.created_at, c.created_at) desc`,
     [me]
   )
+  return rows.map(({ other, both, ...row }) => {
+    const lync = other === owner
+    return { ...row, lync, started: startedBy(my, { both, lync }) }
+  })
 }
 
-type OpenChat = { id: string; other: string; name: string; photo_id: string }
+type OpenChat = { id: string; other: string; name: string; photo_id: string; lync: boolean; started: Started }
 
 async function findChat(me: string, chatId: unknown): Promise<OpenChat | null> {
-  await approved(me)
+  const my = await approved(me)
   if (!isId(chatId)) return null
-  const [chat] = await q<OpenChat>(
-    `select c.id, m.id as other, m.first_name as name, m.photo_id from ${MY_CHATS} and c.id = $2`,
+  const [chat] = await q<Omit<OpenChat, 'lync' | 'started'> & { both: boolean }>(
+    `select c.id, m.id as other, ${BOTH_HI} as both, m.first_name as name, m.photo_id from ${MY_CHATS} and c.id = $2`,
     [me, chatId]
   )
-  return chat ?? null
+  if (!chat) return null
+  const { both, ...row } = chat
+  const lync = row.other === (await ownerId())
+  return { ...row, lync, started: startedBy(my, { both, lync }) }
 }
 
 /** The chat and its latest messages, or null if she isn't in it. */

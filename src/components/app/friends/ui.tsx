@@ -19,7 +19,7 @@ export const selectField = cn(
 export function FriendPhoto({ id, className, alt = '' }: { id: string; className?: string; alt?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={`/api/friends/photo/${id}`} alt={alt} className={cn('shrink-0 rounded-full bg-lync-light object-cover', className)} />
+    <img src={`/api/friends/photo/${id}`} alt={alt} loading="lazy" className={cn('shrink-0 rounded-full bg-lync-light object-cover', className)} />
   )
 }
 

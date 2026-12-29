@@ -17,6 +17,19 @@ export function teamEmails(): string[] {
     }
   })
 }
+/**
+ * The owner: the first email in FRIENDS_TEAM_EMAILS. In the app she may start a chat with any girl and
+ * has no limits, and her profile carries the "Lync team" badge. Looked up from the setting on every
+ * call, never from the browser. Nobody else on the team gets this. Never log the address.
+ */
+export const ownerEmail = (): string | null => teamEmails()[0] ?? null
+/** Her profile in the app, or null while she has none. */
+export async function ownerId(): Promise<string | null> {
+  const email = ownerEmail()
+  if (!email) return null
+  return (await q<{ id: string }>('select id from friend_members where email = $1', [email]))[0]?.id ?? null
+}
+
 const onTeam = async (email: string) => teamEmails().includes(email)
 
 export const requestTeamCode = (email: unknown, ip: string, later?: Later) => sendCode('team', email, ip, onTeam, later)

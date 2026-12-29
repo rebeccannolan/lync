@@ -6,7 +6,7 @@ import { ChevronDown } from 'lucide-react'
 import { HOBBY_GROUPS, TYPES } from '@/lib/friends/options'
 import { cn } from '@/lib/utils'
 
-type Props = { countries: { code: string; name: string }[]; type: string; hobby: string; country: string; overlap: boolean }
+type Props = { countries: { code: string; name: string }[]; /** What girls here like, so the list stays short. */ hobbies: string[]; type: string; hobby: string; country: string; overlap: boolean }
 
 const pill = 'min-h-11 w-full min-w-0 truncate rounded-full border font-semibold'
 
@@ -26,9 +26,13 @@ function Pick({ label, value, options = [], groups = {}, onChange }: {
 }
 const tone = (on: boolean) => (on ? 'border-lync-dark bg-lync-light text-lync-dark' : 'border-dark/20 bg-white text-dark/80')
 
-export function BrowseFilters({ countries, type, hobby, country, overlap }: Props) {
+export function BrowseFilters({ countries, hobbies, type, hobby, country, overlap }: Props) {
   const router = useRouter()
   const [loading, start] = useTransition()
+  const groups = Object.fromEntries(Object.entries(HOBBY_GROUPS).flatMap(([title, list]) => {
+    const here = list.filter((h) => h === hobby || hobbies.includes(h))
+    return here.length ? [[title, here]] : []
+  }))
 
   function go(change: Partial<{ type: string; hobby: string; country: string; overlap: boolean }>) {
     const next = { type, hobby, country, overlap, ...change }
@@ -43,7 +47,7 @@ export function BrowseFilters({ countries, type, hobby, country, overlap }: Prop
   return (
     <div className={cn('mx-auto mb-5 grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-4', loading && 'opacity-60')} aria-busy={loading}>
       <Pick label="All girls" value={type} options={TYPES.map((o) => ({ value: o, name: o }))} onChange={(v) => go({ type: v })} />
-      <Pick label="Interest" value={hobby} groups={HOBBY_GROUPS} onChange={(v) => go({ hobby: v })} />
+      <Pick label="Interest" value={hobby} groups={groups} onChange={(v) => go({ hobby: v })} />
       <Pick label="Country" value={country} options={countries.map((c) => ({ value: c.code, name: c.name }))} onChange={(v) => go({ country: v })} />
       <button type="button" aria-pressed={overlap} onClick={() => go({ overlap: !overlap })} className={cn(pill, 'px-1 text-[15px]', tone(overlap))}>
         Here when I am

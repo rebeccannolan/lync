@@ -9,7 +9,7 @@ import * as groups from './groups'
 import { checkKnown } from './known'
 import { mailMustWork } from './mail'
 import * as members from './members'
-import { alertTeam, announceHi, announceMessage, notNewHere, setMail, stopMail, tellTeam } from './notify'
+import { alertTeam, announceHi, announceLyncChat, announceMessage, notNewHere, sawHobbies, setMail, stopMail, tellTeam } from './notify'
 import { clearSession, clientIp, currentMe, later, sessionToken, setSession } from './session'
 import { FriendlyError } from './text'
 
@@ -121,10 +121,27 @@ export async function answer(other: string, kind: 'hi' | 'later') {
   })
 }
 
+/** Only for the owner: opens a chat with one girl without waiting for a hi. Checked in members.ts. */
+export async function startChat(other: string) {
+  return asMember(async (me) => {
+    const { chat, both } = await members.startChat(me, other)
+    if (both) later(() => announceHi(me, other, chat))
+    return chat
+  })
+}
+
+/** She closed the note about new interests. */
+export async function closeHobbiesNote() {
+  return asMember(async (me) => {
+    await sawHobbies(me)
+    refresh()
+  })
+}
+
 export async function sendMessage(chatId: string, text: string) {
   return asMember(async (me) => {
     await members.sendMessage(me, chatId, text)
-    later(() => announceMessage(me, chatId))
+    later(async () => { if (!(await announceMessage(me, chatId))) await announceLyncChat(me, chatId) })
     refresh()
   })
 }

@@ -10,7 +10,7 @@ import { card, primary } from './ui'
 const shared = ['You both love brunch and long walks', 'You’re both new in Madrid', 'You both want to explore the city']
 
 /** What she sees first: one example, one button. */
-export function Welcome({ test }: { test: boolean }) {
+export function Welcome({ test, children }: { test: boolean; /** Who's here, when there is something to say. */ children?: React.ReactNode }) {
   const [started, setStarted] = useState(false)
   if (started) return <SignInForm test={test} />
   return (
@@ -42,6 +42,7 @@ export function Welcome({ test }: { test: boolean }) {
         It’s free. Girls only, 18 or older. A person checks every photo.{' '}
         <Link href="/app/rules" className="font-semibold text-lync-dark underline">Rules and privacy</Link>
       </p>
+      {children}
       <HowItWorks />
     </>
   )

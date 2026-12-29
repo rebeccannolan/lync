@@ -6,7 +6,7 @@ import { FriendCard } from '@/components/app/friends/friend-card'
 import { LimitReached } from '@/components/app/friends/limit-reached'
 import { HiddenNote } from '@/components/app/friends/hidden-note'
 import { eventChoices } from '@/lib/friends/events'
-import { browse, browseCountries, PAGE_SIZE } from '@/lib/friends/members'
+import { browse, browseCountries, browseHobbies, PAGE_SIZE } from '@/lib/friends/members'
 import { countryName, HOBBIES, TYPES } from '@/lib/friends/options'
 import { quota } from '@/lib/friends/quota'
 import { requireApproved } from '@/lib/friends/session'
@@ -25,21 +25,23 @@ export default async function BrowsePage({ searchParams }: { searchParams: Searc
     country: /^[A-Z]{2}$/.test(one(search.country)) ? one(search.country) : '',
     overlap: search.overlap === '1',
   }
-  const [cards, codes, events, { next }] = await Promise.all([browse(me.id, filters), browseCountries(me.id), eventChoices(), quota(me.id, me.plan)])
+  const pages = me.lync ? Math.min(Math.max(Math.floor(Number(one(search.show))) || 1, 1), 100) : 1
+  const [cards, codes, hobbies, events, { next }] = await Promise.all([browse(me.id, filters, pages), browseCountries(me.id), browseHobbies(me.id), eventChoices(), quota(me.id, me.plan)])
   const countries = codes.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name, 'en'))
   const eventTitle = new Map((events ?? []).map((e) => [e.id, e.title]))
+  const more = Object.fromEntries(Object.entries({ ...filters, overlap: filters.overlap ? '1' : '' }).filter(([, v]) => v)) as Record<string, string>
   const filtered = Boolean(filters.type || filters.hobby || filters.country || filters.overlap)
 
   return (
     <>
-      <AppHeader title="Browse" intro="Have a look around and say hi to anyone you like." />
+      <AppHeader title="Browse" intro={me.lync ? 'Every girl in the app. Write to anyone you like.' : 'Have a look around and say hi to anyone you like.'} />
       <main className="mx-auto max-w-5xl px-4 pt-5">
         {me.hidden ? (
           <HiddenNote />
         ) : (
           <>
             {next && <div className="mx-auto mb-5 max-w-xl"><LimitReached next={next} small /></div>}
-            <BrowseFilters countries={countries} {...filters} />
+            <BrowseFilters countries={countries} hobbies={hobbies} {...filters} />
             {cards.length === 0 ? (
               <div className="mx-auto max-w-md rounded-3xl bg-white px-6 py-10 text-center shadow-sm">
                 <h2 className="font-display text-2xl font-semibold uppercase">
@@ -62,12 +64,16 @@ export default async function BrowsePage({ searchParams }: { searchParams: Searc
                     <FriendCard
                       card={{ ...card, events: card.events.flatMap((id) => eventTitle.get(id) ?? []) }}
                       myHobbies={me.hobbies}
+                      owner={me.lync}
                     />
                   </li>
                 ))}
               </ul>
             )}
-            {cards.length === PAGE_SIZE && (
+            {me.lync && cards.length === PAGE_SIZE * pages && (
+              <p className="pt-6 text-center"><Link scroll={false} href={`/app/browse?${new URLSearchParams({ ...more, show: String(pages + 1) })}`} className="inline-block rounded-full bg-lync-dark px-6 py-3 font-semibold text-white">Show more girls</Link></p>
+            )}
+            {!me.lync && cards.length === PAGE_SIZE && (
               <p className="pt-6 text-center text-sm text-dark/75">Say hi or not now to see more girls.</p>
             )}
           </>

@@ -1,12 +1,12 @@
 import { mayUse } from './auth'
 import { friendsOn, q } from './db'
-import { firstMatchLetter, goodbyeLetter, hiLetter, matchLetter, freshLetter, newProfileLetter, reportLetter, waitingHiLetter, waitingLetter, welcomeLetter } from './letters'
+import { firstMatchLetter, goodbyeLetter, lyncChatLetter, hiLetter, matchLetter, freshLetter, newProfileLetter, reportLetter, waitingHiLetter, waitingLetter, welcomeLetter } from './letters'
 import { roomToday, sendEmail, sendOnce } from './mail'
 import { matches } from './matches'
-import { consentVersion, NO_BLOCK, ON_SHOW } from './members'
-import { MAIL_KINDS, type MailKind } from './options'
+import { BOTH_HI, consentVersion, NO_BLOCK, ON_SHOW } from './members'
+import { MAIL_KINDS, type MailKind, MORE_HOBBIES_SINCE } from './options'
 import { HAS_PUSH, push, pushReady, type PushKind } from './push'
-import { teamEmails } from './team'
+import { ownerId, teamEmails } from './team'
 
 /*
  * Who gets an email or a notification, and when. Each one goes out once at most (friend_sent).
@@ -27,6 +27,8 @@ export async function announceHi(from: string, to: string, chat: string | null) 
   )
   const [sender] = await q<{ name: string }>('select first_name as name from friend_members where id = $1', [from])
   if (!reader || !sender) return
+  // A chat the owner started isn't "you both said hi".
+  if (chat && !(await q(`select 1 from friend_chats c where c.id = $1 and ${BOTH_HI}`, [chat])).length) return
   const key = chat ? `match:${chat}:${to}` : `hi:${from}:${to}`
   if (await pushOnce(key, to, chat ? 'chat' : 'hi', chat ? `/app/chats/${chat}` : `/app/people/${from}`)) return
   if (reader.wants) await sendOnce(key, reader.email, chat ? matchLetter(reader, sender.name, chat) : hiLetter(reader, sender.name))
@@ -56,6 +58,7 @@ export async function remindHellos(): Promise<number> {
     where h.kind = 'hi' and h.created_at between now() - interval '30 days' and now() - interval '${REMIND_AFTER_DAYS} days'
       and ${ON_SHOW} and ${mayUse()} and m.consent_version = $1 and ${ON_SHOW.replaceAll('m.', 'w.')}
       and not exists (select 1 from friend_hellos a where a.from_id = m.id and a.to_id = w.id)
+      and not exists (select 1 from friend_chats c where c.a_id = least(m.id, w.id) and c.b_id = greatest(m.id, w.id))
       and not exists (select 1 from friend_blocks b where (b.blocker_id = m.id and b.blocked_id = w.id) or (b.blocker_id = w.id and b.blocked_id = m.id))
       and not ${sentLine(`'hi-again:' || m.id || ':' || w.id`)}`
   const girls = await q<Reader & { wants: boolean }>(
@@ -94,12 +97,13 @@ const PUSH_AGAIN_MINUTES = 10
 /**
  * A new message, only as a notification. We wait a moment first: with the chat open on her
  * screen she has read it by then. One per chat in ten minutes while messages wait unread.
+ * False: she has no phone that gets notifications, or it didn't arrive.
  */
-export async function announceMessage(from: string, chat: string, wait = LOOKING_MS) {
+export async function announceMessage(from: string, chat: string, wait = LOOKING_MS): Promise<boolean> {
   const [reader] = await q<{ id: string }>(
     `select m.id from friend_chats c join friend_members m on m.id = case when c.a_id = $1 then c.b_id else c.a_id end where c.id = $2 and (c.a_id = $1 or c.b_id = $1)`, [from, chat]
   )
-  if (!reader || !(await hasPush(reader.id))) return
+  if (!reader || !(await hasPush(reader.id))) return false
   await new Promise((done) => setTimeout(done, wait))
   // $1 the writer, $2 the text both agreed to, $3 the chat. Hidden girls keep their chats, so they hear about them.
   const unread = `u.chat_id = c.id and u.sender_id = $1 and u.id > case when c.a_id = $1 then c.b_read else c.a_read end`
@@ -115,7 +119,23 @@ export async function announceMessage(from: string, chat: string, wait = LOOKING
      returning key`,
     [from, consentVersion(), chat]
   )
-  if (claimed.length) await push(reader.id, 'message', `/app/chats/${chat}`)
+  return claimed.length ? push(reader.id, 'message', `/app/chats/${chat}`) : true
+}
+
+/**
+ * The owner wrote in a chat she started herself. A girl without notifications gets the one email any chat
+ * brings when it opens, with the true words, once ever. Opening a chat without writing sends nothing.
+ */
+export async function announceLyncChat(from: string, chat: string) {
+  if (from !== (await ownerId())) return
+  const [reader] = await q<Reader & { sender: string }>(
+    `select ${READER}, w.first_name as sender from friend_chats c join friend_members w on w.id = $1
+       join friend_members m on m.id = case when c.a_id = $1 then c.b_id else c.a_id end
+     where c.id = $3 and (c.a_id = $1 or c.b_id = $1) and not ${BOTH_HI} and m.mail_match and ${mayWrite()}
+       and exists (select 1 from friend_messages u where u.chat_id = c.id and u.sender_id = $1 and u.id > case when c.a_id = $1 then c.b_read else c.a_read end)`,
+    [from, consentVersion(), chat]
+  )
+  if (reader) await sendOnce(`once:lync-chat:${reader.id}`, reader.email, lyncChatLetter(reader, reader.sender, chat))
 }
 
 /** Alerts the whole team about a report. Marks it only when everyone's email went out. */
@@ -200,6 +220,10 @@ export const noteFirstMet = () =>
 /** Whether the app still has to show her "You're in!". */
 export const newHere = async (me: string) =>
   !(await q(`select 1 from friend_sent where key = 'once:in:' || $1::text union all select 1 from friend_hellos where from_id = $1::uuid limit 1`, [me])).length
+/** "New interests added": for girls who were in before the list grew, until she taps it away. */
+export const moreHobbies = async (me: string) =>
+  (await q(`select 1 from friend_members m where m.id = $1::uuid and m.approved_at < $2::timestamptz and not ${sentLine("'once:hobbies:' || m.id")}`, [me, MORE_HOBBIES_SINCE])).length > 0
+export const sawHobbies = (me: string) => q(`insert into friend_sent (key) values ('once:hobbies:' || $1::text) on conflict do nothing`, [me])
 export const notNewHere = (me: string) => q(`insert into friend_sent (key) values ('once:in:' || $1::text) on conflict do nothing`, [me])
 
 /**
@@ -221,7 +245,7 @@ export async function freshPushes(): Promise<number> {
       await matches(id) // brings the ones she has room for
       const news = await q(
         `select 1 ${NEW_PICKS} and p.created_at > coalesce((select max(s.created_at) from friend_sent s
-           where s.key in ('fresh-push:' || $1::text, 'first-mail:' || $1::text) or s.key like 'fresh:' || $1::text || ':%'), '-infinity') limit 1`, [id]
+           where s.key in ('fresh-push:' || $1::text, 'first-mail:' || $1::text) or s.key like 'fresh:' || $1::text || ':%'), '-infinity') limit 1`, [id, await ownerId()]
       )
       if (!news.length) continue
       const claimed = await q(`insert into friend_sent (key) values ('fresh-push:' || $1::text) on conflict (key) do update set created_at = now()
@@ -235,9 +259,9 @@ export async function freshPushes(): Promise<number> {
   }
   return sent
 }
-/** Matches of $1 that came after her last visit and still wait for an answer. */
+/** Matches of $1 that came after her last visit and still wait for an answer. $2: the owner is nobody's match. */
 const NEW_PICKS = `from friend_picks p join friend_members m on m.id = p.other_id join friend_members me on me.id = $1::uuid
-  where p.member_id = $1::uuid and ${ON_SHOW} and ${NO_BLOCK.replaceAll('$1', () => '$1::uuid')} and p.created_at > me.last_seen_at + interval '2 hours'
+  where p.member_id = $1::uuid and p.other_id is distinct from $2::uuid and ${ON_SHOW} and ${NO_BLOCK.replaceAll('$1', () => '$1::uuid')} and p.created_at > me.last_seen_at + interval '2 hours'
     and not exists (select 1 from friend_hellos h where h.from_id = $1::uuid and h.to_id = m.id)`
 
 /**
@@ -261,7 +285,7 @@ export async function freshEmails(): Promise<number> {
     const [{ count }] = await q<{ count: number }>(
       // Not the ones a notification already told her about.
       `select count(*)::int as count ${NEW_PICKS} and p.created_at > coalesce((select created_at from friend_sent where key = 'fresh-push:' || $1::text), '-infinity')`,
-      [reader.id]
+      [reader.id, await ownerId()]
     )
     return count > 0 && sendOnce(`fresh:${reader.id}:${reader.day}`, reader.email, freshLetter(reader, count))
   })

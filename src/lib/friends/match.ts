@@ -21,6 +21,7 @@ export type Matchable = {
 export const POINTS = {
   lookingFor: 3, // each, two at most
   hobby: 2, // each hobby or thing they love learning about, three at most together
+  rareHobby: 1, // on top, once: a shared hobby that few girls picked says more than coffee
   related: 1, // each heading where they picked different things (surfing and paddleboarding), two at most
   longTogether: 3, // three months or more in Madrid at the same time
   shortTogether: 1,
@@ -107,11 +108,13 @@ export type Match = { score: number; good: boolean; reasons: string[]; shared: s
 /**
  * Compares two profiles. Null when they are never in Madrid at the same time.
  * Each reason comes from something both filled in, so none is ever made up.
+ * `rare`: hobbies few girls picked. A shared one is worth a little more and is said first.
  */
-export function match(me: Matchable, her: Matchable, now: string): Match | null {
+export function match(me: Matchable, her: Matchable, now: string, rare: ReadonlySet<string> = new Set()): Match | null {
   const time = together(me, her, now)
   if (!time) return null
-  const hobbies = both(me.hobbies, her.hobbies)
+  const shares = both(me.hobbies, her.hobbies)
+  const hobbies = [...shares.filter((h) => rare.has(h)), ...shares.filter((h) => !rare.has(h))]
   // The same thing as a hobby and as a topic counts once.
   const learning = both(me.learning, her.learning).filter((x) => !hobbies.includes(x))
   const wants = both(me.looking_for, her.looking_for)
@@ -122,6 +125,7 @@ export function match(me: Matchable, her: Matchable, now: string): Match | null 
   const score =
     Math.min(wants.length, 2) * POINTS.lookingFor +
     Math.min(hobbies.length + learning.length, 3) * POINTS.hobby +
+    (rare.has(hobbies[0]) ? POINTS.rareHobby : 0) +
     Math.min(related(me.hobbies, her.hobbies), 2) * POINTS.related +
     (time.months >= LONG ? POINTS.longTogether : POINTS.shortTogether) +
     (types.length ? POINTS.type : 0) +

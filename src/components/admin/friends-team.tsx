@@ -123,7 +123,7 @@ export function TeamLogin({ onIn }: { onIn: () => void }) {
 
 /** To the app every girl sees. It has its own sign-in, apart from the team's. */
 export function AppLink() {
-  return <Link href="/app" className="inline-flex min-h-11 items-center rounded-full bg-lync-light px-5 py-2 text-[15px] font-semibold text-lync-dark">Open the app as a girl →</Link>
+  return <Link href="/app" className="inline-flex min-h-11 items-center rounded-full bg-lync-light px-5 py-2 text-[15px] font-semibold text-lync-dark">Open the app →</Link>
 }
 
 const pillBase = 'rounded-full px-3 py-1'

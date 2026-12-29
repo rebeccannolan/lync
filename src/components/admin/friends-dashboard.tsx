@@ -74,6 +74,8 @@ export function FriendsDashboard() {
           <>
           <div className="mb-6 rounded-2xl bg-lync-light px-5 py-4 text-sm text-lync-dark">
             <p className="font-semibold">{ACCESS[data.access]}</p>
+            {data.owner.email && <p className="break-words">Lync team profile in the app, the one that can write to every girl: <span className="font-semibold break-all">{data.owner.email}</span>. {
+              data.owner.profile === 'approved' ? 'It’s ready.' : data.owner.profile === 'pending' ? 'It waits for your yes below.' : 'Not made yet: open the app, sign in with this email and fill in the short form. Then say yes to it here.'}</p>}
             {data.test ? <p>Test version on this computer: made-up girls, no real emails.</p> : data.setup.some((x) => !x.ok) && (
               <ul className="mt-1">{data.setup.filter((x) => !x.ok).map((x) => <li key={x.name}>Not set yet: <span className="font-semibold">{x.name}</span> ({x.what})</li>)}</ul>
             )}

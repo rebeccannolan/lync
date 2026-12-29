@@ -2,6 +2,12 @@
 
 ## December 28, 2026
 
+### Session — App: more interests, who's here, the owner can write to every girl
+
+- "What you like" grew from 85 to 252 choices in 18 groups, all closed at first, with a count and a search box. Still 12 at most. Every old one is kept. A shared interest few girls picked counts one point more. Members from before see one small note they can close.
+- "Who's here": number of members and their countries, at the bottom of Matches and, from 25 members / 5 countries, on the signed-out `/app` page (`member-facts.ts`).
+- The first email in `FRIENDS_TEAM_EMAILS` is the owner: her profile has a "Lync team" badge, she sees every girl and can start a chat. Rules in `members.ts` (`startChat`), tests under "The owner". No table change.
+
 ### Session — "See how it works" on the app's welcome screen
 
 - Three short films of the app with made-up girls (`public/brand/HOW/`, `how-it-works.tsx`). They load and play only on the screen, and stay a picture for girls who asked for less motion.

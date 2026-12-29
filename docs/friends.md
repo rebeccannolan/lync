@@ -34,7 +34,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 | --- | --- |
 | `FRIENDS_DATABASE_URL` | Everything. Then `npm run friends:setup` once, and again after a change to `db/friends.sql` |
 | `FRIENDS_RESEND_KEY` | Every email, so also every sign-in. Sending rights only |
-| `FRIENDS_TEAM_EMAILS` | The team login, report alerts and reminders. Separated by commas |
+| `FRIENDS_TEAM_EMAILS` | The team login, report alerts and reminders. Separated by commas. **The first one is the owner**, who can write to every girl in the app |
 | `FRIENDS_ACCESS` | `off`, `invite` or `open` |
 | `CRON_SECRET` | The daily job. Without it nothing old is deleted |
 | `MAILERLITE_API_KEY`, `ACUITY_USER_ID`, `ACUITY_API_KEY` | Already there for the site. Read only here, to look up new girls |
@@ -58,7 +58,8 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
   Groups are opened and closed with the switches at `/admin/friends`; a new one starts closed.
 - `src/lib/friends/known.ts`: the lookup in MailerLite and Acuity: found, not found, or could not check. `checks.ts`: reasons to look closer.
 - `src/lib/friends/admin.ts`: the team's actions. Never reads private chats, only the copy inside a report.
-- `src/lib/friends/team.ts`: the team login by email code, and the record of who did what.
+- `src/lib/friends/member-facts.ts`: how many members and which countries, kept for an hour.
+- `src/lib/friends/team.ts`: who the owner is, the team login by email code, and the record of who did what.
 - `src/lib/friends/assistant.ts`: all the assistant can do. `scripts/friends-assistant.mjs` is its side.
 - `src/lib/friends/letters.ts`: the words and look of every email. `notify.ts`: who gets one, and only once.
 - `src/lib/friends/push.ts`: notifications on her phone: the texts, her address, sending. `push-client.ts` and `components/app/friends/push.tsx`: her side.
@@ -67,6 +68,15 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 - `db/friends.sql`: the tables. Safe to run twice; only adds.
 
 ## Decisions
+
+- The owner (first email in `FRIENDS_TEAM_EMAILS`, read on the server at every call) has a normal profile with a "Lync team" badge. She sees every
+  approved girl on show, without limits, and opens a chat with one girl at a time without a hi. Opening sends nothing; her first message brings a
+  notification, or else one email per girl, ever. A chat without two hellos was started by her, and says so. Blocks, reports, hidden and paused work
+  as for anyone, and she only reads chats she is in. She is nobody's match, a hi to her takes no place, and she isn't counted as a member.
+- Members and countries: approved girls on show, without the team, `lyncevents.com` and `example.com` addresses. Never names or a number per country,
+  and in alphabetical order, so the order says nothing either. Public from 25 members and from 5 countries.
+- Interests: a shared one that at most one in twenty girls picked (or just two) gives one point more, once. At most three shared ones count, so
+  ticking everything wins nothing. One neutral line for faith, never a religion by name.
 
 - Signed in for 365 days from the last visit. Every page load under `/app`, and coming back to an open app, renews it
   (`stay-signed-in.tsx`, `api/friends/session`). It doesn't depend on a secret, a deploy or an internet address. Never rename the cookie.

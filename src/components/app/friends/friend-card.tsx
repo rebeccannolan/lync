@@ -9,14 +9,16 @@ import { stay } from '@/lib/friends/dates'
 import type { Card } from '@/lib/friends/members'
 import { countryFlag, countryName, hobbyWord } from '@/lib/friends/options'
 import { Answers } from './answers'
+import { LyncBadge } from './lync-badge'
 import { SafetyMenu } from './safety-menu'
+import { StartChat } from './start-chat'
 import { card as cardClass, ErrorText, FriendPhoto, primary, secondary } from './ui'
 
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' })
 const chip = 'rounded-full px-3 py-1.5 text-sm font-semibold'
 
-export function FriendCard({ card, myHobbies, sent }: {
-  card: Card; myHobbies: string[]; /** Only on a profile page: null, or her chat if she already said hi. */ sent?: { chat: string | null } | null
+export function FriendCard({ card, myHobbies, sent, owner = false }: {
+  card: Card; myHobbies: string[]; /** The owner is looking: she can write to anyone. */ owner?: boolean; /** Only on a profile page: null, or her chat if she already said hi. */ sent?: { chat: string | null } | null
 }) {
   const router = useRouter()
   const [done, setDone] = useState<{ kind: 'hi' | 'later'; chat: string | null } | null>(null)
@@ -56,7 +58,7 @@ export function FriendCard({ card, myHobbies, sent }: {
 
   return (
     <article className={cardClass}>
-      {card.said_hi && (
+      {card.said_hi && !card.chat && (
         <p className="mb-4 rounded-full bg-lync-light px-4 py-2 text-center text-sm font-bold text-lync-dark">
           👋 {card.first_name} said hi to you!
         </p>
@@ -65,7 +67,10 @@ export function FriendCard({ card, myHobbies, sent }: {
         <FriendPhoto id={card.photo_id} alt={card.first_name} className="size-24" />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between">
-            <h2 className="pt-1 font-display text-3xl leading-none font-semibold uppercase">{card.first_name}</h2>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 pt-1">
+              <h2 className="font-display text-3xl leading-none font-semibold uppercase">{card.first_name}</h2>
+              {card.lync && <LyncBadge />}
+            </div>
             <SafetyMenu id={card.id} name={card.first_name} />
           </div>
           <p className="font-medium">
@@ -110,9 +115,9 @@ export function FriendCard({ card, myHobbies, sent }: {
       </ul>
       <p className="mt-4 text-sm"><span className="font-semibold">Looking for:</span> {list.format(card.looking_for.map((l) => l.replace(/^[A-Z]/, (c) => c.toLowerCase())))}</p>
 
-      {sent ? (
-        sent.chat ? (
-          <Link href={`/app/chats/${sent.chat}`} className={`${primary} mt-5 block text-center`}>Open your chat</Link>
+      {owner ? <StartChat id={card.id} name={card.first_name} chat={card.chat} /> : card.chat || sent ? (
+        card.chat ? (
+          <Link href={`/app/chats/${card.chat}`} className={`${primary} mt-5 block text-center`}>Open your chat</Link>
         ) : (
           <p className="mt-5 rounded-full bg-lync-light px-4 py-3 text-center font-semibold text-lync-dark">You said hi 👋 If she does too, your chat opens.</p>
         )

@@ -3,6 +3,7 @@ import { ChevronRight, PauseCircle, PencilLine, Sparkles } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { LeaveButton } from '@/components/app/friends/account-buttons'
 import { ConsentForm } from '@/components/app/friends/consent-form'
+import { HobbiesNote } from '@/components/app/friends/hobbies-note'
 import { HelloRows } from '@/components/app/friends/hello-rows'
 import { HiddenNote } from '@/components/app/friends/hidden-note'
 import { Join } from '@/components/app/friends/join'
@@ -12,16 +13,19 @@ import { OpeningSoon } from '@/components/app/friends/opening-soon'
 import { PushCard } from '@/components/app/friends/push'
 import { FriendPhoto, Notice, primary } from '@/components/app/friends/ui'
 import { Welcome } from '@/components/app/friends/welcome'
+import { WhosHere } from '@/components/app/friends/whos-here'
 import { YouAreIn } from '@/components/app/friends/you-are-in'
 import { LEGAL_CONTACT_EMAIL } from '@/data/legal'
 import { access, friendsMode, friendsOn, groupsOn } from '@/lib/friends/db'
 import { soon } from '@/lib/friends/dates'
 import { matches } from '@/lib/friends/matches'
+import { memberFacts, publicFacts } from '@/lib/friends/member-facts'
 import type { Me } from '@/lib/friends/members'
-import { newHere } from '@/lib/friends/notify'
+import { moreHobbies, newHere } from '@/lib/friends/notify'
 import { allCountries } from '@/lib/friends/options'
 import { pushReady } from '@/lib/friends/push'
 import { currentMe } from '@/lib/friends/session'
+import { OwnerLink } from '@/components/app/friends/owner-link'
 import { NAME } from '@/lib/friends/words'
 
 const box = 'rounded-3xl bg-white px-6 py-10 text-center shadow-sm'
@@ -30,7 +34,7 @@ const small = 'mt-2 text-[15px] leading-relaxed text-dark/75'
 const narrow = 'mx-auto max-w-md space-y-5 px-4 pt-6'
 
 /** The app opens here: the welcome, her next step, or her matches. */
-export default async function AppPage() {
+export default async function AppPage({ searchParams }: { searchParams: Promise<{ show?: string | string[] }> }) {
   const me = await currentMe()
   if (!me) return <SignedOut />
   if (!me.consented) {
@@ -52,10 +56,11 @@ export default async function AppPage() {
       </Join>
     )
   }
-  return <Matches me={me} />
+  // Only the owner has more than a few, so only for her does ?show= do something.
+  return <Matches me={me} pages={me.lync ? Math.min(Number((await searchParams).show) || 1, 100) : 1} />
 }
 
-function SignedOut() {
+async function SignedOut() {
   const test = friendsMode() === 'test'
   // "off" and "invite" look the same to someone who isn't invited.
   if (!friendsOn() || access() === 'invite') {
@@ -66,10 +71,12 @@ function SignedOut() {
       </>
     )
   }
+  const all = await memberFacts()
+  const facts = all && publicFacts(all)
   return (
     <>
       <AppHeader title={NAME} intro="We pick girls you have a lot in common with. You both say hi, your chat opens." />
-      <main className={`${narrow} pt-8`}><Welcome test={test} /></main>
+      <main className={`${narrow} pt-8`}><Welcome test={test}>{facts && <WhosHere {...facts} first={6} />}</Welcome></main>
     </>
   )
 }
@@ -113,12 +120,14 @@ function Rows({ label, rows }: { label: string; rows: RowLink[] }) {
   )
 }
 
-async function Matches({ me }: { me: Me }) {
-  const [{ picks, few, sent, hellos, next }, isNew, pushKey] = await Promise.all([matches(me.id), newHere(me.id), pushReady()])
+async function Matches({ me, pages }: { me: Me; pages: number }) {
+  const [{ picks, few, sent, hellos, next, more }, isNew, pushKey, newHobbies, facts] = await Promise.all([matches(me.id, pages), newHere(me.id), pushReady(), moreHobbies(me.id), memberFacts()])
+  // One girl is not a group.
+  const whosHere = facts && facts.members > 1 && <WhosHere {...facts} />
   const nobodyYet = picks.length === 0 && !next && sent.length === 0 && hellos.length === 0
   return (
     <>
-      <AppHeader title="Your matches" intro="Picked for you, from what you share." />
+      <AppHeader title="Your matches" intro={me.lync ? 'Every girl in the app, best fit first. Write to anyone.' : 'Picked for you, from what you share.'} />
       <main className="mx-auto max-w-xl px-4 pt-5">
         {me.hidden ? <HiddenNote /> : (
           <div className="space-y-4">
@@ -129,9 +138,12 @@ async function Matches({ me }: { me: Me }) {
                 <Link href="/app/me/profile" className={`${primary} mt-4 block text-center`}>Fix my profile</Link>
               </section>
             )}
-            {isNew && <YouAreIn name={me.first_name} email={nobodyYet ? me.mail_fresh : null} />}
+            {isNew && !me.lync && <YouAreIn name={me.first_name} email={nobodyYet ? me.mail_fresh : null} />}
             {hellos.length > 0 && <HelloRows hellos={hellos} />}
-            {!isNew && pushKey && <PushCard publicKey={pushKey} />}
+            {(!isNew || me.lync) && pushKey && <PushCard publicKey={pushKey} />}
+            {me.lync && <OwnerLink />}
+            {!isNew && newHobbies && <HobbiesNote />}
+            {me.lync && whosHere}
             {me.answers.length === 0 && (
               <Link href="/app/me/profile" className="flex items-center gap-3 rounded-3xl bg-lync-light px-5 py-4 text-lync-dark">
                 <Sparkles size={22} aria-hidden className="shrink-0" />
@@ -145,8 +157,9 @@ async function Matches({ me }: { me: Me }) {
               </Notice>
             )}
             <div aria-live="polite" className="space-y-4">
-              {picks.map((pick) => <MatchCard key={pick.card.id} pick={pick} />)}
-              {picks.length === 0 && !(isNew && nobodyYet) && (next ? <LimitReached next={next} /> : (
+              {picks.map((pick) => <MatchCard key={pick.card.id} pick={pick} owner={me.lync} />)}
+              {more && <Link href={`/app?show=${pages + 1}`} scroll={false} className={`${primary} block text-center`}>Show more girls</Link>}
+              {picks.length === 0 && !(isNew && nobodyYet && !me.lync) && (next ? <LimitReached next={next} /> : (
                 <div className={box}>
                   <h2 className={big}>{nobodyYet ? 'No match yet' : 'That’s everyone for now'}</h2>
                   <p className={small}>New girls join all the time{me.mail_fresh ? ', and we’ll email you when there’s someone for you.' : ', so look in again soon.'}</p>
@@ -157,7 +170,8 @@ async function Matches({ me }: { me: Me }) {
             {sent.length > 0 && (
               <Rows label="You said hi" rows={sent.map((h) => ({ ...h, href: h.chat ? `/app/chats/${h.chat}` : `/app/people/${h.id}`, text: h.chat ? `You and ${h.name} both said hi 🎉` : h.name, small: h.chat ? 'Your chat is open' : 'If she says hi too, your chat opens' }))} />
             )}
-            {picks.length > 0 && (
+            {!me.lync && whosHere}
+            {picks.length > 0 && !me.lync && (
               <p className="px-4 pt-1 text-center text-sm text-dark/75">
                 {next && picks.length === 1 ? `After this one, your next match arrives ${soon(next)}. ` : ''}Picked from what you both chose in your profiles, never from photos.{' '}
                 <Link href="/app/me/profile" className="font-semibold text-lync-dark underline">Update mine</Link>

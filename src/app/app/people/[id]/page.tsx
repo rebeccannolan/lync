@@ -20,7 +20,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     <>
       <AppHeader title={card.first_name} intro={SUBTITLE} />
       <main className="mx-auto max-w-xl space-y-4 px-4 pt-6">
-        <FriendCard card={{ ...card, events: card.events.flatMap((id) => titles.get(id) ?? []) }} myHobbies={me.hobbies} sent={sent} />
+        <FriendCard card={{ ...card, events: card.events.flatMap((id) => titles.get(id) ?? []) }} myHobbies={me.hobbies} sent={sent} owner={me.lync} />
         <BackLink />
       </main>
     </>

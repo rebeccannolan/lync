@@ -2,6 +2,10 @@
 
 ## December 28, 2026
 
+### Session — Team page: signed in for 30 days
+
+- `/admin/friends` keeps a team member signed in for 30 days per device (was 12 hours), counted from signing in (`TEAM_DAYS` in `team.ts`). "Sign out" and taking an email off `FRIENDS_TEAM_EMAILS` still end it at once.
+
 ### Session — App: share your ideas
 
 - `/app/feedback`, from Me and one small card after three days. The team reads it at `/admin/friends` under "Feedback". New table `friend_feedback`: run `npm run friends:setup`. Nothing shows until it exists.

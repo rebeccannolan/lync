@@ -469,6 +469,21 @@ test('the team page needs a personal team login; the old shared password opens n
   assert.equal((await teamPost(cookie, { action: 'pause', id: ana })).status, 401)
 })
 
+test('team login: 30 days from signing in, the cookie as strict as before, and over after that', async () => {
+  await team.requestTeamCode(HER, '1')
+  const res = await loginRoute.POST(new Request('http://localhost/x', { method: 'POST', body: JSON.stringify({ email: HER, code: await lastCode() }) }))
+  const set = res.headers.get('set-cookie')!
+  for (const part of [/Max-Age=2592000(;|$)/, /HttpOnly/, /SameSite=Strict/, /Path=\//]) assert.match(set, part)
+  const cookie = set.split(';')[0]
+  const status = async () => (await adminRoute.GET(new Request('http://localhost/x', { headers: { cookie } }))).status
+  const later = (days: number) => q('update friend_team_sessions set expires_at = expires_at - make_interval(days => $1)', [days])
+  assert.equal(await status(), 200)
+  await later(29)
+  assert.equal(await status(), 200, 'still in after 29 days')
+  await later(1)
+  assert.equal(await status(), 401, 'out after 30')
+})
+
 test('team codes: only for the list, not the same as member codes, and guesses are limited', async () => {
   await team.requestTeamCode('stranger@example.com', '1')
   assert.deepEqual(await mails(), [])

@@ -6,7 +6,8 @@ import { q } from './db'
  * own code by email. The site's shared admin password doesn't work here.
  */
 export const TEAM_COOKIE = 'lync_team'
-export const TEAM_HOURS = 12
+/** From the moment she signs in, per device. Signing out or leaving the list ends it at once. */
+export const TEAM_DAYS = 30
 
 export function teamEmails(): string[] {
   return (process.env.FRIENDS_TEAM_EMAILS ?? '').split(/[\s,;]+/).flatMap((e) => {
@@ -37,7 +38,7 @@ export const requestTeamCode = (email: unknown, ip: string, later?: Later) => se
 export async function verifyTeamCode(emailInput: unknown, code: unknown, ip: string): Promise<string> {
   const email = await spendCode('team', emailInput, code, ip)
   const token = newToken()
-  await q(`insert into friend_team_sessions (token_hash, email, expires_at) values ($1, $2, now() + make_interval(hours => $3))`, [hash(token), email, TEAM_HOURS])
+  await q(`insert into friend_team_sessions (token_hash, email, expires_at) values ($1, $2, now() + make_interval(days => $3))`, [hash(token), email, TEAM_DAYS])
   await record(email, 'signed in')
   return token
 }

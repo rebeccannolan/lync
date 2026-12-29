@@ -158,7 +158,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 | Group membership, pauses | Until she leaves or deletes her account; removals stay until the team lifts them |
 | Reports with chat copy | 30 days after closing |
 | Ideas she sent the team | 12 months, or until she deletes her account |
-| Sign-in codes (fingerprint) / sessions | 10 minutes / 365 days after the last visit (team: 12 hours) |
+| Sign-in codes (fingerprint) / sessions | 10 minutes / 365 days after the last visit (team: 30 days after signing in) |
 | Notification address of her phone | Until she switches it off, signs out or deletes her account, or the phone says it is gone |
 | Rate-limit counters (fingerprint of email and IP) | 2 days |
 | Fingerprint of removed emails | 24 months |

@@ -249,3 +249,16 @@ create table if not exists friend_push (
   auth text not null,
   created_at timestamptz not null default now()
 );
+
+-- "Share your ideas": what a member told the team. Goes when her account does.
+create table if not exists friend_feedback (
+  id bigserial primary key,
+  member_id uuid not null references friend_members(id) on delete cascade,
+  kind text not null check (kind in ('idea', 'problem', 'love')),
+  body text not null check (char_length(body) between 1 and 1000),
+  may_reply boolean not null default false,
+  created_at timestamptz not null default now(),
+  -- When someone on the team was done with it. Null: new.
+  done_at timestamptz
+);
+create index if not exists friend_feedback_member_idx on friend_feedback (member_id);

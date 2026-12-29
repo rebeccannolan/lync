@@ -22,10 +22,11 @@ const rules = (groups: boolean) => [
 
 // DRAFT: needs a check by a privacy professional before going live (docs/friends.md).
 const privacy = (groups: boolean) => [
-  ['What we keep', `Your email, the profile you fill in, your “Get to know me” answers, your photo, your matches, who you said hi or “not now” to, your chats${groups ? ', groups and group messages' : ''}, blocks and reports. Every interest is optional, also one like faith: only pick what you’re happy for other members to see.`],
+  ['What we keep', `Your email, the profile you fill in, your “Get to know me” answers, your photo, your matches, who you said hi or “not now” to, your chats${groups ? ', groups and group messages' : ''}, blocks and reports, and ideas you send us. Every interest is optional, also one like faith: only pick what you’re happy for other members to see.`],
   ['Who sees it', 'Your profile: only signed-in, approved members. Your email: only the Lync team. Your private chats: only you and the other person. If one of you reports the chat, the team gets a copy of its latest messages. That is the same for the Lync team profile: she only sees chats she is in. When someone reports you, they also get a copy of your profile text and answers.'],
   ['How we pick your matches', 'We compare what you and other members picked: hobbies, things you love learning about, what kind of friend you want, dates in Madrid, what you do here, neighbourhood and, a little, home country. A simple sum on our side puts the closest first. Your answers in your own words don’t count, and no AI reads them for this. No other company, and never your photo, your age or how you look. We only suggest: you both decide. We tell each of you what you share, and it is always something already in your profiles.'],
   ['How many we are', 'We show how many girls are members and which countries they come from. Never who, and never how many from one country. Hidden profiles don’t count.'],
+  ['Your ideas for the app', 'What you send under “Share your ideas” is read by the Lync team, who see that it’s from you. We keep it for 12 months, or until you delete your account.'],
   ['If you’d rather not be matched', 'Hide your profile in Me. You won’t be suggested to anyone, and you won’t get suggestions.'],
   ...(groups ? [['Group chats', 'Everyone in the group can read what you write from the moment they join, and see your profile. The Lync team can read group chats at any time.']] : []),
   ['First message ideas', 'When you both say hi, we suggest a first message that repeats one or two of her answers. You choose, change and send it yourself.'],
@@ -37,7 +38,7 @@ const privacy = (groups: boolean) => [
   ['Who works for us', 'Our database is kept by Neon in Germany, the app runs at Vercel, and emails go out through Resend. They only do what we ask them to.'],
   ['Your photo', 'We remove location and other hidden details from the file before saving it.'],
   ['For how long', `Until you delete your account, or after 12 months without opening the app. We email you a month before that. ${groups ? 'Private and group messages' : 'Messages'} are deleted after 12 months, your matches after 12 weeks, and reports 30 days after we close them.`],
-  ['Delete it all', 'Me, then Delete my account. It happens straight away and also removes your matches and messages. An open report about you stays until we have dealt with it.'],
+  ['Delete it all', 'Me, then Delete my account. It happens straight away and also removes your matches, messages and the ideas you sent us. An open report about you stays until we have dealt with it.'],
   ['If we remove someone', 'We keep a scrambled version of the email for 24 months so she can’t join again with it.'],
 ]
 

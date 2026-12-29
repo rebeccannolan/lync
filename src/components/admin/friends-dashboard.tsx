@@ -6,6 +6,7 @@ import { stay } from '@/lib/friends/dates'
 import { countryName, GROUPS } from '@/lib/friends/options'
 import { findQuestion } from '@/lib/friends/questions'
 import { NAME } from '@/lib/friends/words'
+import { FeedbackPanel } from './friends-feedback'
 import { AppLink, AssistantNote, Labels, TeamLogin, useTeam } from './friends-team'
 
 const groupName = (slug: string) => GROUPS.find((g) => g.slug === slug)?.name ?? slug
@@ -180,6 +181,8 @@ export function FriendsDashboard() {
                   ))}
                 </ul>
               </section>
+
+              {data.feedback && <FeedbackPanel list={data.feedback} owner={data.me === data.owner.email} mark={(id, done) => act(done ? 'feedback-done' : 'feedback-new', id)} />}
 
               {data.groups && <section className={panel}>
                 <h2 className={title}>Groups <span className="text-muted">({data.open.length} of {GROUPS.length} open)</span></h2>

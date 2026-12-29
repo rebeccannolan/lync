@@ -29,6 +29,7 @@ import * as admin from '../src/lib/friends/admin'
 import { reasonsToLook } from '../src/lib/friends/checks'
 import * as g from '../src/lib/friends/groups'
 import { GOOD_FIT, match, POINTS, type Matchable } from '../src/lib/friends/match'
+import * as feedback from '../src/lib/friends/feedback'
 import { matches, OWNER_PAGE } from '../src/lib/friends/matches'
 import { countMembers, publicFacts } from '../src/lib/friends/member-facts'
 import { chatNote } from '../src/lib/friends/started'
@@ -2728,4 +2729,76 @@ test('owner: opening sends nothing, her first message brings one honest email, a
   await m.sendMessage(ana, normal, 'hi')
   await notify.announceLyncChat(ana, normal)
   assert.deepEqual(await mailsTo('zoe@example.com'), [])
+})
+
+// ── Share your ideas ────────────────────────────────────────
+
+const ideas = async () => (await feedback.feedbackList())!
+
+test('feedback: a member sends it, the team sees who and when, and marks it done', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  await feedback.sendFeedback(ana, { kind: 'idea', body: '  <b>More</b> brunches\nplease ', reply: true })
+  await feedback.sendFeedback(eva, { kind: 'love', body: 'The matches!' })
+  const list = await ideas()
+  assert.deepEqual(list.map((f) => [f.name, f.kind, f.body, f.may_reply, f.done]), [
+    ['Eva', 'love', 'The matches!', false, false], ['Ana', 'idea', '<b>More</b> brunches\nplease', true, false],
+  ])
+  const cookie = await teamCookie()
+  assert.equal((await teamPost(cookie, { action: 'feedback-done', id: list[1].id })).status, 200)
+  assert.deepEqual((await ideas()).map((f) => f.done), [false, true])
+  assert.equal((await teamPost(cookie, { action: 'feedback-new', id: list[1].id })).status, 200)
+  assert.deepEqual((await ideas()).map((f) => f.done), [false, false])
+  assert.doesNotMatch(JSON.stringify(list), /example\.com/)
+  assert.equal((await mails()).filter((x) => /idea|feedback/i.test(x.subject)).length, 0, 'no email about it')
+})
+
+test('feedback: only from approved members, with a type and some words, five a day', async () => {
+  const [ana, waiting, paused] = [await member('Ana'), await joined('Ida'), await member('Mia')]
+  await admin.adminPause(paused, true)
+  for (const id of [waiting, paused, NOBODY, 'x']) await assert.rejects(feedback.sendFeedback(id, { kind: 'idea', body: 'hi' }), /approved members only/)
+  for (const kind of ['', 'toString', 'other', null]) await assert.rejects(feedback.sendFeedback(ana, { kind, body: 'hi' }), /Pick what it is/)
+  await assert.rejects(feedback.sendFeedback(ana, { kind: 'idea', body: '   ' }), /Write something/)
+  await assert.rejects(feedback.sendFeedback(ana, { kind: 'idea', body: 'x'.repeat(1001) }), /under 1000/)
+  assert.equal((await ideas()).length, 0)
+  for (let i = 0; i < feedback.FEEDBACK_PER_DAY; i++) await feedback.sendFeedback(ana, { kind: 'idea', body: 'x'.repeat(1000) })
+  await assert.rejects(feedback.sendFeedback(ana, { kind: 'idea', body: 'one more' }), /tomorrow/)
+  assert.equal((await teamPost('', { action: 'feedback-done', id: 1 })).status, 401)
+})
+
+test('feedback: goes with her account, and after a year', async () => {
+  const [ana, eva] = [await member('Ana'), await member('Eva')]
+  for (const id of [ana, eva]) await feedback.sendFeedback(id, { kind: 'problem', body: 'The photo was slow' })
+  await m.deleteAccount(ana)
+  assert.deepEqual((await ideas()).map((f) => f.name), ['Eva'])
+  await feedback.clearFeedback()
+  assert.equal((await ideas()).length, 1)
+  await q(`update friend_feedback set created_at = now() - interval '13 months'`)
+  await feedback.clearFeedback()
+  assert.equal((await ideas()).length, 0)
+})
+
+test('feedback card: once, after three days, never for the owner', async () => {
+  const [her, ana, eva] = [await owner(), await member('Ana'), await member('Eva')]
+  assert.equal(await feedback.feedbackCard(ana), false, 'she just came in')
+  await q(`update friend_members set approved_at = now() - interval '4 days'`)
+  assert.deepEqual([await feedback.feedbackCard(ana), await feedback.feedbackCard(eva), await feedback.feedbackCard(her)], [true, true, false])
+  await feedback.closeFeedbackCard(ana)
+  await feedback.sendFeedback(eva, { kind: 'love', body: 'All of it' })
+  assert.deepEqual([await feedback.feedbackCard(ana), await feedback.feedbackCard(eva)], [false, false])
+})
+
+test('feedback: without its table nothing shows and everything else works', async () => {
+  const ana = await member('Ana')
+  await q('drop table friend_feedback')
+  feedback.lookForFeedbackAgain()
+  try {
+    assert.deepEqual([await feedback.feedbackReady(), await feedback.feedbackCard(ana), await feedback.feedbackList()], [false, false, null])
+    await assert.rejects(feedback.sendFeedback(ana, { kind: 'idea', body: 'hi' }), /isn’t open yet/)
+    assert.equal((await dailyJob()).ok, true)
+    assert.equal((await admin.overview()).feedback, null)
+    await m.deleteAccount(ana)
+  } finally {
+    for (const part of TABLES().split(/;\s*\n/).filter((x) => x.includes('friend_feedback'))) await q(part)
+    feedback.lookForFeedbackAgain()
+  }
 })

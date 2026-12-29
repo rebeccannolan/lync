@@ -4,6 +4,7 @@ import { AppHeader } from '@/components/app/app-header'
 import { LeaveButton } from '@/components/app/friends/account-buttons'
 import { ConsentForm } from '@/components/app/friends/consent-form'
 import { HobbiesNote } from '@/components/app/friends/hobbies-note'
+import { FeedbackCard } from '@/components/app/friends/feedback-card'
 import { HelloRows } from '@/components/app/friends/hello-rows'
 import { HiddenNote } from '@/components/app/friends/hidden-note'
 import { Join } from '@/components/app/friends/join'
@@ -18,6 +19,7 @@ import { YouAreIn } from '@/components/app/friends/you-are-in'
 import { LEGAL_CONTACT_EMAIL } from '@/data/legal'
 import { access, friendsMode, friendsOn, groupsOn } from '@/lib/friends/db'
 import { soon } from '@/lib/friends/dates'
+import { feedbackCard } from '@/lib/friends/feedback'
 import { matches } from '@/lib/friends/matches'
 import { memberFacts, publicFacts } from '@/lib/friends/member-facts'
 import type { Me } from '@/lib/friends/members'
@@ -121,7 +123,7 @@ function Rows({ label, rows }: { label: string; rows: RowLink[] }) {
 }
 
 async function Matches({ me, pages }: { me: Me; pages: number }) {
-  const [{ picks, few, sent, hellos, next, more }, isNew, pushKey, newHobbies, facts] = await Promise.all([matches(me.id, pages), newHere(me.id), pushReady(), moreHobbies(me.id), memberFacts()])
+  const [{ picks, few, sent, hellos, next, more }, isNew, pushKey, newHobbies, facts, askIdeas] = await Promise.all([matches(me.id, pages), newHere(me.id), pushReady(), moreHobbies(me.id), memberFacts(), feedbackCard(me.id)])
   // One girl is not a group.
   const whosHere = facts && facts.members > 1 && <WhosHere {...facts} />
   const nobodyYet = picks.length === 0 && !next && sent.length === 0 && hellos.length === 0
@@ -143,6 +145,8 @@ async function Matches({ me, pages }: { me: Me; pages: number }) {
             {(!isNew || me.lync) && pushKey && <PushCard publicKey={pushKey} />}
             {me.lync && <OwnerLink />}
             {!isNew && newHobbies && <HobbiesNote />}
+            {/* One small note at a time. */}
+            {!isNew && !newHobbies && askIdeas && <FeedbackCard />}
             {me.lync && whosHere}
             {me.answers.length === 0 && (
               <Link href="/app/me/profile" className="flex items-center gap-3 rounded-3xl bg-lync-light px-5 py-4 text-lync-dark">

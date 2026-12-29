@@ -4,6 +4,7 @@ import {
   adminRemove, adminRemoveMessage, adminSendBack, adminUninvite, nameOf, overview,
 } from '@/lib/friends/admin'
 import { groupsOn, teamAreaOn } from '@/lib/friends/db'
+import { markFeedback } from '@/lib/friends/feedback'
 import { answer, cookieOf, isUuid, json, sameSite } from '@/lib/friends/http'
 import { record, TEAM_COOKIE, teamMember } from '@/lib/friends/team'
 
@@ -35,6 +36,8 @@ const ACTIONS: Record<string, Action> = {
   recheck: { does: 'looked up again', run: (b) => adminRecheck(b.id) },
   'close-report': { does: 'closed a report about', run: (b) => adminCloseReport(b.id, false) },
   'close-report-remove': { does: 'closed a report and removed', run: (b) => adminCloseReport(b.id, true) },
+  'feedback-done': { does: 'marked feedback as done', needs: 'number', run: (b) => markFeedback(Number(b.id), true) },
+  'feedback-new': { does: 'marked feedback as new', needs: 'number', run: (b) => markFeedback(Number(b.id), false) },
   invite: { does: 'added to early access', needs: 'any', run: (b, by) => adminInvite(b.note, by) },
   uninvite: { does: 'took someone off early access', needs: 'any', run: (b) => adminUninvite(b.note) },
   'assistant-on': { does: 'switched the assistant on', needs: 'any', run: () => adminAssistant(true) },

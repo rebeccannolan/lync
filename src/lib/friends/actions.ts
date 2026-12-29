@@ -5,6 +5,7 @@ import { requestCode, signOut, verifyCode } from './auth'
 import { letIn } from './auto'
 import { friendsOn } from './db'
 import { eventChoices } from './events'
+import * as feedback from './feedback'
 import * as groups from './groups'
 import { checkKnown } from './known'
 import { mailMustWork } from './mail'
@@ -127,6 +128,21 @@ export async function startChat(other: string) {
     const { chat, both } = await members.startChat(me, other)
     if (both) later(() => announceHi(me, other, chat))
     return chat
+  })
+}
+
+export async function sendFeedback(input: { kind: string; body: string; reply: boolean }) {
+  return asMember(async (me) => {
+    await feedback.sendFeedback(me, input)
+    refresh()
+  })
+}
+
+/** She closed the card that asks for ideas. */
+export async function closeFeedbackCard() {
+  return asMember(async (me) => {
+    await feedback.closeFeedbackCard(me)
+    refresh()
   })
 }
 

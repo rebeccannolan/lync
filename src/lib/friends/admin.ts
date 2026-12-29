@@ -2,6 +2,7 @@ import { ASSISTANT, assistantReady, assistantSwitch, setAssistantSwitch } from '
 import { atOnce, cleanEmail, hash, type Later } from './auth'
 import { reasonsToLook } from './checks'
 import { access, friendsMode, groupsOn, q } from './db'
+import { feedbackList } from './feedback'
 import { findGroup, openGroups } from './groups'
 import { checkKnown, NOT_FOUND as UNKNOWN } from './known'
 import { changeLetter } from './letters'
@@ -102,7 +103,7 @@ const setup = (push: boolean) => [
 export async function overview() {
   const test = friendsMode() === 'test'
   const groups = groupsOn()
-  const [waiting, reports, members, emails, invites, log, helper, daily, messages, restricted, open, phones, [queue], [mine]] = await Promise.all([
+  const [waiting, reports, members, emails, invites, log, helper, daily, messages, restricted, open, phones, [queue], [mine], feedback] = await Promise.all([
     waitingList({ photos: true }),
     openReports(),
     q(`select ${PROFILE}, exists (select 1 from friend_sent s where s.key = 'once:auto:' || m.id) as auto from friend_members m where m.status = 'approved' order by m.paused_at nulls last, m.approved_at desc limit 500`),
@@ -122,9 +123,10 @@ export async function overview() {
     // The list above only holds the first ones.
     q<{ all: number; photos: number }>(`select count(*)::int as all, count(*) filter (where m.new_photo_id is not null and not m.photo_unsure)::int as photos from friend_members m where ${WAITING}`),
     q<{ status: string }>('select status from friend_members where email = $1', [ownerEmail()]),
+    feedbackList(),
   ])
   return {
-    waiting, queue, reports, members, emails, invites, log, daily: daily[0] ?? null, assistant: { ready: assistantReady(), on: helper }, setup: setup(phones !== null),
+    waiting, queue, reports, feedback, members, emails, invites, log, daily: daily[0] ?? null, assistant: { ready: assistantReady(), on: helper }, setup: setup(phones !== null),
     test, access: access(), team: teamEmails(), owner: { email: ownerEmail(), profile: mine?.status ?? null }, groups, messages, restricted, open,
   }
 }

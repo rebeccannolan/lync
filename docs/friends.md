@@ -58,6 +58,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
   Groups are opened and closed with the switches at `/admin/friends`; a new one starts closed.
 - `src/lib/friends/known.ts`: the lookup in MailerLite and Acuity: found, not found, or could not check. `checks.ts`: reasons to look closer.
 - `src/lib/friends/admin.ts`: the team's actions. Never reads private chats, only the copy inside a report.
+- `src/lib/friends/feedback.ts`: "Share your ideas", five a day per girl. Hidden until the table `friend_feedback` exists.
 - `src/lib/friends/member-facts.ts`: how many members and which countries, kept for an hour.
 - `src/lib/friends/team.ts`: who the owner is, the team login by email code, and the record of who did what.
 - `src/lib/friends/assistant.ts`: all the assistant can do. `scripts/friends-assistant.mjs` is its side.
@@ -156,6 +157,7 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 | Group messages | 12 months, or until the writer deletes her account or the team removes them |
 | Group membership, pauses | Until she leaves or deletes her account; removals stay until the team lifts them |
 | Reports with chat copy | 30 days after closing |
+| Ideas she sent the team | 12 months, or until she deletes her account |
 | Sign-in codes (fingerprint) / sessions | 10 minutes / 365 days after the last visit (team: 12 hours) |
 | Notification address of her phone | Until she switches it off, signs out or deletes her account, or the phone says it is gone |
 | Rate-limit counters (fingerprint of email and IP) | 2 days |

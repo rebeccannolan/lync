@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Lightbulb } from 'lucide-react'
 import { AppHeader } from '@/components/app/app-header'
 import { BlockedList, DeleteAccount, HideSwitch, LeaveButton, MailSwitches, WhatsAppRow } from '@/components/app/friends/account-buttons'
 import { OwnerLink } from '@/components/app/friends/owner-link'
 import { PushSwitch } from '@/components/app/friends/push'
 import { FriendPhoto, Notice } from '@/components/app/friends/ui'
 import { LEGAL_CONTACT_EMAIL } from '@/data/legal'
+import { feedbackReady } from '@/lib/friends/feedback'
 import { myBlocks } from '@/lib/friends/members'
 import { pushReady } from '@/lib/friends/push'
 import { currentMe } from '@/lib/friends/session'
@@ -20,7 +21,8 @@ const chevron = <ChevronRight size={18} aria-hidden className="shrink-0 text-lyn
 export default async function MePage() {
   const me = await currentMe()
   if (!me?.consented || me.status === 'new') redirect('/app')
-  const [blocked, pushKey] = await Promise.all([myBlocks(me.id), me.status === 'approved' && !me.paused ? pushReady() : null])
+  const active = me.status === 'approved' && !me.paused
+  const [blocked, pushKey, feedback] = await Promise.all([myBlocks(me.id), active ? pushReady() : null, active && feedbackReady()])
   const photo = me.new_photo_id ?? me.photo_id
   return (
     <>
@@ -38,6 +40,13 @@ export default async function MePage() {
           </Link>
         )}
         {me.lync && <OwnerLink />}
+        {feedback && (
+          <Link href="/app/feedback" className="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-sm">
+            <Lightbulb size={24} aria-hidden className="shrink-0 text-lync" />
+            <span className="min-w-0 flex-1"><span className="block font-semibold">Share your ideas</span><span className="block text-sm text-dark/75">What’s missing, what’s broken, what you love</span></span>
+            {chevron}
+          </Link>
+        )}
         {pushKey && <PushSwitch publicKey={pushKey} />}
         <MailSwitches on={{ hi: me.mail_hi, match: me.mail_match, fresh: me.mail_fresh }} />
         <ul className="divide-y divide-border overflow-hidden rounded-3xl bg-white shadow-sm">

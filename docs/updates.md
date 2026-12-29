@@ -2,6 +2,10 @@
 
 ## December 28, 2026
 
+### Session — App: share your ideas
+
+- `/app/feedback`, from Me and one small card after three days. The team reads it at `/admin/friends` under "Feedback". New table `friend_feedback`: run `npm run friends:setup`. Nothing shows until it exists.
+
 ### Session — App: more interests, who's here, the owner can write to every girl
 
 - "What you like" grew from 85 to 252 choices in 18 groups, all closed at first, with a count and a search box. Still 12 at most. Every old one is kept. A shared interest few girls picked counts one point more. Members from before see one small note they can close.

@@ -91,7 +91,11 @@ export const REPORT_REASONS = [
   ...URGENT_REASONS, 'Unkind', 'Not who she says she is', 'Selling or spam', 'Inappropriate photo or text', 'Something else',
 ] as const
 
-export const MAX = { name: 20, neighbourhood: 40, about: 300, message: 1000, details: 500, types: 2, hobbies: 12, looking_for: 8, events: 10 }
+export const MAX = { name: 20, neighbourhood: 40, about: 300, message: 1000, feedback: 1000, details: 500, types: 2, hobbies: 12, looking_for: 8, events: 10 }
+
+/** "Share your ideas": what she is telling the team. */
+export const FEEDBACK_KINDS = { idea: 'An idea', problem: 'Something isn’t working', love: 'Something I love' } as const
+export type FeedbackKind = keyof typeof FEEDBACK_KINDS
 
 /** When the list of interests grew. Girls who were in before see a small note about it. */
 export const MORE_HOBBIES_SINCE = '2026-12-29T06:00:00Z'

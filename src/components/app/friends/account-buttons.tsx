@@ -82,7 +82,7 @@ export function DeleteAccount() {
   return (
     <section className={`${card} space-y-3`}>
       <h2 className="font-display text-2xl font-semibold uppercase">Delete everything?</h2>
-      <p className="text-[15px] text-dark/75">Your profile, photo, hellos, matches, chats and messages are deleted straight away, for you and for the people you chat with. This can’t be undone.</p>
+      <p className="text-[15px] text-dark/75">Your profile, photo, hellos, matches, chats, messages and the ideas you sent us are deleted straight away, for you and for the people you chat with. This can’t be undone.</p>
       <ErrorText>{error}</ErrorText>
       <button type="button" disabled={busy} onClick={remove} className="w-full rounded-full bg-red-700 px-6 py-3 font-semibold text-white disabled:opacity-60">
         {busy ? 'Deleting…' : 'Yes, delete my account'}

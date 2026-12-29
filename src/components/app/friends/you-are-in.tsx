@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { gotIt } from '@/lib/friends/actions'
+import type { FirstHellos } from '@/lib/friends/matches'
+import { helloGoal, HelloProgress } from './first-hellos'
 import { primary } from './ui'
 
 /** True from the moment she sent her profile until her matches are on the screen. */
@@ -18,9 +20,10 @@ export function showArrival() {
 }
 
 /** The first time she opens the app after the team said yes. Stays until she taps it away or says hi to someone. */
-export function YouAreIn({ name, email = null, loading }: {
+export function YouAreIn({ name, email = null, step = null, loading }: {
   name: string | null
   /** No match yet: whether we will email her about the first. */ email?: boolean | null
+  /** Her first step, when there are girls to say hi to. */ step?: FirstHellos | null
   /** Her matches are still on their way. */ loading?: boolean
 }) {
   const [gone, setGone] = useState(false)
@@ -35,6 +38,12 @@ export function YouAreIn({ name, email = null, loading }: {
       <span className="mx-auto mb-4 flex size-20 items-center justify-center rounded-full bg-lync-dark text-white"><Check size={48} strokeWidth={3} aria-hidden /></span>
       <h2 id="in" tabIndex={-1} className="outline-none font-display text-3xl leading-tight font-semibold uppercase">You’re in{name && `, ${name}`}!</h2>
       <p className="mt-2 text-base leading-relaxed text-dark/75">Say hi to a girl you like the sound of. When she says hi back, your chat opens.</p>
+      {step && (
+        <div className="mt-5 text-left">
+          <p className="mb-2 font-semibold">Your first step: {helloGoal(step.goal).toLowerCase()}</p>
+          <HelloProgress {...step} />
+        </div>
+      )}
       {email !== null && (
         <p className="mt-4 rounded-2xl bg-lync-light px-4 py-3 text-[15px] leading-relaxed text-lync-dark">
           No match for you yet, and that’s okay: we’re just getting started and new girls keep joining.{' '}

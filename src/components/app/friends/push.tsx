@@ -49,7 +49,7 @@ function Help({ state }: { state: PushState | null }) {
 }
 
 /** Asks kindly, on her matches. "Not now" is for good on this phone; the switch stays in Me. */
-export function PushCard({ publicKey }: { publicKey: string }) {
+export function PushCard({ publicKey, saidHi = false }: { publicKey: string; /** She waits for a hi back. */ saidHi?: boolean }) {
   const { state, error, busy, flip } = usePush(publicKey)
   const [asked, setAsked] = useState<'no' | 'tapped' | 'closed'>('no')
   if (!state || asked === 'closed') return null
@@ -65,9 +65,9 @@ export function PushCard({ publicKey }: { publicKey: string }) {
       <div className="flex gap-4">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-lync-light text-lync-dark"><Icon size={24} aria-hidden /></span>
         <div className="min-w-0 flex-1" role="status">
-          <h2 id="push" className="text-lg leading-snug font-semibold [font-family:var(--font-body)]">{done ? 'Notifications are on!' : 'Want to know when you get a match?'}</h2>
+          <h2 id="push" className="text-lg leading-snug font-semibold [font-family:var(--font-body)]">{done ? 'Notifications are on!' : saidHi ? 'Want to know when a girl says hi back?' : 'Want to know when you get a match?'}</h2>
           <p className="mt-1 text-[15px] leading-relaxed text-dark/75">
-            {done ? 'You can turn them off in Me at any time.' : state === 'off' ? 'We’ll also tell you when a girl says hi or writes to you. No names on your lock screen.' : <Help state={state} />}
+            {done ? 'You can turn them off in Me at any time.' : state === 'off' ? `We’ll also tell you when ${saidHi ? 'you get a match or a message' : 'a girl says hi or writes to you'}. No names on your lock screen.` : <Help state={state} />}
           </p>
           <ErrorText>{error}</ErrorText>
         </div>

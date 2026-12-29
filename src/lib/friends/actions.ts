@@ -9,6 +9,7 @@ import * as feedback from './feedback'
 import * as groups from './groups'
 import { checkKnown } from './known'
 import { mailMustWork } from './mail'
+import { closeFirstHellos as closeStep } from './matches'
 import * as members from './members'
 import { alertTeam, announceHi, announceLyncChat, announceMessage, notNewHere, sawHobbies, setMail, stopMail, tellTeam } from './notify'
 import { clearSession, clientIp, currentMe, later, sessionToken, setSession } from './session'
@@ -142,6 +143,14 @@ export async function sendFeedback(input: { kind: string; body: string; reply: b
 export async function closeFeedbackCard() {
   return asMember(async (me) => {
     await feedback.closeFeedbackCard(me)
+    refresh()
+  })
+}
+
+/** She closed "Say hi to 3 girls". */
+export async function closeFirstHellos() {
+  return asMember(async (me) => {
+    await closeStep(me)
     refresh()
   })
 }

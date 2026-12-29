@@ -94,6 +94,10 @@ All server-only, in Vercel, Production only. A change needs a new deployment. `.
 - Lock screen texts have no names. iPhone: only from the home screen app, iOS 16.4 or newer.
 - Joining is one component, `join.tsx`: form, "Your profile is in!", "One small change". The new screen shows as soon as the
   server says saved, never after a reload. A lost connection shows a message by the button; sending twice is safe.
+- First step (`startTalking` in `matches.ts`): "Say hi to 3 girls" above her matches until she did, closed it (`once:hellos:<id>`), or her first hi is a
+  week old. Lower than three when she can't say hi to three. Also for girls from before without a hi. After it, or below her matches, the question about notifications.
+- "New here, say hi": up to three girls accepted in the last 7 days, best fit first, for girls past their first step. A tap counts as a new girl, so no row
+  without room this week. Girls who said hi to her always come above both. Neither sends anything by itself.
 - "You're in!" shows on her matches until she taps "Got it" or says hi. Kept as a line in `friend_sent` (`once:in:<id>`).
 - First match email: once per girl, ever (`once:first:<id>`), in place of the "new matches" one. It goes out when the team
   approves someone, to her (as one extra line in the welcome email) and to girls still waiting; the daily job catches the rest.

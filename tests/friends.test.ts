@@ -30,7 +30,7 @@ import { reasonsToLook } from '../src/lib/friends/checks'
 import * as g from '../src/lib/friends/groups'
 import { GOOD_FIT, match, POINTS, type Matchable } from '../src/lib/friends/match'
 import * as feedback from '../src/lib/friends/feedback'
-import { matches, OWNER_PAGE } from '../src/lib/friends/matches'
+import { closeFirstHellos, matches, OWNER_PAGE, startTalking } from '../src/lib/friends/matches'
 import { countMembers, publicFacts } from '../src/lib/friends/member-facts'
 import { chatNote } from '../src/lib/friends/started'
 import { FRIEND_GROUPS, GROUPS, HOBBIES, HOBBY_GROUPS, hobbyWord, LOOKING_FOR, TYPES } from '../src/lib/friends/options'
@@ -2816,4 +2816,140 @@ test('feedback: without its table nothing shows and everything else works', asyn
     for (const part of TABLES().split(/;\s*\n/).filter((x) => x.includes('friend_feedback'))) await q(part)
     feedback.lookForFeedbackAgain()
   }
+})
+
+// ── First hellos, and girls who just joined ─────────────────
+
+const start = async (id: string) => startTalking(id, await matches(id))
+const stepOf = async (id: string) => (await start(id)).step
+const freshOf = async (id: string) => (await start(id)).fresh.map((f) => f.name)
+const firstPick = async (id: string) => (await matches(id)).picks[0].card.id
+/** Accepted long ago, and done with the first step. */
+async function settled(name: string, extra = {}) {
+  const id = await member(name, extra)
+  await q(`update friend_members set approved_at = now() - interval '30 days' where id = $1`, [id])
+  await closeFirstHellos(id)
+  return id
+}
+
+test('first hellos: three girls, one after the other, then the step is gone for good', async () => {
+  const ana = await member('Ana')
+  for (const n of ['Eva', 'Mia', 'Zoe', 'Lea', 'Noa']) await member(n)
+  for (const said of [0, 1, 2]) {
+    assert.deepEqual(await start(ana), { step: { said, goal: 3 }, fresh: [] })
+    await m.answer(ana, await firstPick(ana), 'hi')
+  }
+  assert.equal(await stepOf(ana), null)
+  await q(`update friend_hellos set created_at = now() - interval '8 days'`)
+  await q(`update friend_picks set created_at = now() - interval '8 days'`)
+  await tidyUp()
+  assert.equal(await stepOf(ana), null, 'also when she has room again')
+})
+
+test('first hellos: the number follows how many girls she can say hi to', async () => {
+  const ana = await member('Ana')
+  assert.equal(await stepOf(ana), null, 'nobody to say hi to')
+  const eva = await member('Eva')
+  assert.deepEqual(await stepOf(ana), { said: 0, goal: 1 })
+  await member('Mia')
+  assert.deepEqual(await stepOf(ana), { said: 0, goal: 2 })
+  for (const n of ['Zoe', 'Lea', 'Noa']) await member(n)
+  assert.deepEqual(await stepOf(ana), { said: 0, goal: 3 })
+  // "Not now" uses one of her three new girls this week.
+  await m.answer(ana, eva, 'later')
+  assert.deepEqual(await stepOf(ana), { said: 0, goal: 2 })
+  await m.block(ana, await firstPick(ana))
+  assert.deepEqual(await stepOf(ana), { said: 0, goal: 1 }, 'a block doesn’t give the place back')
+  await m.answer(ana, await firstPick(ana), 'hi')
+  assert.equal(await stepOf(ana), null, 'she did all she could')
+})
+
+test('first hellos: also for a girl from before without a hi, not for one who already started, and she can close it', async () => {
+  const [ana, eva, mia] = [await member('Ana'), await member('Eva'), await member('Mia')]
+  await q(`update friend_members set approved_at = now() - interval '40 days'`)
+  await notify.notNewHere(ana)
+  assert.deepEqual(await stepOf(ana), { said: 0, goal: 2 })
+  await m.answer(eva, mia, 'hi')
+  await q(`update friend_hellos set created_at = now() - interval '8 days'`)
+  assert.equal(await stepOf(eva), null)
+  await closeFirstHellos(ana)
+  await closeFirstHellos(ana)
+  await tidyUp()
+  assert.equal(await stepOf(ana), null)
+  assert.equal((await matches(ana)).picks.length, 2, 'her matches stay')
+})
+
+test('first hellos and new girls: never for the owner or a hidden girl, and a paused one can’t ask', async () => {
+  const [her, ana] = [await owner(), await member('Ana')]
+  await member('Eva')
+  assert.deepEqual(await start(her), { step: null, fresh: [] })
+  await m.answer(ana, her, 'hi')
+  assert.deepEqual(await stepOf(ana), { said: 0, goal: 1 }, 'a hi to the Lync team is not one of the girls')
+  await m.setHidden(ana, true)
+  assert.deepEqual(await start(ana), { step: null, fresh: [] })
+  await m.setHidden(ana, false)
+  await q('update friend_members set paused_at = now() where id = $1', [ana])
+  await assert.rejects(startTalking(ana, { picks: [], left: 3 }), /approved members/)
+})
+
+test('new girls: accepted this week, best fit first, without her matches', async () => {
+  const ana = await settled('Ana', { hobbies: ['Coffee', 'Books', 'Yoga'] })
+  for (const n of ['Eva', 'Mia']) await settled(n, { hobbies: ['Coffee', 'Books', 'Yoga'] })
+  assert.equal((await matches(ana)).picks.length, 2)
+  assert.deepEqual(await freshOf(ana), [], 'nobody new, no row')
+  await member('Lea', { hobbies: ['Coffee'], looking_for: ['Flatmate'], neighbourhood: 'Sol' })
+  await member('Zoe')
+  await member('Old')
+  await q(`update friend_members set approved_at = now() - interval '8 days' where first_name = 'Old'`)
+  await joined('Wait')
+  await member('Gone', { here_from: '2020-01', here_until: '2020-02' })
+  const { fresh } = await start(ana)
+  assert.deepEqual(fresh.map((f) => f.name), ['Zoe', 'Lea'])
+  assert.deepEqual(Object.keys(fresh[0]).sort(), ['id', 'lync', 'name', 'photo_id', 'why'])
+  assert.match(fresh[0].why!, /you both love/)
+  for (const n of ['Una', 'Ida', 'Pia']) await member(n)
+  assert.equal((await freshOf(ana)).length, 3, 'a small row')
+})
+
+test('new girls: never herself, the Lync team, hidden, paused, blocked, or one she already answered or heard from', async () => {
+  const ana = await settled('Ana')
+  for (const n of ['Eva', 'Mia']) await settled(n)
+  await q(`update friend_members set plan = 'plus' where id = $1`, [ana]) // room for everyone, so only the rules count
+  await matches(ana)
+  await q(`update friend_members set approved_at = now() where id = $1`, [ana])
+  await owner()
+  const ids: Record<string, string> = {}
+  for (const n of ['Hidden', 'Paused', 'Blocked', 'Blocker', 'Hello', 'Later', 'Wrote', 'Zoe']) ids[n] = await member(n)
+  await m.setHidden(ids.Hidden, true)
+  await q('update friend_members set paused_at = now() where id = $1', [ids.Paused])
+  await m.block(ana, ids.Blocked)
+  await m.block(ids.Blocker, ana)
+  await m.answer(ana, ids.Hello, 'hi')
+  await m.answer(ana, ids.Later, 'later')
+  await m.answer(ids.Wrote, ana, 'hi')
+  const found = await matches(ana)
+  assert.deepEqual(await freshOf(ana), ['Zoe'])
+  assert.deepEqual(found.hellos.map((h) => h.name), ['Wrote'], 'she comes first, in "said hi to you"')
+})
+
+test('new girls: one tap says hi and takes one of her new girls; without room there is no row', async () => {
+  const ana = await settled('Ana')
+  for (const n of ['Eva', 'Mia']) await settled(n)
+  await matches(ana)
+  for (const n of ['Zoe', 'Lea']) await member(n)
+  const { fresh } = await start(ana)
+  assert.equal(fresh.length, 2)
+  await m.answer(ana, fresh[0].id, 'hi')
+  assert.equal((await matches(ana)).left, 0)
+  assert.deepEqual(await freshOf(ana), [])
+  await assert.rejects(m.answer(ana, fresh[1].id, 'hi'), /met your new girls/)
+})
+
+test('first hellos and new girls: looking at them sends nothing', async () => {
+  const ana = await settled('Ana')
+  for (const n of ['Eva', 'Mia', 'Zoe', 'Lea']) await member(n)
+  const before = (await mails()).length
+  await start(ana)
+  await stepOf((await q<{ id: string }>(`select id from friend_members where first_name = 'Eva'`))[0].id)
+  assert.equal((await mails()).length, before)
 })

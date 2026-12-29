@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { answer } from '@/lib/friends/actions'
-import type { SmallCard } from '@/lib/friends/matches'
+import type { NewGirl, SmallCard } from '@/lib/friends/matches'
 import { LyncBadge } from './lync-badge'
 import { ErrorText, FriendPhoto, primary } from './ui'
 
@@ -17,7 +17,17 @@ export function HelloRows({ hellos }: { hellos: SmallCard[] }) {
   )
 }
 
-function HelloRow({ id, name, photo_id, lync }: SmallCard) {
+/** Girls accepted this week, best fit first. One tap says hi. */
+export function NewGirls({ girls }: { girls: NewGirl[] }) {
+  return (
+    <section aria-labelledby="new-girls" className="rounded-3xl bg-white p-2 shadow-sm">
+      <h2 id="new-girls" className="px-2 pt-2 pb-1 font-semibold [font-family:var(--font-body)]">New here, say hi <span aria-hidden>👋</span></h2>
+      <ul>{girls.map((g) => <HelloRow key={g.id} {...g} isNew />)}</ul>
+    </section>
+  )
+}
+
+function HelloRow({ id, name, photo_id, lync, why, isNew = false }: SmallCard & { why?: string | null; isNew?: boolean }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [opening, start] = useTransition()
@@ -38,12 +48,14 @@ function HelloRow({ id, name, photo_id, lync }: SmallCard) {
         <Link href={`/app/people/${id}`} className="flex min-w-0 flex-1 items-center gap-3">
           <FriendPhoto id={photo_id} className="size-12" />
           <span className="min-w-0 flex-1 leading-snug">
-            <span className="block font-semibold break-words">{name} said hi {lync && <LyncBadge />}</span>
-            <span className="text-sm font-semibold text-lync-dark underline">See her profile</span>
+            <span className="block font-semibold break-words">{name}{!isNew && ' said hi'} {lync && <LyncBadge />}</span>
+            {isNew && why
+              ? <span className="block text-sm text-dark/75 first-letter:uppercase">{why}</span>
+              : <span className="text-sm font-semibold text-lync-dark underline">See her profile</span>}
           </span>
         </Link>
-        <button type="button" disabled={busy || opening} onClick={sayHi} aria-label={`Say hi back to ${name}`} className={`${primary} shrink-0 px-4 text-[15px] whitespace-nowrap`}>
-          {busy || opening ? 'Opening…' : 'Say hi back'}
+        <button type="button" disabled={busy || opening} onClick={sayHi} aria-label={`Say hi ${isNew ? '' : 'back '}to ${name}`} className={`${primary} shrink-0 px-4 text-[15px] whitespace-nowrap`}>
+          {isNew ? (busy || opening ? 'One moment…' : 'Say hi') : busy || opening ? 'Opening…' : 'Say hi back'}
         </button>
       </div>
       <ErrorText>{error}</ErrorText>

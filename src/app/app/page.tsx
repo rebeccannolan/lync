@@ -5,7 +5,8 @@ import { LeaveButton } from '@/components/app/friends/account-buttons'
 import { ConsentForm } from '@/components/app/friends/consent-form'
 import { HobbiesNote } from '@/components/app/friends/hobbies-note'
 import { FeedbackCard } from '@/components/app/friends/feedback-card'
-import { HelloRows } from '@/components/app/friends/hello-rows'
+import { FirstHellosCard } from '@/components/app/friends/first-hellos'
+import { HelloRows, NewGirls } from '@/components/app/friends/hello-rows'
 import { HiddenNote } from '@/components/app/friends/hidden-note'
 import { Join } from '@/components/app/friends/join'
 import { LimitReached } from '@/components/app/friends/limit-reached'
@@ -20,7 +21,7 @@ import { LEGAL_CONTACT_EMAIL } from '@/data/legal'
 import { access, friendsMode, friendsOn, groupsOn } from '@/lib/friends/db'
 import { soon } from '@/lib/friends/dates'
 import { feedbackCard } from '@/lib/friends/feedback'
-import { matches } from '@/lib/friends/matches'
+import { matches, startTalking } from '@/lib/friends/matches'
 import { memberFacts, publicFacts } from '@/lib/friends/member-facts'
 import type { Me } from '@/lib/friends/members'
 import { moreHobbies, newHere } from '@/lib/friends/notify'
@@ -123,10 +124,35 @@ function Rows({ label, rows }: { label: string; rows: RowLink[] }) {
 }
 
 async function Matches({ me, pages }: { me: Me; pages: number }) {
-  const [{ picks, few, sent, hellos, next, more }, isNew, pushKey, newHobbies, facts, askIdeas] = await Promise.all([matches(me.id, pages), newHere(me.id), pushReady(), moreHobbies(me.id), memberFacts(), feedbackCard(me.id)])
+  const mine = matches(me.id, pages)
+  const [{ picks, few, sent, hellos, next, more }, { step, fresh }, isNew, pushKey, newHobbies, facts, askIdeas] = await Promise.all([
+    mine, mine.then((found) => startTalking(me.id, found)), newHere(me.id), pushReady(), moreHobbies(me.id), memberFacts(), feedbackCard(me.id),
+  ])
   // One girl is not a group.
   const whosHere = facts && facts.members > 1 && <WhosHere {...facts} />
   const nobodyYet = picks.length === 0 && !next && sent.length === 0 && hellos.length === 0
+  // Girls who said hi to her come first, then one card that helps her start: "You're in!", her first step, or who is new.
+  const saidHi = me.lync ? [] : picks.filter((p) => p.card.said_hi)
+  const others = me.lync ? picks : picks.filter((p) => !p.card.said_hi)
+  const firstStep = !me.lync && others.length > 0 ? step : null
+  const showNew = !isNew && !step && fresh.length > 0
+  const push = (!isNew || me.lync) && pushKey && <PushCard publicKey={pushKey} saidHi={sent.some((h) => !h.chat)} />
+  /* One small note at a time. */
+  const note = !isNew && (newHobbies ? <HobbiesNote /> : askIdeas && <FeedbackCard />)
+  const askAnswers = me.answers.length === 0 && (
+    <Link href="/app/me/profile" className="flex items-center gap-3 rounded-3xl bg-lync-light px-5 py-4 text-lync-dark">
+      <Sparkles size={22} aria-hidden className="shrink-0" />
+      <span className="flex-1 text-[15px] leading-snug font-semibold">Answer a fun question or two, so she has something to say hi about</span>
+      <ChevronRight size={18} aria-hidden className="shrink-0" />
+    </Link>
+  )
+  const growing = few && picks.length > 0 && (
+    <Notice title="We’re still growing">
+      Not many girls fit you closely yet. These are the closest, with what you really share. More girls join all the time.
+    </Notice>
+  )
+  // Then everything that is not about saying hi waits below her matches.
+  const quiet = Boolean(!isNew && firstStep) || showNew
   return (
     <>
       <AppHeader title="Your matches" intro={me.lync ? 'Every girl in the app, best fit first. Write to anyone.' : 'Picked for you, from what you share.'} />
@@ -140,28 +166,19 @@ async function Matches({ me, pages }: { me: Me; pages: number }) {
                 <Link href="/app/me/profile" className={`${primary} mt-4 block text-center`}>Fix my profile</Link>
               </section>
             )}
-            {isNew && !me.lync && <YouAreIn name={me.first_name} email={nobodyYet ? me.mail_fresh : null} />}
+            {isNew && !me.lync && <YouAreIn name={me.first_name} email={nobodyYet ? me.mail_fresh : null} step={hellos.length + saidHi.length ? null : firstStep} />}
             {hellos.length > 0 && <HelloRows hellos={hellos} />}
-            {(!isNew || me.lync) && pushKey && <PushCard publicKey={pushKey} />}
+            {saidHi.map((pick) => <MatchCard key={pick.card.id} pick={pick} />)}
+            {!isNew && firstStep && <FirstHellosCard step={firstStep} />}
+            {!firstStep && push}
+            {showNew && <NewGirls girls={fresh} />}
             {me.lync && <OwnerLink />}
-            {!isNew && newHobbies && <HobbiesNote />}
-            {/* One small note at a time. */}
-            {!isNew && !newHobbies && askIdeas && <FeedbackCard />}
+            {!quiet && note}
             {me.lync && whosHere}
-            {me.answers.length === 0 && (
-              <Link href="/app/me/profile" className="flex items-center gap-3 rounded-3xl bg-lync-light px-5 py-4 text-lync-dark">
-                <Sparkles size={22} aria-hidden className="shrink-0" />
-                <span className="flex-1 text-[15px] leading-snug font-semibold">Answer a fun question or two, so she has something to say hi about</span>
-                <ChevronRight size={18} aria-hidden className="shrink-0" />
-              </Link>
-            )}
-            {few && picks.length > 0 && (
-              <Notice title="We’re still growing">
-                Not many girls fit you closely yet. These are the closest, with what you really share. More girls join all the time.
-              </Notice>
-            )}
+            {!quiet && askAnswers}
+            {!quiet && growing}
             <div aria-live="polite" className="space-y-4">
-              {picks.map((pick) => <MatchCard key={pick.card.id} pick={pick} owner={me.lync} />)}
+              {others.map((pick) => <MatchCard key={pick.card.id} pick={pick} owner={me.lync} />)}
               {more && <Link href={`/app?show=${pages + 1}`} scroll={false} className={`${primary} block text-center`}>Show more girls</Link>}
               {picks.length === 0 && !(isNew && nobodyYet && !me.lync) && (next ? <LimitReached next={next} /> : (
                 <div className={box}>
@@ -171,6 +188,8 @@ async function Matches({ me, pages }: { me: Me; pages: number }) {
                 </div>
               ))}
             </div>
+            {firstStep && push}
+            {quiet && <>{growing}{note}{askAnswers}</>}
             {sent.length > 0 && (
               <Rows label="You said hi" rows={sent.map((h) => ({ ...h, href: h.chat ? `/app/chats/${h.chat}` : `/app/people/${h.id}`, text: h.chat ? `You and ${h.name} both said hi 🎉` : h.name, small: h.chat ? 'Your chat is open' : 'If she says hi too, your chat opens' }))} />
             )}

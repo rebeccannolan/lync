@@ -1,6 +1,6 @@
 import { q } from './db'
 import { match, type Match } from './match'
-import { approved, badge, CARD, type Card, consentVersion, NO_BLOCK, ON_SHOW } from './members'
+import { approved, badge, CARD, type Card, consentVersion, type Me, NO_BLOCK, ON_SHOW } from './members'
 import { MATCHES } from './plans'
 import { quota, type Quota } from './quota'
 import { ownerId } from './team'
@@ -46,6 +46,29 @@ async function rareHobbies(): Promise<Set<string>> {
   return new Set(rows.map((r) => r.hobby))
 }
 
+type Compare = (card: Card) => Match | null
+/** Compares every girl with her, by what is rare and which month it is today. */
+async function comparer(my: Me): Promise<Compare> {
+  const [[{ now }], rare] = await Promise.all([q<{ now: string }>(`select to_char(now() at time zone 'Europe/Madrid', 'YYYY-MM') as now`), rareHobbies()])
+  const mine = { ...my, here_from: my.here_from!, country: my.country! }
+  return (card) => match(mine, card, now, rare)
+}
+const paramsFor = async (me: string) => [me, consentVersion(), await ownerId()]
+
+/** Girls she could still meet, best fit first: not her match yet, no answer between them. `recent`: accepted in the last days only. */
+async function notMetYet(me: string, compare: Compare, params: unknown[], recent = false): Promise<Ranked[]> {
+  const cards = await badge(await q<Omit<Card, 'lync'>>(
+    `select ${CARD} from friend_members m where ${ALLOWED} and ${NOT_ANSWERED} and not ${SAID_HI}
+       and not exists (select 1 from friend_picks p where p.member_id = $1 and p.other_id = m.id)
+       ${recent ? `and ${NO_CHAT} and m.approved_at > now() - make_interval(days => ${NEW_GIRL_DAYS})` : ''}`,
+    params
+  ))
+  return cards.flatMap((card) => {
+    const found = compare(card)
+    return found ? [{ card, ...found }] : []
+  }).sort(byBest)
+}
+
 /** How many girls the owner sees at a time. */
 export const OWNER_PAGE = 30
 
@@ -53,11 +76,7 @@ export const OWNER_PAGE = 30
 export async function matches(me: string, pages = 1): Promise<Matches> {
   const my = await approved(me)
   if (my.hidden) return { picks: [], best: null, few: false, sent: [], hellos: [], left: 0, next: null, more: false } // hidden works both ways
-  const [{ now }] = await q<{ now: string }>(`select to_char(now() at time zone 'Europe/Madrid', 'YYYY-MM') as now`)
-  const mine = { ...my, here_from: my.here_from!, country: my.country! }
-  const rare = await rareHobbies()
-  const compare = (card: Card) => match(mine, card, now, rare)
-  const params = [me, consentVersion(), await ownerId()]
+  const [compare, params] = await Promise.all([comparer(my), paramsFor(me)])
 
   if (my.lync) return everyone(me, compare, params, pages)
 
@@ -73,18 +92,7 @@ export async function matches(me: string, pages = 1): Promise<Matches> {
   const room = Math.min(MATCHES.atOnce - kept.length, left ?? Infinity)
   if (room > 0) {
     // Girls who said hi first don't take a place: she can answer them anyway.
-    const others = await badge(await q<Omit<Card, 'lync'>>(
-      `select ${CARD} from friend_members m where ${ALLOWED} and ${NOT_ANSWERED} and not ${SAID_HI}
-         and not exists (select 1 from friend_picks p where p.member_id = $1 and p.other_id = m.id)`,
-      params
-    ))
-    const fresh = others
-      .flatMap((card) => {
-        const found = compare(card)
-        return found ? [{ card, ...found }] : []
-      })
-      .sort(byBest)
-      .slice(0, room)
+    const fresh = (await notMetYet(me, compare, params)).slice(0, room)
     for (const one of fresh) {
       await q('insert into friend_picks (member_id, other_id) values ($1, $2) on conflict do nothing', [me, one.card.id])
       kept.push(one)
@@ -103,7 +111,7 @@ export async function matches(me: string, pages = 1): Promise<Matches> {
 }
 
 /** Every girl on show for the owner. `best` stays empty, so she never gets the "first match" email. */
-async function everyone(me: string, compare: (card: Card) => Match | null, params: unknown[], pages: number): Promise<Matches> {
+async function everyone(me: string, compare: Compare, params: unknown[], pages: number): Promise<Matches> {
   const cards = await badge(await q<Omit<Card, 'lync'>>(`select ${CARD} from friend_members m where ${ALLOWED} order by m.approved_at desc, m.id`, params))
   // Also the girls who are never in Madrid at the same time: she can write to anyone.
   const all = cards.map((card) => ({ card, ...(compare(card) ?? { score: -1, good: false, reasons: [], shared: [] }) })).sort(byBest)
@@ -132,6 +140,53 @@ async function saidHi(me: string): Promise<{ sent: Matches['sent']; hellos: Smal
     ),
   ])
   return { sent: await badge(sent), hellos: await badge(hellos) }
+}
+
+// ── Her first hellos, and girls who just joined ─────────────
+
+/** "Say hi to 3 girls" */
+export const FIRST_HELLOS = 3
+/** A girl is new for this many days after she was accepted. */
+export const NEW_GIRL_DAYS = 7
+/** At most this many in the "New here" row. */
+export const NEW_GIRLS_SHOWN = 3
+
+/** `goal` is lower than three when there are fewer girls she can say hi to. */
+export type FirstHellos = { said: number; goal: number }
+export type NewGirl = { id: string; name: string; photo_id: string; lync: boolean; /** What they share. */ why: string | null }
+
+const CLOSED = `'once:hellos:' || $1::text`
+/** She closed the step, or it is done: it never comes back. */
+export const closeFirstHellos = (me: string) => q(`insert into friend_sent (key) values (${CLOSED}) on conflict do nothing`, [me])
+
+/**
+ * What helps her start talking, after `matches` filled her places. One of the two at most:
+ * - `step`: "Say hi to 3 girls", from her first day until a week after her first hi;
+ * - `fresh`: girls accepted this week, only while she has room to say hi to someone new.
+ */
+export async function startTalking(me: string, { picks, left }: { picks: unknown[]; left: number | null }): Promise<{ step: FirstHellos | null; fresh: NewGirl[] }> {
+  const my = await approved(me)
+  if (my.hidden || my.lync) return { step: null, fresh: [] }
+  const [[hi], [closed], compare, params] = await Promise.all([
+    q<{ said: number; early: boolean }>(
+      `select count(*)::int as said, coalesce(min(created_at) > now() - interval '7 days', true) as early
+       from friend_hellos where from_id = $1 and kind = 'hi' and to_id is distinct from $2::uuid`,
+      [me, await ownerId()]
+    ),
+    q(`select 1 from friend_sent where key = ${CLOSED}`, [me]),
+    comparer(my),
+    paramsFor(me),
+  ])
+  if (!closed && hi.early) {
+    const others = left === 0 ? 0 : (await notMetYet(me, compare, params)).length
+    const canSay = picks.length + Math.min(left ?? Infinity, others)
+    const goal = Math.min(FIRST_HELLOS, hi.said + canSay)
+    if (hi.said < goal) return { step: { said: hi.said, goal }, fresh: [] }
+    if (hi.said > 0) await closeFirstHellos(me)
+  }
+  if (left === 0) return { step: null, fresh: [] }
+  const fresh = (await notMetYet(me, compare, params, true)).slice(0, NEW_GIRLS_SHOWN)
+  return { step: null, fresh: fresh.map(({ card, reasons }) => ({ id: card.id, name: card.first_name, photo_id: card.photo_id, lync: card.lync, why: reasons[0] ?? null })) }
 }
 
 type Ranked = Match & { card: Card }

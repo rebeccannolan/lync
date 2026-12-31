@@ -2,7 +2,6 @@ import type { MetadataRoute } from 'next'
 import { SHOW_STUDY_ABROAD, SITE_URL } from '@/lib/constants'
 import { legalIsDraft } from '@/data/legal'
 import { resources } from '@/data/study-abroad'
-import { getRetreatSlugs } from '@/lib/sanity/fetchers'
 import { getEventPageSlugs } from '@/lib/event-pages'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -14,7 +13,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(SHOW_STUDY_ABROAD
       ? [{ url: `${SITE_URL}/study-abroad`, lastModified: new Date(), changeFrequency: 'monthly' as const, priority: 0.8 }]
       : []),
-    { url: `${SITE_URL}/retreats`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/membership`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/creators`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/guides`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
@@ -31,14 +29,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }))
 
-  const retreatSlugs = await getRetreatSlugs()
-  const retreatEntries: MetadataRoute.Sitemap = retreatSlugs.map((r) => ({
-    url: `${SITE_URL}/retreats/${r.slug}`,
-    lastModified: new Date(),
-    changeFrequency: 'monthly' as const,
-    priority: 0.8,
-  }))
-
   const eventEntries: MetadataRoute.Sitemap = (await getEventPageSlugs()).map((slug) => ({
     url: `${SITE_URL}/events/${slug}`,
     lastModified: new Date(),
@@ -46,5 +36,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }))
 
-  return [...staticPages, ...eventEntries, ...resourceEntries, ...retreatEntries]
+  return [...staticPages, ...eventEntries, ...resourceEntries]
 }

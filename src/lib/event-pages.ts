@@ -1,5 +1,6 @@
 import type { Event } from './types'
 import { getUpcomingEvents, loadUpcomingEvents } from './acuity'
+import { retreatUrl } from './constants'
 import { isSoldOut } from './spots'
 import { displayTitle, eventWhere } from './event-place'
 import { getRetreatLinks, getSanityEventPage, getSanityEventRules } from './sanity/event-pages'
@@ -10,7 +11,7 @@ import { sampleTestimonials } from '@/data/event-pages.sample'
 /**
  * Give each event the address of its own page (`pageHref`), tidy its text, and
  * move the neighbourhood from its title to `where`.
- * Retreats that already have a page under /retreats keep using that one.
+ * Retreats link to their page on lyncretreats.com.
  */
 export async function withPageLinks(events: Event[]): Promise<Event[]> {
   const [rules, retreats] = await Promise.all([getSanityEventRules(), getRetreatLinks()])
@@ -29,7 +30,7 @@ export async function withPageLinks(events: Event[]): Promise<Event[]> {
       title: cardTitle ?? displayTitle(event.title),
       description: cleanText(event.description),
       image: (!retreat && page?.cardImage) || event.image,
-      pageHref: retreat ? `/retreats/${retreat.slug}` : `/events/${slug}`,
+      pageHref: retreat ? retreatUrl(retreat.slug) : `/events/${slug}`,
       where: retreat ? retreat.location || undefined : eventWhere(event, pageWhere || undefined),
     }
   })

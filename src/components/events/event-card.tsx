@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { SoldOutSign } from '@/components/events/sold-out-sign'
 import { SpotsBadge } from '@/components/events/spots'
+import { NewTabHint, newTabProps } from '@/components/ui/new-tab'
 import { isSoldOut } from '@/lib/spots'
 import { Event } from '@/lib/types'
 import { formatDate, formatTime } from '@/lib/utils'
@@ -106,8 +107,9 @@ export function EventCard({ event }: EventCardProps) {
 
   if (event.pageHref) {
     return (
-      <Link href={event.pageHref} className="block h-full">
+      <Link href={event.pageHref} {...newTabProps(event.pageHref)} className="block h-full">
         {card}
+        <NewTabHint href={event.pageHref} />
       </Link>
     )
   }

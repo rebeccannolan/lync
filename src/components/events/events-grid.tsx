@@ -9,6 +9,8 @@ import { SpotsBadge } from '@/components/events/spots'
 import { JoinButton } from '@/components/ui/join-button'
 import { Kicker } from '@/components/ui/kicker'
 import { PILL_BLUE, PILL_WHITE } from '@/components/ui/pill'
+import { NewTabHint, newTabProps } from '@/components/ui/new-tab'
+import { RETREATS_URL } from '@/lib/constants'
 import type { Event } from '@/lib/types'
 import { clock, cn, monthName, plusTitle, shortDay, shortPlace, shortPrice } from '@/lib/utils'
 
@@ -146,8 +148,9 @@ function LeadCard({ event, pick }: { event: Event; pick: Pick }) {
         <Kicker tone="butter">{pick.isOurPick ? 'our pick' : 'up next'}</Kicker>
         <h2 className="headline my-3 text-[38px] lowercase md:text-[56px]">
           {event.pageHref ? (
-            <Link href={event.pageHref} className="rounded-md outline-none hover:underline focus-visible:ring-2 focus-visible:ring-white">
+            <Link href={event.pageHref} {...newTabProps(event.pageHref)} className="rounded-md outline-none hover:underline focus-visible:ring-2 focus-visible:ring-white">
               {plusTitle(event.title)}
+              <NewTabHint href={event.pageHref} />
             </Link>
           ) : (
             plusTitle(event.title)
@@ -160,7 +163,8 @@ function LeadCard({ event, pick }: { event: Event; pick: Pick }) {
           <SpotsBadge event={event} />
         </p>
         <CardFlags countries={event.countries} className="mt-3" />
-        {event.schedulingUrl && (
+        {/* Retreats are only paid for on lyncretreats.com. */}
+        {event.schedulingUrl && !event.pageHref?.startsWith(RETREATS_URL) && (
           <a href={event.schedulingUrl} target="_blank" rel="noopener noreferrer" className={`${PILL_WHITE} mt-6`}>
             {event.price === 'Free' ? 'Book for free' : `Book for ${shortPrice(event.price)}`}
             <span className="sr-only">: {event.title}</span>

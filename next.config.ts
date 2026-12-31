@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { RETREAT_SLUGS, RETREATS_URL, retreatUrl } from './src/lib/constants'
 
 const nextConfig: NextConfig = {
   // "Finish setup" on /admin/creators reads this file on the server.
@@ -21,6 +22,9 @@ const nextConfig: NextConfig = {
     { source: '/app/retreats/:path*', destination: '/app', permanent: false },
     { source: '/app/more', destination: '/app/me', permanent: false },
     { source: '/accommodations', destination: '/find-an-apartment', permanent: true },
+    // Retreats live on lyncretreats.com. The catch-all stays last.
+    ...RETREAT_SLUGS.map((slug) => ({ source: `/retreats/${slug}`, destination: retreatUrl(slug), permanent: true })),
+    { source: '/retreats/:path*', destination: RETREATS_URL, permanent: true },
     // The day party's address from before it had its own page.
     { source: '/events/day-party-with-a-live-dj', destination: '/events/dj-day-party', permanent: true },
     // No blog for now. Temporary, and the posts stay in Sanity.

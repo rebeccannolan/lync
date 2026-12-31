@@ -1,5 +1,12 @@
 # LYNC — Updates
 
+## December 30, 2026
+
+### Session — Old retreat pages taken down
+
+- `/retreats` and everything under it redirects (308) to lyncretreats.com: the four retreats to the same page there, anything else to the homepage. Rules in `next.config.ts`, addresses in `RETREAT_SLUGS` (`src/lib/constants.ts`). The pages and their Stripe buttons are gone, also from the sitemap. Reason: the April 11-17 deposit button charged for April 3-10.
+- A new retreat with an Acuity date needs its address in `RETREAT_SLUGS`, or its card links to the retreats homepage.
+
 ## December 28, 2026
 
 ### Session — Team page: signed in for 30 days

@@ -1,3 +1,4 @@
+import { RETREATS_URL } from '@/lib/constants'
 import type { Event } from '@/lib/types'
 
 /** Membership facts used on more than one page. */
@@ -23,7 +24,7 @@ export function memberPrice(price: string): string | null {
 /** Retreats, the surf weekend and anything else that lasts a day or more. The member code is not for these. */
 export function isTrip({ title, pageHref, minutes }: Pick<Event, 'title' | 'pageHref' | 'minutes'>): boolean {
   return (
-    Boolean(pageHref?.startsWith('/retreats/')) ||
+    Boolean(pageHref?.startsWith(RETREATS_URL)) ||
     /\b(retreat|getaway|surf|trip)/i.test(title) ||
     (minutes ?? 0) >= 1440
   )

@@ -4,7 +4,7 @@ One page per type of event. Dates, price, spots and the booking link come from A
 
 ## How an event finds its page
 
-1. A retreat booked through Acuity with its own page under `/retreats` keeps that page (matched on the booking link).
+1. A retreat booked through Acuity (matched on the booking link in Sanity) links to its page on lyncretreats.com, see `retreatUrl` in `src/lib/constants.ts`.
 2. Otherwise by words in the Acuity title: first the words set in Sanity ("Words in the Acuity title"), then `src/data/event-types.ts`.
 3. Otherwise a simple page is made from the title. No setup needed.
 
@@ -15,7 +15,7 @@ Other parts of the site get the link from `withPageLinks(events)` in `src/lib/ev
 - A known Madrid neighbourhood in brackets, or after a dash at the end, is left out of the event name everywhere on the site: "(Malasaña)". The list is in `src/lib/event-place.ts`; other words never change. Acuity, page addresses and Book links keep the full title.
 - The neighbourhood shows next to the pin on the page and the cards. It comes from the Acuity title or location of that date, then "Where" on the page (Sanity, or `src/data/event-pages.ts`), then the Acuity description. If nobody wrote it down, it says "Madrid" (or the Acuity location).
 - Cards show the `title` of the event's type in `src/data/event-types.ts`. An event with no type there shows its Acuity title.
-- A retreat shows the location of its retreat page.
+- A retreat shows the location set on the retreat in Sanity.
 - For a new place, write the neighbourhood in brackets in the Acuity title.
 - Test: `npx tsx --test src/lib/event-place.test.ts`
 
@@ -30,7 +30,6 @@ Only while at least one date of that kind is published and upcoming in Acuity. O
 - The number only shows if Acuity gave it less than 10 minutes ago. An older page first shows no number, then gets the new one by itself.
 - With more dates, the page leads with the first one that has spots. The sign shows across the page only when every date is full.
 - "Tell me if a spot opens" saves "Spot opens: event, date" in the MailerLite field `event_wish`, like "I want this". Nothing is sent by itself: when a spot opens, search MailerLite for that text and write to those girls.
-- Retreats with their own page under `/retreats` keep their buttons and the hand-written "Spots Left" from Sanity.
 
 ## "Want one of these back?"
 

@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     `DTEND:${stamp(end)}`,
     `SUMMARY:${text(`${event.title} with LYNC`)}`,
     `LOCATION:${text(event.location)}`,
-    `URL:${SITE_URL}${event.pageHref ?? '/events'}`,
+    `URL:${new URL(event.pageHref ?? '/events', SITE_URL)}`,
     'END:VEVENT',
     'END:VCALENDAR',
     '',

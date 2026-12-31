@@ -4,6 +4,7 @@ import { EventClip } from '@/components/events/event-clip'
 import { CardFlags } from '@/components/events/flags'
 import { SoldOutSign } from '@/components/events/sold-out-sign'
 import { SpotsBadge } from '@/components/events/spots'
+import { NewTabHint, newTabProps } from '@/components/ui/new-tab'
 import { clipFor } from '@/data/event-clips'
 import { isSoldOut, LIMITED } from '@/lib/spots'
 import type { Event } from '@/lib/types'
@@ -59,8 +60,9 @@ export function EventTile({
         )}
       >
         {event.pageHref ? (
-          <Link href={event.pageHref} className={link}>
+          <Link href={event.pageHref} {...newTabProps(event.pageHref)} className={link}>
             {event.title}
+            <NewTabHint href={event.pageHref} />
           </Link>
         ) : (
           <a href={event.schedulingUrl} target="_blank" rel="noopener noreferrer" className={link}>
